@@ -174,6 +174,9 @@ html.amopen body{overflow:hidden}
 .pvtip{position:absolute;right:0;bottom:calc(100% + 8px);width:280px;display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--dark);color:#fff;font-weight:400;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .15s,transform .15s;z-index:20}
 .pvtip b{font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase;opacity:.8}
 .pver:hover .pvtip,.pver:focus .pvtip{opacity:1;visibility:visible;transform:none}
+#bkpop{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:rgba(17,20,28,.45);backdrop-filter:blur(4px)}
+#bkpop .panel{width:100%;max-width:520px;border-radius:16px;padding:22px 24px}
+.btools{flex-wrap:wrap}.bkr{cursor:pointer}
 #panel.pmodal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(17,20,28,.45);backdrop-filter:blur(2px);animation:spin .18s ease}
 #panel.pmodal .panel{width:100%;max-width:820px;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.3);border-radius:16px;padding:22px 24px}
 .uphead{display:flex;align-items:center;justify-content:space-between;gap:12px}.uphead h3{margin:0}
@@ -702,7 +705,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.28',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Logo da GSM na aba do navegador (ícone do site).';
+var VERSAO='1.29',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Backup: botões Baixar backup e Restaurar no Banco de dados (só gestor).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1487,13 +1490,33 @@ function bancoTop(){var F=ckFontes(),D=ckDias(),wd=['dom','seg','ter','qua','qui
       return '<td class="ckc"><span class="ck pend">Pendente</span>'+(canWrite?'<span class="cka"><button type="button" class="linkb" data-ckup="'+esc(f.id)+'">Subir</button> · <button type="button" class="linkb ckx" data-d="'+d+'" data-f="'+esc(f.id)+'" data-v="1">Sem embarque</button></span>':'')+'</td>'}).join('')+
       '<td class="n"><b>'+(F.length-np)+'/'+F.length+'</b>'+(np&&canWrite?' <button type="button" class="linkb ckall" data-d="'+d+'" title="Marcar todas as pendentes deste dia como sem embarque (ex.: feriado)">dia sem embarque</button>':'')+'</td></tr>'}).join('');
   var per=[['pend','Dia anterior + pendentes'],['mes','Este mês (dias úteis)'],['mesant','Mês passado (dias úteis)']].map(function(o){return '<option value="'+o[0]+'"'+((ui.ckp||'pend')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('');
-  return '<div class="btools">'+(canWrite?'<button class="btn ghost" id="pubb" title="Gera de novo a cópia do Painel que visitantes e consulta enxergam (normalmente é automático)">'+ico('pub')+'Atualizar painel público</button><button class="btn ghost" id="cadb" aria-pressed="'+!!ui.cad+'">'+ico('rule')+'Regras</button><button class="btn" id="bup"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v3h11v-3"/></svg>Subir planilha</button>':'')+'</div>'+
+  var ub=bkUlt();return '<div class="btools">'+(canWrite?'<button class="btn ghost" id="bkb" title="'+(ub?'Último backup baixado neste navegador: '+esc(new Date(ub).toLocaleString('pt-BR')):'Nenhum backup baixado neste navegador ainda')+'">'+ico('save')+'Baixar backup</button><label class="btn ghost bkr" title="Restaurar a partir de um arquivo de backup">'+ico('undo')+'Restaurar<input type="file" id="bkr" accept=".json,application/json" hidden></label><button class="btn ghost" id="pubb" title="Gera de novo a cópia do Painel que visitantes e consulta enxergam (normalmente é automático)">'+ico('pub')+'Atualizar painel público</button><button class="btn ghost" id="cadb" aria-pressed="'+!!ui.cad+'">'+ico('rule')+'Regras</button><button class="btn" id="bup"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v3h11v-3"/></svg>Subir planilha</button>':'')+'</div>'+
     '<div class="card ckcard'+(ui.ckc?' fech':'')+'"><div class="ckhead"><button type="button" class="ckt" aria-expanded="'+!ui.ckc+'"><b>Checklist de envios</b> <span class="'+(pendD?'tag pend':'tag')+'">'+(pendD?pendD+(pendD>1?' dias com pendência':' dia com pendência'):'Tudo em dia')+'</span></button><span class="grow"></span><select id="ckp" class="sm" aria-label="Período do checklist">'+per+'</select></div>'+
     (ui.ckc?'':'<div class="note">Enviada aparece sozinho quando a planilha daquele dia está no portal. Nos dias sem embarque de uma transportadora, marque “Sem embarque”.</div><div class="tablebox" style="max-height:380px;min-height:0"><table class="cktab"><thead><tr><th>Dia</th>'+F.map(function(f){return '<th>'+esc(f.nome)+'</th>'}).join('')+'<th class="n">Total</th></tr></thead><tbody>'+rows+'</tbody></table></div>')+'</div>'}
 async function ckMarca(list,v){var by={};list.forEach(function(x){(by[x.d]=by[x.d]||[]).push(x.f)});
   try{await Promise.all(Object.keys(by).map(function(d){var c=Object.assign({},(CKL[d]||{}).sem||{});by[d].forEach(function(f){if(v)c[f]=true;else delete c[f]});return Store.doc('checklist/'+d).set({sem:c,atualizado_em:new Date().toISOString()})}))}
   catch(e){toast(e&&e.code==='not_granted'?'Você não tem permissão para marcar o checklist.':'Não foi possível salvar o checklist.',true)}}
-function bindCk(){if($('#pubb'))$('#pubb').onclick=function(){pubSave(true)};if($('#cadb'))$('#cadb').onclick=function(){ui.cad=!ui.cad;this.setAttribute('aria-pressed',ui.cad);renderCad()};if($('#bup'))$('#bup').onclick=function(){ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel()};
+/* ---------- Backup (só gestor): baixa tudo do banco num arquivo .json e restaura a partir dele ---------- */
+function bkUlt(){try{return localStorage.getItem('portal-ult-backup')||''}catch(e){return ''}}
+async function bkTodos(){var all=[],from=0,P=200;for(;;){var r=await SB.from('portal_docs').select('col,id,data').order('col').order('id').range(from,from+P-1);if(r.error)throw r.error;all=all.concat(r.data);if(r.data.length<P)break;from+=P}return all}
+async function bkBaixar(btn){if(btn)btn.disabled=true;toast('Gerando backup…');
+  try{var L=await bkTodos(),d=new Date(),dd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    var blob=new Blob([JSON.stringify({portal:'Portal de Transferências',versao:VERSAO,gerado_em:d.toISOString(),registros:L.length,linhas:L})],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='portal-transferencias-backup-'+dd+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+    try{localStorage.setItem('portal-ult-backup',d.toISOString())}catch(e){}toast('Backup baixado: '+L.length+' registros.');renderBody()}
+  catch(e){toast('Não foi possível gerar o backup.',true)}if(btn)btn.disabled=false}
+function bkRestaurar(file){var rd=new FileReader();rd.onload=function(){var B;try{B=JSON.parse(rd.result)}catch(e){toast('Arquivo de backup inválido.',true);return}
+  var L=B&&Array.isArray(B.linhas)?B.linhas.filter(function(r){return r&&r.col&&r.id&&r.data}):null;if(!L||!L.length){toast('Arquivo de backup inválido.',true);return}
+  var o=document.createElement('div');o.id='bkpop';o.className='pmodal';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+  o.innerHTML='<div class="card panel"><h3>Restaurar backup</h3><p>Backup de <b>'+esc(B.gerado_em?new Date(B.gerado_em).toLocaleString('pt-BR'):'data desconhecida')+'</b> com <b>'+fmt(L.length)+'</b> registros.</p>'+
+    '<p class="note">Os registros do backup substituem os atuais com o mesmo nome (planilhas, datas lançadas, regras…). O que foi criado depois do backup e não está nele continua no portal.</p>'+
+    '<div class="msg" id="bkm"></div><div class="row"><button class="btn" id="bkok">'+ico('undo')+'Restaurar</button><button class="btn ghost" id="bkno">'+ico('x')+'Cancelar</button></div></div>';
+  document.body.appendChild(o);var fechar=function(){o.remove()};$('#bkno').onclick=fechar;o.onclick=function(e){if(e.target===o)fechar()};
+  $('#bkok').onclick=async function(){this.disabled=true;$('#bkno').disabled=true;var m=$('#bkm'),ok=0,er=0;
+    for(var i=0;i<L.length;i++){m.textContent='Restaurando '+(i+1)+' de '+L.length+'…';var r=await SB.from('portal_docs').upsert({col:L[i].col,id:L[i].id,data:L[i].data,atualizado_em:new Date().toISOString()});if(r.error)er++;else ok++}
+    m.textContent='Pronto: '+ok+' restaurados'+(er?', '+er+' com erro':'')+'. Recarregando…';setTimeout(function(){location.reload()},1500)}};
+  rd.readAsText(file)}
+function bindCk(){if($('#bkb'))$('#bkb').onclick=function(){bkBaixar(this)};if($('#bkr'))$('#bkr').onchange=function(e){var f=e.target.files[0];e.target.value='';if(f)bkRestaurar(f)};if($('#pubb'))$('#pubb').onclick=function(){pubSave(true)};if($('#cadb'))$('#cadb').onclick=function(){ui.cad=!ui.cad;this.setAttribute('aria-pressed',ui.cad);renderCad()};if($('#bup'))$('#bup').onclick=function(){ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel()};
   if($('#ckp'))$('#ckp').onchange=function(e){ui.ckp=e.target.value;renderBody()};
   var t=document.querySelector('.ckt');if(t)t.onclick=function(){ui.ckc=!ui.ckc;renderBody()};
   document.querySelectorAll('[data-ckup]').forEach(function(b){b.onclick=function(){ui.ukind=b.dataset.ckup;ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel()}});
