@@ -667,8 +667,13 @@ function renderNav(){
 /* modo claro/escuro: botão no topo; a escolha fica guardada neste navegador */
 function isDark(){var t=document.documentElement.dataset.theme;if(t)return t==='dark';return !!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)}
 function thBtn(){var d=isDark();return '<button class="btn ghost thm" id="thb" aria-pressed="'+d+'" title="'+(d?'Voltar ao modo claro':'Mudar para o modo escuro')+'">'+(d?'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg>Modo claro':'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M13.6 10.2A6 6 0 0 1 5.8 2.4a6 6 0 1 0 7.8 7.8z"/></svg>Modo escuro')+'</button> '}
-function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('portal-tema',t)}catch(e){}renderHead()}
-(function(){try{var t=localStorage.getItem('portal-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}})();
+/* tema: segue o navegador até a pessoa trocar manualmente; a escolha fica salva neste navegador.
+   Se ela voltar para o mesmo tema do navegador, a escolha é apagada e o portal volta a seguir o navegador. */
+function setTheme(t){var auto=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  if(t===auto)delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
+  try{if(t===auto)localStorage.removeItem('portal-tema2');else localStorage.setItem('portal-tema2',t)}catch(e){}renderHead();if(typeof lgThm==='function')lgThm()}
+(function(){try{localStorage.removeItem('portal-tema');sessionStorage.removeItem('portal-tema');var t=localStorage.getItem('portal-tema2');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}
+  try{var mq=matchMedia('(prefers-color-scheme: dark)'),f=function(){if(!document.documentElement.dataset.theme){try{renderHead()}catch(e){}if(typeof lgThm==='function')lgThm()}};if(mq.addEventListener)mq.addEventListener('change',f);else if(mq.addListener)mq.addListener(f)}catch(e){}})();
 function renderHead(){
   var k=dayKeys();
   $('#up').innerHTML=thBtn()+loginBtn();
