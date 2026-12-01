@@ -522,7 +522,11 @@ function loginBtn(){
     var ini=nm.split(/[\s._-]+/).filter(Boolean).slice(0,2).map(function(w){return w[0]}).join('').toUpperCase()||'?';
     return '<button class="btn ghost" id="lgo" title="Sair do portal">'+ico('out')+'Sair</button><span class="ubox" title="'+esc(em)+'"><span class="uav" aria-hidden="true">'+esc(ini)+'</span><span class="uinf"><span class="unm">'+esc(nm)+'</span><span class="upf">'+esc(pf)+'</span></span></span>'}
   return '<button class="btn ghost" id="lgi">'+ico('in')+'Entrar</button><span class="ubox"><span class="uav vis" aria-hidden="true">'+ico('eye')+'</span><span class="uinf"><span class="unm">Visitante</span><span class="upf">consulta</span></span></span>'}
-function bindLogin(){var a=$('#lgi'),b=$('#lgo');if(b)b.onclick=async function(){setVisitante(false);await SB.auth.signOut();location.reload()};
+function bindLogin(){var a=$('#lgi'),b=$('#lgo');if(b)b.onclick=async function(){b.disabled=true;setVisitante(false);
+    /* sair sempre funciona: encerra a sessão neste navegador mesmo se o servidor não responder, apaga o login guardado e volta para a tela inicial */
+    try{await Promise.race([SB.auth.signOut({scope:'local'}),new Promise(function(r){setTimeout(r,1500)})])}catch(e){}
+    try{Object.keys(localStorage).forEach(function(k){if(/^sb-.*-auth-token/.test(k))localStorage.removeItem(k)})}catch(e){}
+    location.replace(location.pathname+location.search)};
   if(a)a.onclick=function(){setVisitante(false);loginScreen()}}
 async function LOGIN_DO(em,pw){var r=await SB.auth.signInWithPassword({email:em,password:pw});
   if(r.error){var m=r.error.message||'';return {ok:false,msg:/invalid login/i.test(m)?'E-mail ou senha incorretos.':/not confirmed/i.test(m)?'Usuário ainda não confirmado. Fale com o gestor do portal.':'Não foi possível entrar: '+m}}
@@ -755,7 +759,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.42',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Linha do tempo dos cartões e do pop-up na cor do status.';
+var VERSAO='1.44',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Sair mais rápido: espera no máximo 1,5 s pelo servidor.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
