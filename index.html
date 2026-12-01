@@ -132,14 +132,19 @@ html.lgopen body{overflow:hidden}
 .acard .atn{font-weight:700}
 .acard .aop{margin-left:auto}
 .acard .atr{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.asteps{--tl:var(--ok,#1f8f4f)}
+/* a linha do tempo acompanha a cor do status */
+.asteps.tl-warn{--tl:#d9a400}.asteps.tl-ora{--tl:#e0761c}.asteps.tl-info{--tl:#2b6fd6}.asteps.tl-pend,.asteps.tl-xred,.asteps.tl-xredt{--tl:var(--red)}.asteps.tl-neu{--tl:var(--muted)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .asteps.tl-warn{--tl:#e8b931}:root:not([data-theme="light"]) .asteps.tl-ora{--tl:#ff9a4d}:root:not([data-theme="light"]) .asteps.tl-info{--tl:#5b9bff}}
+:root[data-theme="dark"] .asteps.tl-warn{--tl:#e8b931}:root[data-theme="dark"] .asteps.tl-ora{--tl:#ff9a4d}:root[data-theme="dark"] .asteps.tl-info{--tl:#5b9bff}
 .asteps{list-style:none;margin:6px 0 2px;padding:0;display:grid;grid-template-columns:repeat(4,1fr)}
 .asteps li{position:relative;display:grid;justify-items:center;gap:3px;text-align:center;font-size:11px;color:var(--muted)}
 .asteps li::before{content:'';position:absolute;top:7px;left:-50%;width:100%;height:2px;background:var(--line)}
 .asteps li:first-child::before{display:none}
-.asteps li.ok::before,.asteps li.cur::before{background:var(--ok,#1f8f4f)}
+.asteps li.ok::before,.asteps li.cur::before{background:var(--tl)}
 .asteps li i{position:relative;z-index:1;width:16px;height:16px;border-radius:50%;background:var(--surface);border:2px solid var(--line)}
-.asteps li.ok i{background:var(--ok,#1f8f4f);border-color:var(--ok,#1f8f4f)}
-.asteps li.cur i{border-color:var(--ok,#1f8f4f);box-shadow:0 0 0 3px rgba(31,143,79,.18)}
+.asteps li.ok i{background:var(--tl);border-color:var(--tl)}
+.asteps li.cur i{border-color:var(--tl);box-shadow:0 0 0 3px color-mix(in srgb,var(--tl) 22%,transparent)}
 .asteps li.cur.late i{border-color:var(--red);box-shadow:0 0 0 3px rgba(213,43,55,.18)}
 .asteps li.cur span{color:var(--fg);font-weight:700}
 .asteps small{font-family:var(--mono);font-size:10px}
@@ -750,7 +755,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.41',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Cartões do Acompanhamento: modal, transportadora e operação abaixo da linha do tempo.';
+var VERSAO='1.42',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Linha do tempo dos cartões e do pop-up na cor do status.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1383,7 +1388,7 @@ function acompCards(L){if(!L.length)return '<div class="card empty"><b>Nenhum fr
     return '<article class="acard" tabindex="0" role="button" data-ai="'+xi+'" aria-label="Abrir detalhes do frete '+esc(x.code||'')+'"><div class="ahd"><span class="tag '+cls+'">'+esc(st)+'</span></div>'+
       '<div class="adest">'+esc(x.de||'—')+'</div><div class="aorig"><span>Origem:</span> '+esc(x.o||'—')+' · '+br(x.d)+'</div>'+
       
-      '<ol class="asteps">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d).slice(0,5)+'</small>':'')+'</li>'}).join('')+'</ol>'+
+      '<ol class="asteps tl-'+(stCls(st)||'ok')+'">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d).slice(0,5)+'</small>':'')+'</li>'}).join('')+'</ol>'+
       '<div class="atr">'+modalIco(x.t,x._pub?x.mod:'')+(x.t?'<span class="atn">'+esc(x.t)+'</span>':'<span class="muted">sem transportadora</span>')+(x.op?'<span class="op op-'+x.op.toLowerCase()+' aop">'+esc(x.op)+'</span>':'')+'</div>'+
       '<div class="ameta"><span>Previsão<b class="'+(late?'late':'')+'">'+(p?br(p):'—')+'</b></span><span>Volumes<b>'+(vol==null?'—':fmt(vol))+'</b></span><span>Minuta<b>'+esc(x.min||'—')+'</b></span></div>'+
       (x.cliente?'<div class="acli" title="'+esc(x.cliente)+'">'+esc(cliCurto(x.cliente))+'</div>':'')+'</article>'}).join('')+'</div>'}
@@ -1399,7 +1404,7 @@ function acompModal(x){var a=acompOf(x),p=prevOf(x),st=stPainel(x),h=hojeISO(),l
     '<div class="ahd"><span class="rcode">'+esc(x.code||'')+'</span><span class="tag '+stCls(st)+'">'+esc(st)+'</span></div>'+
     '<h2 id="amT">'+esc(x.de||'—')+'</h2><div class="aorig"><span>Origem:</span> '+esc(x.o||'—')+' · '+br(x.d)+'</div>'+
     '<div class="atr">'+modalIco(x.t,x._pub?x.mod:'')+(x.t?'<span class="atn">'+esc(x.t)+'</span>':'')+(x.op?'<span class="op op-'+x.op.toLowerCase()+' aop">'+esc(x.op)+'</span>':'')+'</div>'+
-    '<ol class="asteps">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d)+'</small>':'')+'</li>'}).join('')+'</ol>'+
+    '<ol class="asteps tl-'+(stCls(st)||'ok')+'">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d)+'</small>':'')+'</li>'}).join('')+'</ol>'+
     '<div class="msecs"><div class="msec"><h3>Prazos</h3><div class="mgrid">'+f('Previsão',p?br(p):'',late?'late':'')+f('Data de chegada',che?br(che):'')+f('Data de retirada',ret?br(ret):'')+f('Atendimento',at?'<span class="tag'+(at==='No prazo'?'':' pend')+'">'+at+'</span>':'')+(canWrite?f('SLA',slaOf(x)):'')+'</div></div>'+
     '<div class="msec"><h3>Carga</h3><div class="mgrid">'+f('Sacas',x.sac==null?'':fmt(x.sac))+f('Caixas',x.cx==null?'':fmt(x.cx))+f('Total volumes',vol==null?'':fmt(vol))+f('Peso (kg)',kg?dec(kg):'')+f('Lacres',x.lac?esc(String(x.lac).split(/[\s;,]+/).filter(Boolean).join(' · ')):'','wide')+f('Obs',x.obs?esc(x.obs):'','wide')+'</div></div>'+
     '<div class="msec"><h3>Documentos</h3><div class="mgrid">'+f('Minuta',x.min?esc(x.min):'')+f('Nota fiscal',x.nf?esc(String(x.nf).split(/\s+/).filter(Boolean).join(' · ')):'')+(canWrite?f('CT-e GSM',x.docs?esc(String(x.docs).split(/\s+/).filter(Boolean).join(' · ')):''):'')+f('Cliente',x.cliente?esc(x.cliente):'','wide')+'</div></div>'+
