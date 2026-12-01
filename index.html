@@ -728,7 +728,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.36',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Cartões do Acompanhamento sem o código do frete (o código continua no pop-up).';
+var VERSAO='1.37',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Painel abre no Acompanhamento no modo Visualização (também para o gestor).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1346,7 +1346,7 @@ function novosHtml(P){var cnt={},tl=upOpts().map(function(x){return nice(x.nome)
       '<td>'+I('fr','R$','num')+'</td><td class="n nvpk">'+(vpk?money(vpk):'')+'</td><td><span class="tag neu">Novo · manual</span></td><td>'+I('docs','CT-e')+'</td><td></td><td></td></tr>'}).join('')}
 /* ---------- Painel: visão "Acompanhamento" (cartões por frete com linha do tempo) e resumo por status ---------- */
 /* visitante e consulta: só a visão Acompanhamento (a Tabela tem valores, SLA, conferência e CT-e GSM, que são do gestor) */
-function pViewOf(){if(!canWrite)return 'acomp';if(ui.pe)return 'tab';return ui.pv||'tab'}
+function pViewOf(){if(!canWrite)return 'acomp';if(ui.pe)return 'tab';return ui.pv||'acomp'}
 var ST_ORD=['Aguardando embarque','Atrasado','Disponível','Atraso retira','Retirado'];
 function stResumo(L){var c={};L.forEach(function(x){var s=stPainel(x);c[s]=(c[s]||0)+1});
   var ks=ST_ORD.filter(function(s){return c[s]}).concat(Object.keys(c).filter(function(s){return ST_ORD.indexOf(s)<0}).sort());
