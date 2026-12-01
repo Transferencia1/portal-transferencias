@@ -759,7 +759,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.44',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Sair mais rápido: espera no máximo 1,5 s pelo servidor.';
+var VERSAO='1.45',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Status Disponível para retira (azul) e Retirado (verde) também na lista de escolha manual; Disponível passou a se chamar Disponível para retira.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1294,17 +1294,17 @@ var pcount=function(){var n=(ui.novos||[]).length;Object.keys(ui.pchg||{}).forEa
 /* acompanhamento: datas de chegada/retirada lançadas pelo editor, status, atendimento e SLA */
 var acompOf=function(x){if(x._pub)return {chegada:x.che,retirada:x.ret,previsao:x.prev,status:x.stm};return acomp[x.oid]||{}};
 /* status: automático pelas datas (dinâmico) ou escolhido à mão pelo editor; lançar uma data de chegada/retirada volta ao automático.
-   Automático: Retirado (tem retirada) · Atraso retira (chegou até a previsão, sem retirada e a previsão já passou) · Disponível (tem chegada) ·
+   Automático: Retirado (tem retirada) · Atraso retira (chegou até a previsão, sem retirada e a previsão já passou) · Disponível para retira (tem chegada) ·
    Atrasado (sem chegada e a previsão já passou) · Aguardando embarque */
 var isoD=function(v){return /^\d{4}-\d{2}-\d{2}$/.test(v||'')};
 var hojeISO=function(){var n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
 function stAuto(x){var a=acompOf(x),p=prevOf(x),h=hojeISO();if(a.retirada)return 'Retirado';
-  if(a.chegada){if(p&&a.chegada<=p&&h>p)return 'Atraso retira';return 'Disponível'}
+  if(a.chegada){if(p&&a.chegada<=p&&h>p)return 'Atraso retira';return 'Disponível para retira'}
   if(p&&h>p)return 'Atrasado';return 'Aguardando embarque'}
-var STMAN=['Em Brasília','Cancelar','Cancelado','Chegada parcial','Retira parcial','Pendente','Fiscalização','Extravio'];
-function stPainel(x){var a=acompOf(x);return a.status||stAuto(x)}
-var STLIST=['Aguardando embarque','Disponível','Retirado','Atrasado','Atraso retira'].concat(STMAN);
-var stCls=function(st){return st==='Retirado'?'':st==='Cancelar'?'xred':/^(Cancelado|Extravio)$/.test(st)?'xredt':/^(Disponível)$/.test(st)?'info':/^(Parcial|Chegada parcial|Retira parcial|Pendente|Fiscalização)$/.test(st)?'ora':/^(Aguardando embarque|Em Brasília)$/.test(st)?'warn':'pend'};
+var STMAN=['Disponível para retira','Retirado','Em Brasília','Cancelar','Cancelado','Chegada parcial','Retira parcial','Pendente','Fiscalização','Extravio'];
+function stPainel(x){var a=acompOf(x),m=a.status==='Disponível'?'Disponível para retira':a.status;return m||stAuto(x)}
+var STLIST=['Aguardando embarque','Atrasado','Atraso retira'].concat(STMAN);
+var stCls=function(st){return st==='Retirado'?'':st==='Cancelar'?'xred':/^(Cancelado|Extravio)$/.test(st)?'xredt':/^(Disponível|Disponível para retira)$/.test(st)?'info':/^(Parcial|Chegada parcial|Retira parcial|Pendente|Fiscalização)$/.test(st)?'ora':/^(Aguardando embarque|Em Brasília)$/.test(st)?'warn':'pend'};
 function stCell(x){var a=acompOf(x),st=stPainel(x);if(!(canWrite&&ui.pe))return '<span class="tag '+stCls(st)+'">'+st+'</span>';
   var au=stAuto(x),o=a.status||'',pv=pendV(x,'status'),cur=pv!=null?pv:o;return '<select class="ast tag '+stCls(cur||au)+(pv!=null?' pend-c':'')+'" data-o="'+esc(o)+'" aria-label="Status"><option value="">'+au+(cur?' (automático)':'')+'</option>'+STMAN.map(function(m){return '<option'+(cur===m?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'}
 function prevOf(x){if(x._pub)return x.prev||'';var a=acomp[x.oid];return a&&a.previsao||''}
@@ -1378,7 +1378,7 @@ function novosHtml(P){var cnt={},tl=upOpts().map(function(x){return nice(x.nome)
 /* ---------- Painel: visão "Acompanhamento" (cartões por frete com linha do tempo) e resumo por status ---------- */
 /* visitante e consulta: só a visão Acompanhamento (a Tabela tem valores, SLA, conferência e CT-e GSM, que são do gestor) */
 function pViewOf(){if(!canWrite)return 'acomp';if(ui.pe)return 'tab';return ui.pv||'acomp'}
-var ST_ORD=['Aguardando embarque','Atrasado','Disponível','Atraso retira','Retirado'];
+var ST_ORD=['Aguardando embarque','Atrasado','Disponível para retira','Atraso retira','Retirado'];
 function stResumo(L){var c={};L.forEach(function(x){var s=stPainel(x);c[s]=(c[s]||0)+1});
   var ks=ST_ORD.filter(function(s){return c[s]}).concat(Object.keys(c).filter(function(s){return ST_ORD.indexOf(s)<0}).sort());
   if(!ks.length)return '';
