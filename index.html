@@ -360,7 +360,9 @@ function bindLogin(){var a=$('#lgi'),b=$('#lgo');if(b)b.onclick=async function()
     document.body.appendChild(o);$('#lge').focus();$('#lgx').onclick=function(){o.remove()};o.onclick=function(e){if(e.target===o)o.remove()};
     o.querySelector('form').onsubmit=async function(e){e.preventDefault();$('#lgm').textContent='Entrando…';
       var r=await SB.auth.signInWithPassword({email:$('#lge').value.trim(),password:$('#lgs').value});
-      if(r.error){$('#lgm').textContent='E-mail ou senha incorretos.';return}location.reload()}}}
+      if(r.error){var m=r.error.message||'';$('#lgm').textContent=/invalid login/i.test(m)?'E-mail ou senha incorretos.':/not confirmed/i.test(m)?'E-mail ainda não confirmado: no Supabase, confirme o usuário em Authentication > Users.':'Não foi possível entrar: '+m;return}
+      var e=await SB.from('portal_editores').select('email').eq('email',(r.data.user.email||'').toLowerCase()).maybeSingle();
+      if(!e.data){$('#lgm').textContent='Login feito, mas este e-mail não está na lista de editores (tabela portal_editores).';return}location.reload()}}}
 
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 /* classificação por coluna: clique no rótulo alterna crescente/decrescente; o estado fica guardado por tabela */
