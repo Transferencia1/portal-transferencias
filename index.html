@@ -131,7 +131,7 @@ html.lgopen body{overflow:hidden}
 .amod.m-rod{--mc:var(--m-rod)}.amod.m-aer{--mc:var(--m-aer)}.amod.m-mar{--mc:var(--m-mar)}.amod.m-fer{--mc:var(--m-fer)}.amod.m-flu{--mc:var(--m-flu)}
 .acard .atn{font-weight:700}
 .acard .aop{margin-left:auto}
-.acard .atr{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.acard .atr{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
 .asteps{list-style:none;margin:6px 0 2px;padding:0;display:grid;grid-template-columns:repeat(4,1fr)}
 .asteps li{position:relative;display:grid;justify-items:center;gap:3px;text-align:center;font-size:11px;color:var(--muted)}
 .asteps li::before{content:'';position:absolute;top:7px;left:-50%;width:100%;height:2px;background:var(--line)}
@@ -750,7 +750,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.40',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Período rápido de volta ao lado das datas; busca menor, com Origem e Destino ao lado.';
+var VERSAO='1.41',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Cartões do Acompanhamento: modal, transportadora e operação abaixo da linha do tempo.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1382,8 +1382,9 @@ function acompCards(L){if(!L.length)return '<div class="card empty"><b>Nenhum fr
     var cur=steps.findIndex(function(s){return !s.ok});
     return '<article class="acard" tabindex="0" role="button" data-ai="'+xi+'" aria-label="Abrir detalhes do frete '+esc(x.code||'')+'"><div class="ahd"><span class="tag '+cls+'">'+esc(st)+'</span></div>'+
       '<div class="adest">'+esc(x.de||'—')+'</div><div class="aorig"><span>Origem:</span> '+esc(x.o||'—')+' · '+br(x.d)+'</div>'+
-      '<div class="atr">'+modalIco(x.t,x._pub?x.mod:'')+(x.t?'<span class="atn">'+esc(x.t)+'</span>':'<span class="muted">sem transportadora</span>')+(x.op?'<span class="op op-'+x.op.toLowerCase()+' aop">'+esc(x.op)+'</span>':'')+'</div>'+
+      
       '<ol class="asteps">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d).slice(0,5)+'</small>':'')+'</li>'}).join('')+'</ol>'+
+      '<div class="atr">'+modalIco(x.t,x._pub?x.mod:'')+(x.t?'<span class="atn">'+esc(x.t)+'</span>':'<span class="muted">sem transportadora</span>')+(x.op?'<span class="op op-'+x.op.toLowerCase()+' aop">'+esc(x.op)+'</span>':'')+'</div>'+
       '<div class="ameta"><span>Previsão<b class="'+(late?'late':'')+'">'+(p?br(p):'—')+'</b></span><span>Volumes<b>'+(vol==null?'—':fmt(vol))+'</b></span><span>Minuta<b>'+esc(x.min||'—')+'</b></span></div>'+
       (x.cliente?'<div class="acli" title="'+esc(x.cliente)+'">'+esc(cliCurto(x.cliente))+'</div>':'')+'</article>'}).join('')+'</div>'}
 
