@@ -13,6 +13,22 @@
 --m-rod:#d98a12;--m-aer:#2b7de9;--m-mar:#12a5a0;--m-fer:#8b5cf6;--m-flu:#3f9d4a;
 --sans:'Plus Jakarta Sans',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
 .muted{color:var(--muted)}
+/* listas e campos seguem o tema (no escuro, as opções abertas ficam escuras e legíveis) */
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
+select option,select optgroup{background:var(--surface);color:var(--fg)}
+/* barras de rolagem no tom do tema */
+*{scrollbar-color:var(--muted) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px;border:2px solid var(--surface)}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+::-webkit-scrollbar-corner{background:transparent}
+:root[data-theme="dark"] *{scrollbar-color:var(--red) transparent}
+:root[data-theme="dark"] ::-webkit-scrollbar-thumb,:root[data-theme="dark"] ::-webkit-scrollbar-thumb:hover{background:var(--red)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) *{scrollbar-color:var(--red) transparent}:root:not([data-theme="light"]) ::-webkit-scrollbar-thumb{background:var(--red)}}
+#ckp{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--surface:#1d2127;--fg:#eceef2;--muted:#9aa2ae;--line:#2b3038;--red-fg:#ff737d;--red-soft:#3a1c20;--dark:#2d333c;--ok:#52d388;--ok-bg:#16301f;--ok-line:#24523a;--m-rod:#f0a93a;--m-aer:#6aa7ff;--m-mar:#3cc9c3;--m-fer:#a98bff;--m-flu:#6cc577;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#14161a;--surface:#1d2127;--fg:#eceef2;--muted:#9aa2ae;--line:#2b3038;--red-fg:#ff737d;--red-soft:#3a1c20;--dark:#2d333c;--ok:#52d388;--ok-bg:#16301f;--ok-line:#24523a;--m-rod:#f0a93a;--m-aer:#6aa7ff;--m-mar:#3cc9c3;--m-fer:#a98bff;--m-flu:#6cc577;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
@@ -96,7 +112,8 @@ body.nomove{overflow:hidden}
 .stabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
 .stabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;font-weight:700;color:var(--muted);cursor:pointer}
 .stabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--red)}
-.nav{display:flex;justify-content:flex-end;margin:14px 0 6px}
+.nav{display:flex;justify-content:center;margin:0 0 -6px}
+#panel:empty,#cad:empty{display:none}
 .navg{display:inline-flex;gap:4px;padding:5px;border-radius:14px;background:var(--line)}
 .nav button{display:inline-flex;align-items:center;gap:8px;background:none;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-size:15px;font-weight:600;color:var(--muted);cursor:pointer}
 .nav button:hover{color:var(--fg)}
@@ -109,7 +126,14 @@ body.nomove{overflow:hidden}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
 .seg button{border:0;border-right:1px solid var(--line);background:transparent;padding:9px 13px;cursor:pointer;font-weight:600}
 .seg button:last-child{border-right:0}
+.seg button,[role=tab]{display:inline-flex;align-items:center;gap:6px}
+.ubox{display:inline-flex;align-items:center;gap:10px;padding:4px 14px 4px 4px;border:1px solid var(--line);border-radius:999px;background:var(--surface);min-height:42px}
+.uav{width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.uav.vis{background:var(--line);color:var(--muted)}
+.uinf{display:grid;line-height:1.15;text-align:left}.unm{font-weight:700;font-size:13px}.upf{font-size:12px;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--dark);color:#fff}
+.pmodebar .seg button[data-pm="0"][aria-pressed="true"]{background:var(--line);color:var(--fg)}
+.pmodebar .seg button[data-pm="1"][aria-pressed="true"]{background:var(--red);color:#fff}
 .tools select.sm{min-width:170px}
 .trecho{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
 td.wr{min-width:200px;max-width:260px;overflow-wrap:break-word}
@@ -140,7 +164,7 @@ td.act{white-space:nowrap}
 #tBanco td:has(input){overflow:visible}
 input.bin{font:inherit;font-size:13px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg);width:100%;min-width:90px}
 .bsrc{flex-wrap:wrap;margin-bottom:12px}
-.bsrc .note{font-family:var(--mono)}
+.bsrc .note{font-family:var(--sans);font-variant-numeric:tabular-nums;display:inline-block;min-width:22px;padding:1px 7px;margin-left:4px;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:600;line-height:16px;text-align:center;color:var(--muted);background:var(--surface)}
 .card.pend{margin-bottom:16px}
 .card.pend a{color:var(--red-fg);font-weight:700}
 .uklbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
@@ -207,7 +231,7 @@ select.ast{cursor:pointer;font:inherit;font-size:11px;font-weight:700;letter-spa
 td.lac{min-width:190px}
 #tPainel td{white-space:nowrap;vertical-align:middle;padding-top:6px;padding-bottom:6px}
 #tPainel tbody tr{height:45px}
-.btools{display:flex;justify-content:flex-end;margin-bottom:10px}.btools .btn{display:inline-flex;align-items:center;gap:7px}
+.btools{display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px}.btools .btn{display:inline-flex;align-items:center;gap:7px}
 .ckcard{padding:14px 16px;margin-bottom:14px}.ckhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ckt{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:10px;font-size:15px}.ckt:focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:6px}
 .ckcard .note{margin:8px 0}
@@ -329,7 +353,7 @@ var $=function(s){return document.querySelector(s)};
    Esta versão usa o Supabase (site no GitHub Pages). */
 /* Implementação para o site (GitHub Pages + Supabase). Tudo fica numa tabela só: portal_docs (col, id, data).
    Ver: todos com o link (sem login). Gravar: só quem entrou com e-mail e senha e está na tabela portal_editores. */
-var SB=null,SESS=null;
+var SB=null,SESS=null,QUEM=null;
 var Store=(function(){
   var cache={},subs={},timer={},ch=null;
   function snap(n){var m=cache[n]||{};return {docs:Object.keys(m).map(function(id){var v=m[id];return {id:id,data:function(){return v}}})}}
@@ -343,9 +367,9 @@ var Store=(function(){
       if(p.eventType==='DELETE'){if(cache[o.col])delete cache[o.col][o.id];emit(o.col)}else loadOne(o.col,o.id)}).subscribe()}
   return {
     init:async function(){var C=window.PORTAL_CONFIG||{};if(!C.supabaseUrl||/COLE/.test(C.supabaseUrl))throw new Error('config');
-      SB=supabase.createClient(C.supabaseUrl,C.supabaseAnonKey);
+      var U=String(C.supabaseUrl).trim().replace(/^(https?:\/\/[^\/]+).*$/,'$1');SB=supabase.createClient(U,String(C.supabaseAnonKey).trim());
       var s=await SB.auth.getSession();SESS=s.data&&s.data.session;var cw=false;
-      if(SESS){var e=await SB.from('portal_editores').select('email').eq('email',(SESS.user.email||'').toLowerCase()).maybeSingle();cw=!!(e.data)}
+      if(SESS){var e=await SB.rpc('portal_quem_sou');QUEM=e.data||null;cw=!!(QUEM&&QUEM.editor)}
       listen();return {ok:true,canWrite:cw}},
     collection:function(n){return {onSnapshot:function(cb,err){(subs[n]=subs[n]||[]).push(cb);if(cache[n])cb(snap(n));else loadAll(n).catch(function(e){console.error(e);err&&err(e)});return function(){}}}},
     doc:function(p){var i=p.indexOf('/'),n=p.slice(0,i),id=p.slice(i+1);return {
@@ -353,17 +377,25 @@ var Store=(function(){
       delete:async function(){var r=await SB.from('portal_docs').delete().eq('col',n).eq('id',id);if(r.error){var e=new Error(r.error.message);e.code='not_granted';throw e}if(cache[n])delete cache[n][id];emit(n)}}}
   }})();
 /* entrar / sair (só para quem edita) */
-function loginBtn(){return SESS?'<button class="btn ghost" id="lgo" title="'+esc(SESS.user.email||'')+'">Sair</button>':'<button class="btn ghost" id="lgi">Entrar</button>'}
+/* canto superior direito: quem está usando o portal e o perfil (gestor = edita; consulta = só visualiza) */
+function loginBtn(){
+  if(SESS){var em=(QUEM&&QUEM.email)||SESS.user.email||'',nm=(QUEM&&QUEM.nome)||em.split('@')[0],pf=(QUEM&&QUEM.perfil)||((QUEM&&QUEM.editor)?'gestor':'consulta');
+    var ini=nm.split(/[\s._-]+/).filter(Boolean).slice(0,2).map(function(w){return w[0]}).join('').toUpperCase()||'?';
+    return '<button class="btn ghost" id="lgo" title="Sair do portal">'+ico('out')+'Sair</button><span class="ubox" title="'+esc(em)+'"><span class="uav" aria-hidden="true">'+esc(ini)+'</span><span class="uinf"><span class="unm">'+esc(nm)+'</span><span class="upf">'+esc(pf)+'</span></span></span>'}
+  return '<button class="btn ghost" id="lgi">'+ico('in')+'Entrar</button><span class="ubox"><span class="uav vis" aria-hidden="true">'+ico('eye')+'</span><span class="uinf"><span class="unm">Visitante</span><span class="upf">consulta</span></span></span>'}
 function bindLogin(){var a=$('#lgi'),b=$('#lgo');if(b)b.onclick=async function(){await SB.auth.signOut();location.reload()};
   if(a)a.onclick=function(){var o=document.createElement('div');o.id='lgpop';o.className='pmodal';
-    o.innerHTML='<form class="card lgf"><b>Entrar para editar</b><label>E-mail<input type="email" id="lge" required autocomplete="username"></label><label>Senha<input type="password" id="lgs" required autocomplete="current-password"></label><div class="msg err" id="lgm"></div><div class="row"><button class="btn" type="submit">Entrar</button><button class="btn ghost" type="button" id="lgx">Cancelar</button></div></form>';
+    o.innerHTML='<form class="card lgf"><b>Entrar para editar</b><label>E-mail<input type="email" id="lge" required autocomplete="username"></label><label>Senha<input type="password" id="lgs" required autocomplete="current-password"></label><div class="msg err" id="lgm"></div><div class="row"><button class="btn" type="submit">Entrar</button><button class="btn ghost" type="button" id="lgx">'+ico('x')+'Cancelar</button></div></form>';
     document.body.appendChild(o);$('#lge').focus();$('#lgx').onclick=function(){o.remove()};o.onclick=function(e){if(e.target===o)o.remove()};
     o.querySelector('form').onsubmit=async function(e){e.preventDefault();$('#lgm').textContent='Entrando…';
       var r=await SB.auth.signInWithPassword({email:$('#lge').value.trim(),password:$('#lgs').value});
       if(r.error){var m=r.error.message||'';$('#lgm').textContent=/invalid login/i.test(m)?'E-mail ou senha incorretos.':/not confirmed/i.test(m)?'E-mail ainda não confirmado: no Supabase, confirme o usuário em Authentication > Users.':'Não foi possível entrar: '+m;return}
-      var e=await SB.from('portal_editores').select('email').eq('email',(r.data.user.email||'').toLowerCase()).maybeSingle();
-      if(!e.data){$('#lgm').textContent='Login feito, mas este e-mail não está na lista de editores (tabela portal_editores).';return}location.reload()}}}
+      var e=await SB.rpc('portal_quem_sou');
+      if(e.error){$('#lgm').textContent='Login feito, mas falta rodar o script do editor no Supabase ('+e.error.message+').';return}
+      if(!e.data||!e.data.editor){$('#lgm').textContent='Login feito, mas este e-mail não está na lista de editores. Detalhe: '+JSON.stringify(e.data);return}location.reload()}}}
 
+var ICS={"in": "<path d=\"M6 2.5h6A1.5 1.5 0 0 1 13.5 4v8a1.5 1.5 0 0 1-1.5 1.5H6\"/><path d=\"M2.5 8h7M7 5.5 9.5 8 7 10.5\"/>", "out": "<path d=\"M10 2.5H4A1.5 1.5 0 0 0 2.5 4v8A1.5 1.5 0 0 0 4 13.5h6\"/><path d=\"M6.5 8h7M11 5.5 13.5 8 11 10.5\"/>", "edit": "<path d=\"M10.5 2.5l3 3L6 13H3v-3z\"/><path d=\"M9 4l3 3\"/>", "eye": "<path d=\"M1.5 8S3.9 3.5 8 3.5 14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z\"/><circle cx=\"8\" cy=\"8\" r=\"2\"/>", "save": "<path d=\"M3 2.5h8l2.5 2.5v8.5H3z\"/><path d=\"M5.5 2.5v3h5v-3M5.5 13.5v-4h5v4\"/>", "trash": "<path d=\"M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4\"/>", "plus": "<path d=\"M8 3v10M3 8h10\"/>", "x": "<path d=\"M4 4l8 8M12 4l-8 8\"/>", "undo": "<path d=\"M5 3.5 2.5 6 5 8.5\"/><path d=\"M2.5 6h7a3.5 3.5 0 0 1 0 7H7\"/>", "pub": "<path d=\"M8 10.5V3M5 5.5 8 2.5l3 3\"/><path d=\"M2.5 10v3.5h11V10\"/>", "more": "<path d=\"M4 6l4 4 4-4\"/>", "ok": "<path d=\"M3 8.5l3 3 7-7\"/>", "erase": "<path d=\"M2.5 3.5h11l-4 5v4l-3 1.5V8.5z\"/><path d=\"M11 10.5l3 3M14 10.5l-3 3\"/>", "rule": "<path d=\"M8 1.5v13\"/><path d=\"M3 3.5h8l2 2-2 2H3z\"/>", "truck": "<path d=\"M1.5 4h8v7h-8zM9.5 6.5h3l2 2.5v2h-5\"/><circle cx=\"4.5\" cy=\"12\" r=\"1.3\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/>", "user": "<circle cx=\"8\" cy=\"5.5\" r=\"2.8\"/><path d=\"M2.5 14c.8-2.8 3-4.2 5.5-4.2s4.7 1.4 5.5 4.2\"/>"};
+function ico(n){return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICS[n]||'')+'</svg>'}
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 /* classificação por coluna: clique no rótulo alterna crescente/decrescente; o estado fica guardado por tabela */
 var SORT={};
@@ -394,7 +426,7 @@ function openFilt(tb,ci,btn){closeFilt();var tbl=document.getElementById(tb),F=F
   var vals={};rs.forEach(function(r){var v=ftxt(r.cells[ci]);vals[v]=(vals[v]||0)+1});
   var ks=Object.keys(vals).sort(function(a,b){if(a==='')return 1;if(b==='')return -1;var na=sval({innerText:a,querySelector:function(){return null}}),nb=sval({innerText:b,querySelector:function(){return null}});if(typeof na==='number'&&typeof nb==='number')return na-nb;return a.localeCompare(b,'pt',{numeric:true})});
   var p=document.createElement('div');p.id='fpop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Filtro da coluna');
-  p.innerHTML='<input type="search" class="fq" placeholder="Buscar valor" aria-label="Buscar valor"><label class="fall"><input type="checkbox" class="fa"> Selecionar tudo</label><div class="flist">'+ks.map(function(k){return '<label><input type="checkbox" value="'+esc(k)+'"'+(!cur||cur.indexOf(k)>=0?' checked':'')+'> <span>'+(k===''?'<i>(vazio)</i>':esc(k))+'</span> <small>'+vals[k]+'</small></label>'}).join('')+'</div><div class="frow"><button class="btn ghost fx">Limpar</button><button class="btn fok">Aplicar</button></div>';
+  p.innerHTML='<input type="search" class="fq" placeholder="Buscar valor" aria-label="Buscar valor"><label class="fall"><input type="checkbox" class="fa"> Selecionar tudo</label><div class="flist">'+ks.map(function(k){return '<label><input type="checkbox" value="'+esc(k)+'"'+(!cur||cur.indexOf(k)>=0?' checked':'')+'> <span>'+(k===''?'<i>(vazio)</i>':esc(k))+'</span> <small>'+vals[k]+'</small></label>'}).join('')+'</div><div class="frow"><button class="btn ghost fx">'+ico('erase')+'Limpar</button><button class="btn fok">'+ico('ok')+'Aplicar</button></div>';
   document.body.appendChild(p);var r=btn.getBoundingClientRect();p.style.top=Math.min(r.bottom+6,window.innerHeight-360)+'px';p.style.left=Math.max(8,Math.min(r.left-10,window.innerWidth-p.offsetWidth-8))+'px';
   var boxes=function(){return [].slice.call(p.querySelectorAll('.flist input'))},vis=function(){return boxes().filter(function(b){return b.closest('label').style.display!=='none'})};
   var sync=function(){var v=vis();p.querySelector('.fa').checked=v.length&&v.every(function(b){return b.checked})};sync();
@@ -577,9 +609,13 @@ function selRows(){var out=[];selDays().forEach(function(d){out=out.concat(days[
 function step(n){var k=dayKeys(),i=k.indexOf(ui.d)+n;if(i>=0&&i<k.length){ui.d=k[i];ui.t='';renderHead();renderBody()}}
 function nice(n){return String(n||'').split(/\s+/).map(function(w){return w.length>3?w.charAt(0)+w.slice(1).toLowerCase():w}).join(' ')}
 function carrTabs(){var m={};m[slug(SOL)]=SOL;Object.keys(fretes).forEach(function(id){var x=fretes[id],k=id.split('_')[0];if(!m[k])m[k]=x.transportadora});return Object.keys(m).map(function(k){return {id:k,nome:carr[k]?carr[k].nome:m[k]}}).sort(function(a,b){return a.nome.localeCompare(b.nome)})}
-function go(v){ui.view=v;ui.tq='';ui.td='';ui.tt='';ui.tl=1000;renderNav();renderHead();renderBody()}
+function go(v){if(v==='banco'&&!podeBanco())v='painel';if(v!=='banco'&&ui.cad){ui.cad=false;renderCad()}ui.view=v;ui.tq='';ui.td='';ui.tt='';ui.tl=1000;renderNav();renderHead();renderBody()}
+/* Banco de dados: só para o gestor (quem pode editar); visitante e consulta veem apenas o Painel Transferências */
+function podeBanco(){return !!canWrite}
 function renderNav(){
+  if(!podeBanco()&&ui.view==='banco')ui.view='painel';
   var tabs=[{id:'painel',nome:'Painel Transferências',ic:'<rect x="2.5" y="2.5" width="13" height="13" rx="1.8"/><path d="M2.5 6.8h13M2.5 11.2h13M7 2.5v13"/><path d="M9.4 13.3l1.1 1 2.1-2.3"/>'},{id:'banco',nome:'Banco de dados',ic:'<ellipse cx="9" cy="4" rx="5.5" ry="2"/><path d="M3.5 4v10c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4M3.5 9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/>'}];
+  tabs=tabs.filter(function(t){return t.id!=='banco'||podeBanco()});
   $('#nav').innerHTML='<div class="navg">'+tabs.map(function(t){return '<button data-v="'+esc(t.id)+'" aria-selected="'+(t.id===ui.view)+'"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+t.ic+'</svg>'+esc(t.nome)+'</button>'}).join('')+'</div>';
   document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){go(b.dataset.v)}});
 }
@@ -590,8 +626,8 @@ function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.s
 (function(){try{var t=localStorage.getItem('portal-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}})();
 function renderHead(){
   var k=dayKeys();
-  $('#up').innerHTML=loginBtn()+thBtn()+'<button class="btn ghost" id="cadb" aria-pressed="'+ui.cad+'"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M12.6 3.4l-1.3 1.3M4.7 11.3l-1.3 1.3"/></svg>Configurações</button>';
-  $('#cadb').onclick=function(){ui.cad=!ui.cad;renderHead();renderCad()};
+  $('#up').innerHTML=thBtn()+loginBtn();
+  if(!canWrite&&ui.cad){ui.cad=false;renderCad()}
   $('#thb').onclick=function(){setTheme(isDark()?'light':'dark')};bindLogin();
 }
 /* identidade de um embarque da GSM: data, origem, destino, transportadora, nº do embarque e cliente (OBS).
@@ -683,7 +719,7 @@ async function onFile(e){
 var POP=0;
 function savedPop(det,prev){if(ui.up){ui.busy=false;ui.tbusy=false;closeUp()}var old=document.getElementById('spop');if(old)old.remove();clearTimeout(POP);
   var o=document.createElement('div');o.id='spop';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','spopt');
-  o.innerHTML='<div class="spc"><div class="spi" aria-hidden="true">✓</div><div class="spb"><b id="spopt">Planilha salva no portal.</b>'+(det?'<div class="spd">'+det+'</div>':'')+'</div><div class="spa"><button class="btn spu">Desfazer envio</button><button class="btn ghost spx">Fechar</button></div></div>';
+  o.innerHTML='<div class="spc"><div class="spi" aria-hidden="true">✓</div><div class="spb"><b id="spopt">Planilha salva no portal.</b>'+(det?'<div class="spd">'+det+'</div>':'')+'</div><div class="spa"><button class="btn spu">'+ico('undo')+'Desfazer envio</button><button class="btn ghost spx">'+ico('x')+'Fechar</button></div></div>';
   document.body.appendChild(o);var close=function(){clearTimeout(POP);o.classList.add('out');setTimeout(function(){o.remove()},200)};
   o.querySelector('.spx').onclick=close;o.onclick=function(e){if(e.target===o)close()};o.onkeydown=function(e){if(e.key==='Escape')close()};
   var u=o.querySelector('.spu');u.focus();
@@ -744,7 +780,7 @@ function renderPanel(){
     h+='<div>'+kt.map(function(d){return '<div>'+br(d)+': <b>'+stTxt(ui.tpend.m[d].st,'frete')+'</b></div>'}).join('')+'</div>';
   }
   if(ui.npend){var np=ui.npend;h+='<div><b>'+esc(np.file)+'</b> · Base Renasoft · '+fmt(np.rows.length)+' linhas</div><div>'+fmt(np.nC)+' CTRCs com nota fiscal · <b>'+fmt(np.nP)+'</b> deles estão no Painel (coluna CT-e GSM)'+(np.subst?' · substitui o envio anterior deste arquivo':'')+'</div><div class="note">A planilha é guardada no Banco sem alterações; o Painel usa as colunas “Nº CTRC” e “Notas Fiscais”.</div>'}
-  if(ui.tpend)h+='<div class="row"><button class="btn" id="ok"'+(busy||(ui.tpend&&!ui.tpend.by)?' disabled':'')+'>Salvar no portal</button><button class="btn ghost" id="no"'+(busy?' disabled':'')+'>Cancelar</button></div>';
+  if(ui.tpend)h+='<div class="row"><button class="btn" id="ok"'+(busy||(ui.tpend&&!ui.tpend.by)?' disabled':'')+'>'+ico('save')+'Salvar no portal</button><button class="btn ghost" id="no"'+(busy?' disabled':'')+'>'+ico('x')+'Cancelar</button></div>';
   h+='<div class="msg'+(ui.err?' err':'')+'">'+esc(ui.msg)+'</div></div>';
   el.innerHTML=h;
   $('#upx').onclick=closeUp;if($('#imgd'))$('#imgd').onchange=function(e){ui.imgd=e.target.value;renderPanel()};el.onclick=function(e){if(e.target===el)closeUp()};el.onkeydown=function(e){if(e.key==='Escape')closeUp()};
@@ -791,9 +827,9 @@ function renderCad(){
   var el=$('#cad');if(!ui.cad){el.innerHTML='';return}
   if(ui.ctab==='regras')return renderRegras(el);
   var list=allNames();
-  var h='<div class="card panel"><h3>Configurações</h3><div class="stabs" role="tablist"><button role="tab" data-ct="" aria-selected="'+(!ui.ctab)+'">Cadastro de transportadoras</button><button role="tab" data-ct="regras" aria-selected="'+(ui.ctab==='regras')+'">Regras de destino</button></div><div class="note">'+(canWrite?'Defina o modal e o controle de cada transportadora. Controle por Sistema: aparece em “Subir planilha” e tem conferência no Painel. Controle Manual: não aparece para envio e não é conferida.':'Somente quem pode editar altera o cadastro.')+'</div><div class="cadlist">'+
+  var h='<div class="card panel"><h3>Regras</h3><div class="stabs" role="tablist"><button role="tab" data-ct="" aria-selected="'+(!ui.ctab)+'">'+ico('truck')+'Cadastro de transportadoras</button><button role="tab" data-ct="regras" aria-selected="'+(ui.ctab==='regras')+'">'+ico('rule')+'Regras de destino</button></div><div class="note">'+(canWrite?'Defina o modal e o controle de cada transportadora. Controle por Sistema: aparece em “Subir planilha” e tem conferência no Painel. Controle Manual: não aparece para envio e não é conferida.':'Somente quem pode editar altera o cadastro.')+'</div><div class="cadlist">'+
   (list.map(function(x){var reg=!!carr[x.id];return '<div class="cadrow"><b>'+esc(x.nome)+'</b><label class="cl">Modal<select data-id="'+x.id+'" data-nome="'+esc(x.nome)+'" data-f="modal" aria-label="Modal de '+esc(x.nome)+'"'+(canWrite?'':' disabled')+'>'+modalOpts(modalOf(x.nome))+'</select></label><label class="cl">Controle<select data-id="'+x.id+'" data-nome="'+esc(x.nome)+'" data-f="controle" aria-label="Controle de '+esc(x.nome)+'"'+(canWrite?'':' disabled')+'>'+[['sistema','Sistema'],['manual','Manual']].map(function(o){return '<option value="'+o[0]+'"'+(controleOf(x.id)===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+(canWrite&&reg?'<button class="linkb" data-del="'+x.id+'">Remover do cadastro</button>':'')+'</div>'}).join('')||'<div class="note" style="padding:10px 0">Nenhuma transportadora ainda.</div>')+'</div>';
-  if(canWrite)h+='<div class="cadadd"><label>Nova transportadora<input type="text" id="cn" placeholder="Ex.: SOL CARGAS"></label><label>Modal<select id="cm">'+modalOpts('')+'</select></label><label>Controle<select id="cc"><option value="sistema">Sistema</option><option value="manual">Manual</option></select></label><button class="btn" id="ca">Adicionar</button></div>';
+  if(canWrite)h+='<div class="cadadd"><label>Nova transportadora<input type="text" id="cn" placeholder="Ex.: SOL CARGAS"></label><label>Modal<select id="cm">'+modalOpts('')+'</select></label><label>Controle<select id="cc"><option value="sistema">Sistema</option><option value="manual">Manual</option></select></label><button class="btn" id="ca">'+ico('plus')+'Adicionar</button></div>';
   h+='<div class="msg'+(ui.err?' err':'')+'" id="cmsg">'+esc(ui.cmsg||'')+'</div></div>';
   el.innerHTML=h;bindCt(el);
   var fail=function(x){ui.err=true;ui.cmsg=(x&&x.code==='not_granted')?'Você não tem permissão para alterar o cadastro.':'Não foi possível salvar'+(x&&x.code?' ('+x.code+')':'')+'.';renderCad()};
@@ -820,7 +856,7 @@ function renderBody(){
   if(!rows){el.innerHTML='<div class="card empty"><b>'+(ui.state==='loading'?'Carregando embarques…':'Nenhuma planilha enviada ainda')+'</b>'+(canWrite&&ui.state!=='loading'?'No Painel Transferências, entre no modo Editor, use “Subir planilha” e escolha “GSM · Relatório de embarques do dia”.':'')+'</div>';return}
   var g=groups(rows);
   var h=
-  '<div class="tools"><select id="dsel" class="sm" aria-label="Data do embarque">'+perOpts(dayKeys(),ui.d)+'</select><input type="search" id="q" placeholder="Buscar praça, minuta, CT-e, nota ou lacre" aria-label="Buscar" value="'+esc(ui.q)+'"><select id="tsel" aria-label="Transportadora"><option value="">Todas as transportadoras</option>'+g.map(function(x){return '<option value="'+esc(x.name)+'"'+(ui.t===x.name?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select><select id="msel" aria-label="Modal"><option value="">Todos os modais</option>'+MODAIS.map(function(k){return '<option value="'+k[1]+'"'+(ui.m===k[1]?' selected':'')+'>'+k[1]+'</option>'}).join('')+'<option value="_none"'+(ui.m==='_none'?' selected':'')+'>Sem modal</option></select>'+'<select id="ssel" aria-label="Situação"><option value="">Todas as situações</option>'+STATUS.map(function(x){return '<option value="'+x[0]+'"'+(ui.s===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'+(ui.t||ui.q||ui.m||ui.s?'<button class="btn ghost" id="clr">Limpar filtros</button>':'')+'</div>'+
+  '<div class="tools"><select id="dsel" class="sm" aria-label="Data do embarque">'+perOpts(dayKeys(),ui.d)+'</select><input type="search" id="q" placeholder="Buscar praça, minuta, CT-e, nota ou lacre" aria-label="Buscar" value="'+esc(ui.q)+'"><select id="tsel" aria-label="Transportadora"><option value="">Todas as transportadoras</option>'+g.map(function(x){return '<option value="'+esc(x.name)+'"'+(ui.t===x.name?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select><select id="msel" aria-label="Modal"><option value="">Todos os modais</option>'+MODAIS.map(function(k){return '<option value="'+k[1]+'"'+(ui.m===k[1]?' selected':'')+'>'+k[1]+'</option>'}).join('')+'<option value="_none"'+(ui.m==='_none'?' selected':'')+'>Sem modal</option></select>'+'<select id="ssel" aria-label="Situação"><option value="">Todas as situações</option>'+STATUS.map(function(x){return '<option value="'+x[0]+'"'+(ui.s===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'+(ui.t||ui.q||ui.m||ui.s?'<button class="btn ghost" id="clr">'+ico('erase')+'Limpar filtros</button>':'')+'</div>'+
   '<div class="card"><div class="tablebox"><table id="tTransf" style="min-width:2700px"><thead><tr><th>Data</th><th>Praça</th><th>Transportadora</th><th>Modal</th><th>Minuta</th><th>CT-e</th><th>Notas fiscais</th><th>Previsão</th><th>Data de chegada</th><th>Data de retirada</th><th>Situação</th><th>Última ocorrência</th><th class="n">Vol. transp.</th><th class="n">Peso transp. (kg)</th><th class="n">Valor do frete</th><th class="n">Sacas</th><th class="n">Peso sacas (kg)</th><th class="n">Caixas</th><th class="n">Peso caixas (kg)</th><th>Lacres</th><th>Obs</th></tr></thead><tbody id="tb"></tbody></table></div><div class="foot" id="ft"></div></div>';
   el.innerHTML=h;
   $('#dsel').onchange=function(e){ui.d=e.target.value;ui.t='';renderBody()};
@@ -1173,7 +1209,7 @@ function renderPainel(){
   var dv=dvs.length?'<div class="card dvg'+(ui.dvc?' fech':'')+'"><button type="button" class="dvh" aria-expanded="'+(!ui.dvc)+'"><span class="dvi" aria-hidden="true">!</span><b>'+dvs.length+(dvs.length>1?' divergências':' divergência')+' na conferência GSM × transportadora</b><span class="note">'+Object.keys(DVN).filter(function(k){return dvc[k]}).map(function(k){return dvc[k]+' '+DVN[k].toLowerCase()}).join(' · ')+'</span><span class="grow"></span><span class="dvt">'+(ui.dvc?'Mostrar':'Ocultar')+'</span></button>'+
     (ui.dvc?'':'<div class="tablebox" style="max-height:320px;min-height:0"><table id="tConf"><thead><tr><th>Data</th><th>Transportadora</th><th>Destino</th><th>Divergência</th><th class="n">Vol. GSM</th><th class="n">Vol. transp.</th><th class="n">Diferença</th><th>Detalhe</th></tr></thead><tbody>'+
     dvs.map(function(g){var df=g.vT-g.vG;return '<tr data-d="'+g.d+'" data-t="'+esc(g.t)+'" data-g="'+esc(gkey(g))+'" data-n="'+esc(br(g.d)+' · '+g.t+' · '+g.de)+'" title="Clique para ver estas linhas no painel"'+(ui.pgk===gkey(g)?' class="sel"':'')+'><td class="mono">'+br(g.d)+'</td><td>'+esc(g.t)+'</td><td class="pr">'+esc(g.de)+'</td><td><span class="tag pend">'+DVN[g.st]+'</span></td><td class="n">'+fmt(g.vG)+'</td><td class="n">'+fmt(g.vT)+'</td><td class="n dv">'+(df>0?'+':'')+fmt(df)+'</td><td class="dvd">'+dvDet(g)+'</td></tr>'}).join('')+'</tbody></table></div>')+'</div>':'';
-  var h=(canWrite?'<div class="pmodebar">'+'<div class="seg" role="group" aria-label="Modo do painel"><button data-pm="0" aria-pressed="'+(!ui.pe)+'">Visualização</button><button data-pm="1" aria-pressed="'+(!!ui.pe)+'">Editor</button></div>'+'</div>':'')+'<div class="tools psearch"><input type="search" id="pq" placeholder="'+esc(phNow())+'" aria-label="Buscar destino, cliente, minuta, NF, lacre ou transportadora" value="'+esc(ui.pq)+'"></div><div class="tools pfilt"><select id="pdsel" class="sm" aria-label="Período">'+perOpts(ds,ui.pd)+'</select><select id="pcsel" aria-label="Transportadora"><option value="">Todas as transportadoras</option>'+cs.map(function(c){return '<option'+(ui.pc===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select><select id="posel" aria-label="Operação"><option value="">Todas as operações</option>'+['Malote','SPOT','Multi'].map(function(o){return '<option'+(ui.po===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select>'+'<select id="pssel" aria-label="Status"><option value="">Todos os status</option>'+STLIST.map(function(o){return '<option'+(ui.pst===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></div>'+dv+(ui.pgk?'<div class="dvsel">Mostrando só a divergência <b>'+esc(ui.pgn)+'</b> <button type="button" class="linkb" id="dvx">Mostrar todas as linhas</button></div>':'')+(ED?'<div class="emode"><span>Modo Editor: altere direto nas células. As mudanças ficam pendentes (em amarelo) até você salvar; a cada 3 minutos elas são salvas automaticamente.</span><button class="btn ghost nfbtn" id="pnew"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Novo frete</button><button class="btn ghost nfbtn" id="pup" aria-expanded="'+!!ui.up+'"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v3h11v-3"/></svg>Subir planilha</button><button class="btn ghost" id="pdisc">Descartar</button><button class="btn" id="psave">Salvar alterações</button><span class="grow"></span><span id="pcnt" class="note"></span><span id="pauto" class="pauto" role="status" hidden></span></div>':'')+
+  var h=(canWrite?'<div class="pmodebar">'+'<div class="seg" role="group" aria-label="Modo do painel"><button data-pm="0" aria-pressed="'+(!ui.pe)+'">'+ico('eye')+'Visualização</button><button data-pm="1" aria-pressed="'+(!!ui.pe)+'">'+ico('edit')+'Editor</button></div>'+'</div>':'')+'<div class="tools psearch"><input type="search" id="pq" placeholder="'+esc(phNow())+'" aria-label="Buscar destino, cliente, minuta, NF, lacre ou transportadora" value="'+esc(ui.pq)+'"></div><div class="tools pfilt"><select id="pdsel" class="sm" aria-label="Período">'+perOpts(ds,ui.pd)+'</select><select id="pcsel" aria-label="Transportadora"><option value="">Todas as transportadoras</option>'+cs.map(function(c){return '<option'+(ui.pc===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select><select id="posel" aria-label="Operação"><option value="">Todas as operações</option>'+['Malote','SPOT','Multi'].map(function(o){return '<option'+(ui.po===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select>'+'<select id="pssel" aria-label="Status"><option value="">Todos os status</option>'+STLIST.map(function(o){return '<option'+(ui.pst===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></div>'+dv+(ui.pgk?'<div class="dvsel">Mostrando só a divergência <b>'+esc(ui.pgn)+'</b> <button type="button" class="linkb" id="dvx">Mostrar todas as linhas</button></div>':'')+(ED?'<div class="emode"><span>Modo Editor: altere direto nas células. As mudanças ficam pendentes (em amarelo) até você salvar; a cada 3 minutos elas são salvas automaticamente.</span><button class="btn ghost nfbtn" id="pnew"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Novo frete</button><button class="btn ghost nfbtn" id="pup" aria-expanded="'+!!ui.up+'"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v3h11v-3"/></svg>Subir planilha</button><button class="btn ghost" id="pdisc">'+ico('trash')+'Descartar</button><button class="btn" id="psave">'+ico('save')+'Salvar alterações</button><span class="grow"></span><span id="pcnt" class="note"></span><span id="pauto" class="pauto" role="status" hidden></span></div>':'')+
   '<div class="card pcard'+(ED?' ped':'')+'"><div class="tablebox"><table id="tPainel"><thead><tr>'+thI('Frete','fcol')+thI('Data')+thI('Origem')+thI('Destino')+thI('Sacas','n')+thI('Caixas','n')+thI('Peso','n')+thI('Total volumes','n')+thI('Lacres')+thI('Obs')+thI('Operação')+thI('Transportadora')+thI('Modal')+thI('Minuta')+thI('Previsão')+thI('Data de chegada')+thI('Status')+thI('Data de retira')+thI('Atendimento')+thI('SLA')+thI('Valor','n')+thI('Valor por kg','n')+thI('Conferência')+thI('CT-e GSM')+thI('Nota Fiscal - NF')+thI('Cliente')+'</tr></thead><tbody>'+(ED?novosHtml(P):'')+
   (list.slice(0,ui.pl).map(function(x,xi){var dv=x.cat==='div',ek=ED,sp=ek?peSpec(x):{},pc=ui.pchg[x.oid]||{},fi=function(k,disp){var pv=pc.vals&&pc.vals[k]!=null;if(k==='t'&&ek&&sp[k]){var cv=pv?pc.vals[k]:peVal(x,k);return '<select class="tsel etsel'+(pv?' pend-c':'')+'" data-o="'+esc(peVal(x,k))+'" aria-label="Transportadora">'+trOpts(cv)+'</select>'}return ek&&sp[k]?'<input class="bin pin'+(pv?' pend-c':'')+'" data-k="'+k+'" data-o="'+esc(peVal(x,k))+'" value="'+esc(pv?pc.vals[k]:peVal(x,k))+'" aria-label="'+k+'">':disp};
     var M='<span class="muted">—</span>',st=stPainel(x),at=atendOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,vpk=x.fr&&kg?x.fr/kg:null;
@@ -1184,7 +1220,7 @@ function renderPainel(){
     '<td class="mono">'+fi('prev',prevOf(x)?br(prevOf(x)):'')+'</td><td>'+dateCell(x,'chegada')+'</td><td>'+stCell(x)+'</td><td>'+dateCell(x,'retirada')+'</td>'+
     '<td>'+(at?'<span class="tag'+(at==='No prazo'?'':' pend')+'">'+at+'</span>':'')+'</td><td class="mono">'+slaOf(x)+'</td><td class="n">'+fi('fr',x.fr?money(x.fr):M)+'</td><td class="n vpk">'+(vpk?money(vpk):M)+'</td>'+
     '<td>'+confTag(x)+''+'</td><td class="lac">'+fi('docs',x.docs?lacCell(x.docs):'<span class="muted">—</span>')+'</td><td class="lac">'+(x.nf?lacCell(x.nf):'<span class="muted">—</span>')+'</td><td title="'+esc(x.cliente||'')+'">'+(x.cliente?esc(cliCurto(x.cliente)):'<span class="muted">—</span>')+'</td></tr>'}).join('')||'<tr><td colspan="26" class="empty">Nenhum embarque com esses filtros.</td></tr>')+
-  '</tbody></table></div><div class="foot"><span>'+Math.min(list.length,ui.pl)+' de '+list.length+' embarques</span>'+(list.length>ui.pl?'<button class="btn ghost" id="pmore">Mostrar mais</button>':'<span>Conferência por data e destino: volumes GSM × volumes da transportadora</span>')+'</div></div>';
+  '</tbody></table></div><div class="foot"><span>'+Math.min(list.length,ui.pl)+' de '+list.length+' embarques</span>'+(list.length>ui.pl?'<button class="btn ghost" id="pmore">'+ico('more')+'Mostrar mais</button>':'<span>Conferência por data e destino: volumes GSM × volumes da transportadora</span>')+'</div></div>';
   el.innerHTML=h;
   $('#pdsel').onchange=function(e){ui.pd=e.target.value;ui.pl=1000;renderBody()};
   $('#pcsel').onchange=function(e){ui.pc=e.target.value;ui.pl=1000;renderBody()};
@@ -1274,13 +1310,13 @@ function bancoTop(){var F=ckFontes(),D=ckDias(),wd=['dom','seg','ter','qua','qui
       return '<td class="ckc"><span class="ck pend">Pendente</span>'+(canWrite?'<span class="cka"><button type="button" class="linkb" data-ckup="'+esc(f.id)+'">Subir</button> · <button type="button" class="linkb ckx" data-d="'+d+'" data-f="'+esc(f.id)+'" data-v="1">Sem embarque</button></span>':'')+'</td>'}).join('')+
       '<td class="n"><b>'+(F.length-np)+'/'+F.length+'</b>'+(np&&canWrite?' <button type="button" class="linkb ckall" data-d="'+d+'" title="Marcar todas as pendentes deste dia como sem embarque (ex.: feriado)">dia sem embarque</button>':'')+'</td></tr>'}).join('');
   var per=[['pend','Dia anterior + pendentes'],['mes','Este mês (dias úteis)'],['mesant','Mês passado (dias úteis)']].map(function(o){return '<option value="'+o[0]+'"'+((ui.ckp||'pend')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('');
-  return '<div class="btools">'+(canWrite?'<button class="btn" id="bup"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v3h11v-3"/></svg>Subir planilha</button>':'')+'</div>'+
+  return '<div class="btools">'+(canWrite?'<button class="btn ghost" id="cadb" aria-pressed="'+!!ui.cad+'">'+ico('rule')+'Regras</button><button class="btn" id="bup"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v3h11v-3"/></svg>Subir planilha</button>':'')+'</div>'+
     '<div class="card ckcard'+(ui.ckc?' fech':'')+'"><div class="ckhead"><button type="button" class="ckt" aria-expanded="'+!ui.ckc+'"><b>Checklist de envios</b> <span class="'+(pendD?'tag pend':'tag')+'">'+(pendD?pendD+(pendD>1?' dias com pendência':' dia com pendência'):'Tudo em dia')+'</span></button><span class="grow"></span><select id="ckp" class="sm" aria-label="Período do checklist">'+per+'</select></div>'+
     (ui.ckc?'':'<div class="note">Enviada aparece sozinho quando a planilha daquele dia está no portal. Nos dias sem embarque de uma transportadora, marque “Sem embarque”.</div><div class="tablebox" style="max-height:380px;min-height:0"><table class="cktab"><thead><tr><th>Dia</th>'+F.map(function(f){return '<th>'+esc(f.nome)+'</th>'}).join('')+'<th class="n">Total</th></tr></thead><tbody>'+rows+'</tbody></table></div>')+'</div>'}
 async function ckMarca(list,v){var by={};list.forEach(function(x){(by[x.d]=by[x.d]||[]).push(x.f)});
   try{await Promise.all(Object.keys(by).map(function(d){var c=Object.assign({},(CKL[d]||{}).sem||{});by[d].forEach(function(f){if(v)c[f]=true;else delete c[f]});return Store.doc('checklist/'+d).set({sem:c,atualizado_em:new Date().toISOString()})}))}
   catch(e){toast(e&&e.code==='not_granted'?'Você não tem permissão para marcar o checklist.':'Não foi possível salvar o checklist.',true)}}
-function bindCk(){if($('#bup'))$('#bup').onclick=function(){ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel()};
+function bindCk(){if($('#cadb'))$('#cadb').onclick=function(){ui.cad=!ui.cad;this.setAttribute('aria-pressed',ui.cad);renderCad()};if($('#bup'))$('#bup').onclick=function(){ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel()};
   if($('#ckp'))$('#ckp').onchange=function(e){ui.ckp=e.target.value;renderBody()};
   var t=document.querySelector('.ckt');if(t)t.onclick=function(){ui.ckc=!ui.ckc;renderBody()};
   document.querySelectorAll('[data-ckup]').forEach(function(b){b.onclick=function(){ui.ukind=b.dataset.ckup;ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel()}});
@@ -1309,8 +1345,8 @@ function renderBanco(){
   h+='<div class="card"><div class="tablebox"><table id="tBanco"><thead><tr>'+(refc?'<th title="Dia da planilha GSM com que esta planilha é conferida (escolhido no envio)">Conferida com GSM de</th><th class="n" title="Volumes (Pieces) consultados no site da LATAM; não fazem parte da planilha">Volumes (site LATAM)</th>':'')+cols.map(function(c){return '<th>'+esc(c)+'</th>'}).join('')+(canWrite?'<th>Ações</th>':'')+'</tr></thead><tbody>'+
    (rows.slice(0,ui.bl).map(function(r){var ed=ui.be===r.k;
      return '<tr data-k="'+esc(r.k)+'">'+(refc?'<td class="mono">'+br(r.x.doc.data)+'</td><td class="n">'+(function(){var v=r.x.doc.vols&&r.x.doc.linhas[r.i]&&r.x.doc.vols[r.x.doc.linhas[r.i].cte];return v==null||v===''?'<span class="muted">—</span>':esc(v)})()+'</td>':'')+r.cells.map(function(v,ci){return ed?'<td><input class="bin" data-ci="'+ci+'" value="'+esc(v)+'" aria-label="'+esc(cols[ci])+'"></td>':'<td>'+(v===''?'<span class="muted">—</span>':esc(v))+'</td>'}).join('')+
-     (canWrite?'<td class="act">'+(ed?'<button class="btn" data-a="ok">Salvar</button> <button class="btn ghost" data-a="no">Cancelar</button>':ui.bdel===r.k?'<button class="btn" data-a="delok">Confirmar exclusão</button> <button class="btn ghost" data-a="no">Cancelar</button>':'<button class="linkb" data-a="ed">Editar</button> <button class="linkb" data-a="del">Excluir</button>')+'</td>':'')+'</tr>'}).join('')||'<tr><td colspan="'+(cols.length+3)+'" class="empty">Nenhuma linha com esses filtros.</td></tr>')+
-   '</tbody></table></div><div class="foot"><span>'+Math.min(rows.length,ui.bl)+' de '+rows.length+' linhas</span>'+(rows.length>ui.bl?'<button class="btn ghost" id="bmore">Mostrar mais</button>':'<span>'+docs.length+(docs.length===1?' dia':' dias')+' no banco</span>')+'</div></div>';
+     (canWrite?'<td class="act">'+(ed?'<button class="btn" data-a="ok">'+ico('save')+'Salvar</button> <button class="btn ghost" data-a="no">'+ico('x')+'Cancelar</button>':ui.bdel===r.k?'<button class="btn" data-a="delok">'+ico('trash')+'Confirmar exclusão</button> <button class="btn ghost" data-a="no">'+ico('x')+'Cancelar</button>':'<button class="linkb" data-a="ed">Editar</button> <button class="linkb" data-a="del">Excluir</button>')+'</td>':'')+'</tr>'}).join('')||'<tr><td colspan="'+(cols.length+3)+'" class="empty">Nenhuma linha com esses filtros.</td></tr>')+
+   '</tbody></table></div><div class="foot"><span>'+Math.min(rows.length,ui.bl)+' de '+rows.length+' linhas</span>'+(rows.length>ui.bl?'<button class="btn ghost" id="bmore">'+ico('more')+'Mostrar mais</button>':'<span>'+docs.length+(docs.length===1?' dia':' dias')+' no banco</span>')+'</div></div>';
   el.innerHTML=h;
   var tb=$('#tBanco');if(tb)tb.style.minWidth=Math.max(900,cols.length*130+(canWrite?170:0))+'px';
   bindBanco(rows,cols);sortT('tBanco');
@@ -1323,7 +1359,7 @@ function pendCard(src){
     return '<div class="card panel pend" data-pid="'+esc(id)+'"><h3>Aguardando volumes · conferência com GSM de '+br(p.data)+'</h3><div class="note">'+esc(p.arquivo||'')+' · '+L.length+' CT-es · '+(falta?falta+' sem volume':'todos com volume')+'. Os volumes vêm do rastreio no site da LATAM (Pieces). Enquanto isso, a planilha não aparece no Banco nem no Painel.</div>'+
     '<div class="tablebox" style="max-height:360px;min-height:0"><table style="min-width:760px"><thead><tr><th>AWB</th><th>Trecho</th><th>Destinatário</th><th class="n">Volumes</th><th></th></tr></thead><tbody>'+
     L.map(function(r){var u=trackUrl(r.min),val=v[r.cte];return '<tr><td class="mono">'+esc(r.min)+'</td><td>'+esc(r.oc)+' → '+esc(r.dc)+'</td><td class="wr">'+esc(r.dest||'—')+'</td><td class="n">'+(canWrite?'<input class="bin pv" style="width:90px;min-width:0;text-align:right" inputmode="numeric" data-cte="'+esc(r.cte)+'" value="'+esc(val==null?'':val)+'" aria-label="Volumes do AWB '+esc(r.min)+'">':(val==null||val===''?'—':esc(val)))+'</td><td>'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Rastrear</a>':'')+'</td></tr>'}).join('')+
-    '</tbody></table></div>'+(canWrite?'<div class="row"><button class="btn ghost" data-pa="save">Salvar volumes</button><button class="btn" data-pa="pub">Publicar no banco e no painel</button>'+(falta?'<span class="note">Faltam '+falta+' volumes; publicar assim deixa esses CT-es como “Aguardando volumes”.</span>':'')+'<button class="linkb" data-pa="del">Descartar planilha</button></div>':'')+'</div>'}).join('');
+    '</tbody></table></div>'+(canWrite?'<div class="row"><button class="btn ghost" data-pa="save">'+ico('save')+'Salvar volumes</button><button class="btn" data-pa="pub">'+ico('pub')+'Publicar no banco e no painel</button>'+(falta?'<span class="note">Faltam '+falta+' volumes; publicar assim deixa esses CT-es como “Aguardando volumes”.</span>':'')+'<button class="linkb" data-pa="del">Descartar planilha</button></div>':'')+'</div>'}).join('');
 }
 function pendVals(card){var o={};card.querySelectorAll('input.pv').forEach(function(i){var t=i.value.trim();if(t!=='')o[i.dataset.cte]=t});return o}
 async function pendAct(id,a,card){var p=pend[id];
@@ -1346,7 +1382,7 @@ function renderBancoNF(srcs){
   h+='<div class="tools"><input type="search" id="bq" placeholder="Buscar CTRC, nota fiscal ou qualquer coluna" aria-label="Buscar" value="'+esc(ui.bq)+'"></div>';
   if(ui.bmsg)h+='<div class="msg'+(ui.berr?' err':'')+'">'+esc(ui.bmsg)+'</div>';
   if(!UL.length){el.innerHTML=h+'<div class="card empty"><b>Nenhuma Base Renasoft enviada</b>'+(canWrite?'Use o botão “Subir planilha” acima e escolha “Base Renasoft”.':'')+'</div>';bindBanco();return}
-  h+='<div class="card"><h3>Envios</h3><table><thead><tr><th>Arquivo</th><th>Enviado em</th><th class="n">Linhas</th>'+(canWrite?'<th></th>':'')+'</tr></thead><tbody>'+UL.map(function(u){return '<tr><td>'+esc(u.arquivo)+'</td><td class="mono">'+esc(new Date(u.em).toLocaleString('pt-BR'))+'</td><td class="n">'+fmt(u.n)+'</td>'+(canWrite?'<td><button class="btn ghost sm" data-nfdel="'+esc(u.up)+'">Excluir envio</button></td>':'')+'</tr>'}).join('')+'</tbody></table></div>';
+  h+='<div class="card"><h3>Envios</h3><table><thead><tr><th>Arquivo</th><th>Enviado em</th><th class="n">Linhas</th>'+(canWrite?'<th></th>':'')+'</tr></thead><tbody>'+UL.map(function(u){return '<tr><td>'+esc(u.arquivo)+'</td><td class="mono">'+esc(new Date(u.em).toLocaleString('pt-BR'))+'</td><td class="n">'+fmt(u.n)+'</td>'+(canWrite?'<td><button class="btn ghost sm" data-nfdel="'+esc(u.up)+'">'+ico('trash')+'Excluir envio</button></td>':'')+'</tr>'}).join('')+'</tbody></table></div>';
   var cols=[];UL.forEach(function(u){(u.docs[0].cols||[]).forEach(function(c){if(cols.indexOf(c)<0)cols.push(c)})});
   var rows=[];UL.forEach(function(u){u.docs.sort(function(a,b){return a.parte-b.parte}).forEach(function(d){var ix=cols.map(function(c){return d.cols.indexOf(c)});d.linhas.forEach(function(r){var cells=ix.map(function(k){return k>=0?(r.raw[k]==null?'':r.raw[k]):''});if(q&&nh(cells.join(' ')).indexOf(q)<0)return;rows.push(cells)})})});
   var lim=ui.bl||500,sh=rows.slice(0,lim);
@@ -1407,13 +1443,13 @@ function bindCt(el){el.querySelectorAll('[data-ct]').forEach(function(b){b.oncli
 function renderRegras(el){
   var ks=Object.keys(regras).filter(function(k){return regras[k].tipo!=='gsm'}).sort(function(a,b){return regras[a].contem.localeCompare(regras[b].contem)});
   var kg=Object.keys(regras).filter(function(k){return regras[k].tipo==='gsm'}).sort();
-  var h='<div class="card panel"><h3>Configurações</h3><div class="stabs" role="tablist"><button role="tab" data-ct="" aria-selected="false">Cadastro de transportadoras</button><button role="tab" data-ct="regras" aria-selected="true">Regras de destino</button></div>'+
+  var h='<div class="card panel"><h3>Regras</h3><div class="stabs" role="tablist"><button role="tab" data-ct="" aria-selected="false">'+ico('truck')+'Cadastro de transportadoras</button><button role="tab" data-ct="regras" aria-selected="true">'+ico('rule')+'Regras de destino</button></div>'+
   '<div class="note">Quando o destinatário do frete contém o texto, o frete conta como o destino indicado da planilha da GSM. Ex.: J.F.D.L. em São José do Rio Preto conta como Presidente Prudente.</div><div class="cadlist">'+
   (ks.map(function(k){var g=regras[k];return '<div class="cadrow"><b>'+esc(g.contem)+'</b><span>→ '+esc(g.destino)+'</span>'+(canWrite?'<button class="linkb" data-rdel="'+esc(k)+'">Remover</button>':'')+'</div>'}).join('')||'<div class="note" style="padding:10px 0">Nenhuma regra.</div>')+'</div>';
-  if(canWrite)h+='<div class="cadadd"><label>Destinatário contém<input type="text" id="rc" placeholder="Ex.: RAILY DE SOUZA"></label><label>Conta como destino<input type="text" id="rd" placeholder="Ex.: BRASILIA"></label><button class="btn" id="ra">Adicionar</button></div>';
+  if(canWrite)h+='<div class="cadadd"><label>Destinatário contém<input type="text" id="rc" placeholder="Ex.: RAILY DE SOUZA"></label><label>Conta como destino<input type="text" id="rd" placeholder="Ex.: BRASILIA"></label><button class="btn" id="ra">'+ico('plus')+'Adicionar</button></div>';
   h+='<h3 style="margin-top:14px">Destinos da GSM conferidos junto com outro</h3><div class="note">O embarque da planilha GSM para o destino é conferido junto com o outro destino (ex.: Feira de Santana viaja no AWB de Salvador).</div><div class="cadlist">'+
   (kg.map(function(k){var g=regras[k];return '<div class="cadrow"><b>'+esc(g.gsm)+'</b><span>→ conferido com '+esc(g.destino)+(g.transportadora?' · só '+esc(g.transportadora):'')+'</span>'+(canWrite?'<button class="linkb" data-rdel="'+esc(k)+'">Remover</button>':'')+'</div>'}).join('')||'<div class="note" style="padding:10px 0">Nenhuma regra.</div>')+'</div>';
-  if(canWrite)h+='<div class="cadadd"><label>Destino na GSM<input type="text" id="rg" placeholder="Ex.: FEIRA DE SANTANA"></label><label>Conferir junto com<input type="text" id="rgd" placeholder="Ex.: SALVADOR"></label><label>Transportadora (opcional)<input type="text" id="rgt" placeholder="Ex.: LATAM"></label><button class="btn" id="rga">Adicionar</button></div>';
+  if(canWrite)h+='<div class="cadadd"><label>Destino na GSM<input type="text" id="rg" placeholder="Ex.: FEIRA DE SANTANA"></label><label>Conferir junto com<input type="text" id="rgd" placeholder="Ex.: SALVADOR"></label><label>Transportadora (opcional)<input type="text" id="rgt" placeholder="Ex.: LATAM"></label><button class="btn" id="rga">'+ico('plus')+'Adicionar</button></div>';
   h+='<div class="msg'+(ui.err?' err':'')+'">'+esc(ui.cmsg||'')+'</div></div>';
   el.innerHTML=h;bindCt(el);
   var fail=function(x){ui.err=true;ui.cmsg=(x&&x.code==='not_granted')?'Você não tem permissão para alterar as regras.':'Não foi possível salvar'+(x&&x.code?' ('+x.code+')':'')+'.';renderCad()};
@@ -1458,7 +1494,7 @@ function renderTransp(){
    '<div class="seg" role="group" aria-label="Trecho">'+segs.map(function(s){return '<button data-s="'+s[0]+'" aria-pressed="'+(ui.tt===s[0])+'">'+s[1]+'</button>'}).join('')+'</div></div>';
   h+='<div class="card"><div class="tablebox"><table id="tSol" style="min-width:1780px"><thead><tr><th>Data</th><th>Trecho</th><th>Modal</th><th>CT-e</th><th>Notas fiscais</th><th>Remetente</th><th>Origem</th><th>Destinatário</th><th>Destino</th><th class="n">Vol.</th><th class="n">Peso (kg)</th><th class="n">Peso taxado</th><th class="n">Valor NF</th><th class="n">Total frete</th><th>Prazo</th><th>Última ocorrência</th><th>Data ocorrência</th></tr></thead><tbody>'+
   (list.slice(0,ui.tl).map(function(x){var r=x.r,tr=trecho(r);return '<tr><td class="mono">'+br(x.d)+'</td><td><span class="trecho">'+tr+'</span></td><td>'+esc(r.mod||'—')+'</td><td class="mono">'+esc(r.cte)+'</td><td class="mono">'+esc(r.nf||'—')+'</td><td class="wr">'+esc(r.rem)+'</td><td>'+esc(r.oc)+(r.ouf?'/'+esc(r.ouf):'')+'</td><td class="wr">'+esc(r.dest)+'</td><td>'+esc(r.dc)+(r.duf?'/'+esc(r.duf):'')+'</td><td class="n">'+fmt(r.vol)+'</td><td class="n">'+dec(r.peso)+'</td><td class="n">'+dec(r.tax)+'</td><td class="n">'+money(r.vnf)+'</td><td class="n">'+money(r.fr)+'</td><td class="mono">'+esc(r.pz||'—')+'</td><td>'+(r.ult?'<span class="tag">'+esc(r.ult)+'</span>':'—')+'</td><td class="mono">'+esc(r.dult||'—')+'</td></tr>'}).join('')||'<tr><td colspan="17" class="empty">Nenhum frete com esses filtros.</td></tr>')+
-  '</tbody></table></div><div class="foot"><span>'+Math.min(list.length,ui.tl)+' de '+list.length+' fretes'+(list.length<all.length?' (filtrados de '+all.length+')':'')+'</span>'+(list.length>ui.tl?'<button class="btn ghost" id="tmore">Mostrar mais</button>':'<span></span>')+'</div></div>';
+  '</tbody></table></div><div class="foot"><span>'+Math.min(list.length,ui.tl)+' de '+list.length+' fretes'+(list.length<all.length?' (filtrados de '+all.length+')':'')+'</span>'+(list.length>ui.tl?'<button class="btn ghost" id="tmore">'+ico('more')+'Mostrar mais</button>':'<span></span>')+'</div></div>';
   el.innerHTML=h;bindT();sortT('tSol');
 }
 function bindT(){
