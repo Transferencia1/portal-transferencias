@@ -1,5 +1,5 @@
-/* Cole aqui os dados do seu projeto Supabase (Project Settings > API) */
+/* Dados do projeto Supabase do Portal de Transferências */
 window.PORTAL_CONFIG = {
-  supabaseUrl: 'https://cwdjtesvlxyzbyzkmwlz.supabase.co',          // ex.: https://abcdefgh.supabase.co
-  supabaseAnonKey: 'sb_publishable_fIzxVZvOYm78j1Q-y5PLSw_EE99Xd18' // a chave "anon public" (pode ficar no site)
+  supabaseUrl: 'https://cwdjtesvlxyzbyzkmwlz.supabase.co',
+  supabaseAnonKey: 'sb_publishable_fIzxVZvOYm78j1Q-y5PLSw_EE99Xd18'
 };
