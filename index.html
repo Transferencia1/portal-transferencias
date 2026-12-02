@@ -251,6 +251,37 @@ html.amopen body{overflow:hidden}
 .ckt[aria-expanded="false"] .ckchev{transform:rotate(-90deg)}
 .ckt:hover .ckchev{border-color:var(--red);color:var(--red-fg)}
 .ckhint{font-size:12px;font-weight:400}
+
+/* Tabela do Painel compacta: mais colunas e linhas na mesma tela (parecido com a planilha de controle) */
+#tPainel{font-size:12.5px}
+#tPainel th,#tPainel td{padding-left:6px;padding-right:6px}
+#tPainel thead th{font-size:10.5px;letter-spacing:.03em;padding-top:7px;padding-bottom:7px;white-space:nowrap;line-height:1.15}
+#tPainel thead th .thic{width:18px;height:18px;border-radius:5px;margin-right:3px;top:0}
+#tPainel thead th .thic svg{width:12px;height:12px}
+#tPainel thead th .fbtn{margin-left:1px;padding:1px}
+#tPainel thead th .fbtn svg{width:10px;height:10px}
+#tPainel th.so::after{margin-left:1px;font-size:9px}
+#tPainel .tag{font-size:10px;padding:1px 7px;letter-spacing:.03em}
+#tPainel .lt{font-size:10.5px;padding:0 5px;line-height:16px;margin-right:2px}
+#tPainel .rcode{font-size:10.5px;padding:1px 4px}
+#tPainel .mod{font-size:11px;gap:4px}#tPainel .mod i{width:7px;height:7px}
+#tPainel .op{font-size:10px;padding:1px 6px}
+#tPainel td.wr{max-width:170px}
+#tPainel input.pin,#tPainel input.dt,#tPainel select{font-size:12px;padding:2px 5px;height:26px}
+#tPainel input.pin{width:120px}
+#tPainel input.pin[data-k=sac],#tPainel input.pin[data-k=cx],#tPainel input.pin[data-k=pg],#tPainel input.pin[data-k=vg],#tPainel input.pin[data-k=vt],#tPainel input.pin[data-k=pt]{width:60px}
+#tPainel input.dt{width:118px}
+/* barra de contagem em cima da tabela; limpar filtros das colunas em destaque */
+.pcard .foot.ptop{border-top:0;border-bottom:1px solid var(--line);align-items:center;padding:8px 16px;font-size:13px;justify-content:flex-start;gap:14px}
+.pcard .foot.pbot{justify-content:flex-end}
+.btn.fclear{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--red);border-color:var(--red);padding:6px 12px;text-decoration:none}
+.btn.fclear:hover{background:rgba(213,43,55,.08)}
+#cpop{position:fixed;z-index:60;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:12px;width:290px}
+#cpop .cph{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}#cpop .cph .note{font-size:11.5px;color:var(--muted)}
+#cpop .flist{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+#cpop .flist label{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:13px}
+#cpop .flist label:hover{background:var(--bg)}
+#cpop .frow{display:flex;justify-content:space-between;gap:8px}#cpop .frow .btn{display:inline-flex;align-items:center;gap:6px}
 #panel.pmodal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(17,20,28,.45);backdrop-filter:blur(2px);animation:spin .18s ease}
 #panel.pmodal .panel{width:100%;max-width:820px;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.3);border-radius:16px;padding:22px 24px}
 .uphead{display:flex;align-items:center;justify-content:space-between;gap:12px}.uphead h3{margin:0}
@@ -405,7 +436,7 @@ select.ast{cursor:pointer;font:inherit;font-size:11px;font-weight:700;letter-spa
 .lacw.open{flex-wrap:wrap;max-width:240px;row-gap:4px}
 .lacw.open .lplus{margin-left:0}
 .lacw.open .lrest{display:flex;flex-wrap:wrap;row-gap:4px;width:100%;order:3}
-td.lac{min-width:190px}
+td.lac{min-width:190px}#tPainel td.lac{min-width:150px}
 #tPainel td{white-space:nowrap;vertical-align:middle;padding-top:6px;padding-bottom:6px}
 #tPainel tbody tr{height:45px}
 .btools{display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px}.btools .btn{display:inline-flex;align-items:center;gap:7px}
@@ -501,7 +532,7 @@ td.lac{min-width:190px}
 #tPainel input.dt{width:132px;min-width:0}
 #tPainel select.ast{max-width:200px}
 #tPainel th,#tPainel td{padding-left:10px;padding-right:10px}
-#tPainel td.wr{max-width:260px;overflow:hidden;text-overflow:ellipsis}
+#tPainel td.wr{max-width:260px;overflow:hidden;text-overflow:ellipsis}#tPainel td.wr{min-width:0;max-width:150px}
 .d1{display:inline-block;font-size:10px;font-weight:800;color:#0ea5e9;border:1px solid #7cc8f0;border-radius:999px;padding:0 6px;margin-left:4px;vertical-align:middle}
 .linkb{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:0}
 @media (max-width:560px){.ttl h1{font-size:19px}.grow{display:none}}
@@ -572,6 +603,26 @@ async function LOGIN_DO(em,pw){var r=await SB.auth.signInWithPassword({email:em,
   setVisitante(false);location.reload();return {ok:true}}
 
 var ICS={"clock":"<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M8 4.8V8l2.2 1.4\"/>","ban":"<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M3.8 3.8l8.4 8.4\"/>","pin":"<path d=\"M8 14.5s4.5-4.2 4.5-8A4.5 4.5 0 0 0 3.5 6.5c0 3.8 4.5 8 4.5 8z\"/><circle cx=\"8\" cy=\"6.5\" r=\"1.6\"/>","tag":"<path d=\"M2.5 2.5h5.2l5.8 5.8-5.2 5.2-5.8-5.8z\"/><circle cx=\"5.5\" cy=\"5.5\" r=\"1\"/>","cal":"<rect x=\"2.5\" y=\"3.5\" width=\"11\" height=\"10\" rx=\"1.5\"/><path d=\"M2.5 6.5h11M5.5 2v3M10.5 2v3\"/>","bolt":"<path d=\"M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z\"/>","box":"<path d=\"M2.5 5 8 2.5 13.5 5v6L8 13.5 2.5 11z\"/><path d=\"M2.5 5 8 7.5 13.5 5M8 7.5v6\"/>","flag":"<path d=\"M3.5 14V2.5M3.5 3h8l-1.5 3 1.5 3h-8\"/>","table":"<rect x=\"2\" y=\"2.5\" width=\"12\" height=\"11\" rx=\"1.5\"/><path d=\"M2 6h12M2 9.5h12M6.5 6v7.5\"/>","mail":"<rect x=\"2\" y=\"3.5\" width=\"12\" height=\"9\" rx=\"1.5\"/><path d=\"M2.5 4.5 8 9l5.5-4.5\"/>","lock":"<rect x=\"3\" y=\"7\" width=\"10\" height=\"7\" rx=\"1.5\"/><path d=\"M5.5 7V5a2.5 2.5 0 0 1 5 0v2\"/>","in": "<path d=\"M6 2.5h6A1.5 1.5 0 0 1 13.5 4v8a1.5 1.5 0 0 1-1.5 1.5H6\"/><path d=\"M2.5 8h7M7 5.5 9.5 8 7 10.5\"/>", "out": "<path d=\"M10 2.5H4A1.5 1.5 0 0 0 2.5 4v8A1.5 1.5 0 0 0 4 13.5h6\"/><path d=\"M6.5 8h7M11 5.5 13.5 8 11 10.5\"/>", "edit": "<path d=\"M10.5 2.5l3 3L6 13H3v-3z\"/><path d=\"M9 4l3 3\"/>", "eye": "<path d=\"M1.5 8S3.9 3.5 8 3.5 14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z\"/><circle cx=\"8\" cy=\"8\" r=\"2\"/>", "save": "<path d=\"M3 2.5h8l2.5 2.5v8.5H3z\"/><path d=\"M5.5 2.5v3h5v-3M5.5 13.5v-4h5v4\"/>", "trash": "<path d=\"M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4\"/>", "plus": "<path d=\"M8 3v10M3 8h10\"/>", "x": "<path d=\"M4 4l8 8M12 4l-8 8\"/>", "undo": "<path d=\"M5 3.5 2.5 6 5 8.5\"/><path d=\"M2.5 6h7a3.5 3.5 0 0 1 0 7H7\"/>", "pub": "<path d=\"M8 10.5V3M5 5.5 8 2.5l3 3\"/><path d=\"M2.5 10v3.5h11V10\"/>", "more": "<path d=\"M4 6l4 4 4-4\"/>", "ok": "<path d=\"M3 8.5l3 3 7-7\"/>", "erase": "<path d=\"M2.5 3.5h11l-4 5v4l-3 1.5V8.5z\"/><path d=\"M11 10.5l3 3M14 10.5l-3 3\"/>", "rule": "<path d=\"M8 1.5v13\"/><path d=\"M3 3.5h8l2 2-2 2H3z\"/>", "truck": "<path d=\"M1.5 4h8v7h-8zM9.5 6.5h3l2 2.5v2h-5\"/><circle cx=\"4.5\" cy=\"12\" r=\"1.3\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/>", "user": "<circle cx=\"8\" cy=\"5.5\" r=\"2.8\"/><path d=\"M2.5 14c.8-2.8 3-4.2 5.5-4.2s4.7 1.4 5.5 4.2\"/>"};
+ICS.cols='<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6.2 3v10M9.8 3v10"/>';
+/* Colunas ocultas no modo Editor: ficam salvas neste navegador e voltam ocultas na próxima edição */
+var HCK='portal_cols_ocultas_editor';
+function hidCols(){try{var v=JSON.parse(localStorage.getItem(HCK)||'[]');return Array.isArray(v)?v.filter(function(n){return typeof n==='number'}):[]}catch(e){return []}}
+function setHidCols(a){try{localStorage.setItem(HCK,JSON.stringify(a))}catch(e){}applyHidCols()}
+function applyHidCols(){var st=document.getElementById('pcolhide');if(!st){st=document.createElement('style');st.id='pcolhide';document.head.appendChild(st)}
+  st.textContent=hidCols().map(function(i){var n=i+1;return '.ped #tPainel th:nth-child('+n+'),.ped #tPainel td:nth-child('+n+'):not(.empty){display:none}'}).join('\n');
+  var b=document.getElementById('pcols');if(b){var k=hidCols().length;b.lastChild.textContent='Ocultar colunas'+(k?' ('+k+')':'')}}
+function closeCols(){var p=document.getElementById('cpop');if(p)p.remove();document.removeEventListener('mousedown',colsOut,true);var b=document.getElementById('pcols');if(b)b.setAttribute('aria-expanded','false')}
+function colsOut(e){var p=document.getElementById('cpop');if(p&&!p.contains(e.target)&&e.target.closest('#pcols')==null)closeCols()}
+function openCols(btn){if(document.getElementById('cpop')){closeCols();return}
+  var ths=[].slice.call(document.querySelectorAll('#tPainel thead th')),H=hidCols();
+  var p=document.createElement('div');p.id='cpop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Ocultar colunas');
+  p.innerHTML='<div class="cph"><b>Colunas visíveis no modo Editar</b><span class="note">Desmarque para ocultar. Fica salvo para as próximas edições.</span></div><div class="flist">'+ths.map(function(th,i){return i===0?'':'<label><input type="checkbox" value="'+i+'"'+(H.indexOf(i)<0?' checked':'')+'> <span>'+esc(th.textContent.trim())+'</span></label>'}).join('')+'</div><div class="frow"><button type="button" class="btn ghost cpall">'+ico('eye')+'Mostrar todas</button><button type="button" class="btn cpok">'+ico('ok')+'Pronto</button></div>';
+  document.body.appendChild(p);var r=btn.getBoundingClientRect();p.style.top=Math.min(r.bottom+6,window.innerHeight-420)+'px';p.style.left=Math.max(8,Math.min(r.left,window.innerWidth-p.offsetWidth-8))+'px';btn.setAttribute('aria-expanded','true');
+  var save=function(){setHidCols([].slice.call(p.querySelectorAll('.flist input')).filter(function(c){return !c.checked}).map(function(c){return +c.value}))};
+  p.querySelectorAll('.flist input').forEach(function(c){c.onchange=save});
+  p.querySelector('.cpall').onclick=function(){p.querySelectorAll('.flist input').forEach(function(c){c.checked=true});save()};
+  p.querySelector('.cpok').onclick=closeCols;
+  setTimeout(function(){document.addEventListener('mousedown',colsOut,true)},0)}
 function ico(n){return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICS[n]||'')+'</svg>'}
 /* ---------- tela inicial de login (antes de entrar no portal) ---------- */
 function isVisitante(){try{return sessionStorage.getItem('portal-visitante')==='1'}catch(e){return false}}
@@ -622,7 +673,7 @@ function sortT(tb){var tbl=document.getElementById(tb);if(!tbl)return;var st=SOR
 function applyFilt(tb){var tbl=document.getElementById(tb);if(!tbl)return;var F=FILT[tb]||{},ks=Object.keys(F).filter(function(k){return F[k]}),rs=[].slice.call(tbl.tBodies[0].rows).filter(function(r){return r.cells.length>1}),vis=0;
   rs.forEach(function(r){var ok=ks.every(function(k){return F[k].indexOf(ftxt(r.cells[+k]))>=0});r.style.display=ok?'':'none';if(ok)vis++});
   var card=tbl.closest('.card'),fs=card&&card.querySelector('.foot span');if(fs){if(!fs.dataset.orig)fs.dataset.orig=fs.textContent;fs.textContent=ks.length?vis+' de '+rs.length+' linhas com filtro nas colunas':fs.dataset.orig}
-  var lc=card&&card.querySelector('.fclear');if(ks.length&&!lc&&card){var f=card.querySelector('.foot');if(f){var b=document.createElement('button');b.className='linkb fclear';b.textContent='Limpar filtros das colunas';b.onclick=function(){FILT[tb]={};sortT(tb);b.remove()};f.insertBefore(b,f.children[1]||null)}}else if(!ks.length&&lc)lc.remove()}
+  var lc=card&&card.querySelector('.fclear');if(ks.length&&!lc&&card){var f=card.querySelector('.foot');if(f){var b=document.createElement('button');b.type='button';b.className='btn ghost fclear';b.innerHTML=ico('erase')+'Limpar filtros das colunas';b.onclick=function(){FILT[tb]={};sortT(tb);b.remove()};f.insertBefore(b,f.children[1]||null)}}else if(!ks.length&&lc)lc.remove()}
 function openFilt(tb,ci,btn){closeFilt();var tbl=document.getElementById(tb),F=FILT[tb]||{},cur=F[ci];
   var rs=[].slice.call(tbl.tBodies[0].rows).filter(function(r){return r.cells.length>1});
   var vals={};rs.forEach(function(r){var v=ftxt(r.cells[ci]);vals[v]=(vals[v]||0)+1});
@@ -808,7 +859,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.65',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='LATAM/SOL: embarques GSM sem frete no dia são completados por frete de dia vizinho (até 3 dias) quando o volume bate com a soma do grupo (ex.: Feira de Santana + Salvador).';
+var VERSAO='1.67',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Altura das linhas de volta; botão Editar; divergências acima dos filtros; ocultar colunas no modo Editar (fica salvo); contagem e Limpar filtros das colunas acima da tabela.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1530,7 +1581,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
   var dv=dvs.length?'<div class="card dvg'+(ui.dvc?' fech':'')+'"><button type="button" class="dvh" aria-expanded="'+(!ui.dvc)+'"><span class="dvi" aria-hidden="true">!</span><b>'+dvs.length+(dvs.length>1?' divergências':' divergência')+' na conferência GSM × transportadora</b><span class="note">'+Object.keys(DVN).filter(function(k){return dvc[k]}).map(function(k){return dvc[k]+' '+DVN[k].toLowerCase()}).join(' · ')+'</span><span class="grow"></span><span class="dvt">'+(ui.dvc?'Mostrar':'Ocultar')+'</span></button>'+
     (ui.dvc?'':'<div class="tablebox" style="max-height:320px;min-height:0"><table id="tConf"><thead><tr><th>Data</th><th>Transportadora</th><th>Destino</th><th>Divergência</th><th class="n">Vol. GSM</th><th class="n">Vol. transp.</th><th class="n">Diferença</th><th>Detalhe</th></tr></thead><tbody>'+
     dvs.map(function(g){var df=g.vT-g.vG;return '<tr data-d="'+g.d+'" data-t="'+esc(g.t)+'" data-g="'+esc(gkey(g))+'" data-n="'+esc(br(g.d)+' · '+g.t+' · '+g.de)+'" title="Clique para ver estas linhas no painel"'+(ui.pgk===gkey(g)?' class="sel"':'')+'><td class="mono">'+br(g.d)+'</td><td>'+esc(g.t)+'</td><td class="pr">'+esc(g.de)+'</td><td><span class="tag pend">'+DVN[g.st]+'</span></td><td class="n">'+fmt(g.vG)+'</td><td class="n">'+fmt(g.vT)+'</td><td class="n dv">'+(df>0?'+':'')+fmt(df)+'</td><td class="dvd">'+dvDet(g)+'</td></tr>'}).join('')+'</tbody></table></div>')+'</div>':'';
-  var PV=pViewOf();var h='<div class="pmodebar">'+(ED||!canWrite?'':'<div class="seg pvseg" role="group" aria-label="Visão do painel"><button data-pv="acomp" aria-pressed="'+(PV==='acomp')+'">'+ico('truck')+'Acompanhamento</button><button data-pv="tab" aria-pressed="'+(PV==='tab')+'">'+ico('table')+'Tabela</button></div>')+(canWrite?'<div class="seg" role="group" aria-label="Modo do painel"><button data-pm="0" aria-pressed="'+(!ui.pe)+'">'+ico('eye')+'Visualização</button><button data-pm="1" aria-pressed="'+(!!ui.pe)+'">'+ico('edit')+'Editor</button></div>':'')+'</div><div class="tools psearch"><input type="search" id="pq" placeholder="'+esc(phNow())+'" aria-label="Buscar destino, cliente, minuta, NF, lacre ou transportadora" value="'+esc(ui.pq)+'">'+'<label class="psel" title="Origem">'+ico('pin')+'<span class="vh">Origem</span><select id="porisel"><option value="">Todas as origens</option>'+os_.map(function(c){return '<option value="'+esc(c)+'"'+(ui.pori===c?' selected':'')+'>'+esc(oset[c])+'</option>'}).join('')+'</select></label>'+'<label class="psel" title="Destino">'+ico('flag')+'<span class="vh">Destino</span><select id="pdessel"><option value="">Todos os destinos</option>'+des_.map(function(c){return '<option value="'+esc(c)+'"'+(ui.pdes===c?' selected':'')+'>'+esc(deset[c])+'</option>'}).join('')+'</select></label>'+'</div><div class="card pfbox">'+
+  var PV=pViewOf();var h='<div class="pmodebar">'+(ED||!canWrite?'':'<div class="seg pvseg" role="group" aria-label="Visão do painel"><button data-pv="acomp" aria-pressed="'+(PV==='acomp')+'">'+ico('truck')+'Acompanhamento</button><button data-pv="tab" aria-pressed="'+(PV==='tab')+'">'+ico('table')+'Tabela</button></div>')+(canWrite?'<div class="seg" role="group" aria-label="Modo do painel"><button data-pm="0" aria-pressed="'+(!ui.pe)+'">'+ico('eye')+'Visualização</button><button data-pm="1" aria-pressed="'+(!!ui.pe)+'">'+ico('edit')+'Editar</button></div>':'')+'</div><div class="tools psearch"><input type="search" id="pq" placeholder="'+esc(phNow())+'" aria-label="Buscar destino, cliente, minuta, NF, lacre ou transportadora" value="'+esc(ui.pq)+'">'+'<label class="psel" title="Origem">'+ico('pin')+'<span class="vh">Origem</span><select id="porisel"><option value="">Todas as origens</option>'+os_.map(function(c){return '<option value="'+esc(c)+'"'+(ui.pori===c?' selected':'')+'>'+esc(oset[c])+'</option>'}).join('')+'</select></label>'+'<label class="psel" title="Destino">'+ico('flag')+'<span class="vh">Destino</span><select id="pdessel"><option value="">Todos os destinos</option>'+des_.map(function(c){return '<option value="'+esc(c)+'"'+(ui.pdes===c?' selected':'')+'>'+esc(deset[c])+'</option>'}).join('')+'</select></label>'+'</div>'+dv+(ui.pgk?'<div class="dvsel">Mostrando só a divergência <b>'+esc(ui.pgn)+'</b> <button type="button" class="linkb" id="dvx">Mostrar todas as linhas</button></div>':'')+'<div class="card pfbox">'+
   '<label class="pff"><span>'+ico('cal')+'De</span><input type="date" id="pfde" value="'+esc(ui.pr&&ui.pr.de||'')+'"></label>'+
   '<label class="pff"><span>'+ico('cal')+'Até</span><input type="date" id="pfate" value="'+esc(ui.pr&&ui.pr.ate||'')+'"></label>'+
   
@@ -1540,8 +1591,8 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
   '<label class="pff"><span>'+ico('tag')+'Status</span><select id="pssel"><option value="">Todos</option>'+STLIST.map(function(o){return '<option'+(ui.pst===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></label>'+
   
   (canWrite?'<button type="button" class="btn ghost" id="plat"'+(RMAN?' disabled':'')+' title="Consulta no rastreio da LATAM os fretes LATAM com AWB que ainda não foram retirados e atualiza situação, chegada e retirada">'+ico('bolt')+(RMAN?esc(RMAN):'Consultar LATAM')+'</button>'+(RERR&&RERR.lst.length&&!RMAN?'<button type="button" class="btn ghost" id="platerr" title="Baixa um arquivo .txt com as AWB da última consulta que deram erro no site da LATAM ou ficaram para revisão manual">'+ico('save')+'Baixar erros ('+RERR.lst.length+')</button>':''):'')+
-  ((ui.pr||ui.pc||ui.po||ui.pst||ui.pq||ui.pori||ui.pdes)?'<button type="button" class="linkb pfclr" id="pfclr">'+ico('erase')+'Limpar filtros</button>':'')+'</div>'+dv+(ui.pgk?'<div class="dvsel">Mostrando só a divergência <b>'+esc(ui.pgn)+'</b> <button type="button" class="linkb" id="dvx">Mostrar todas as linhas</button></div>':'')+(ED?'<div class="emode"><span>Modo Editor: altere direto nas células. As mudanças ficam pendentes (em amarelo) até você salvar; a cada 3 minutos elas são salvas automaticamente.</span><button class="btn ghost nfbtn" id="pnew"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Novo frete</button><button class="btn ghost nfbtn" id="pup" aria-expanded="'+!!ui.up+'"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v3h11v-3"/></svg>Subir planilha</button><button class="btn ghost" id="pdisc">'+ico('trash')+'Descartar</button><button class="btn" id="psave">'+ico('save')+'Salvar alterações</button><span class="grow"></span><span id="pcnt" class="note"></span><span id="pauto" class="pauto" role="status" hidden></span></div>':'')+
-  '@@PCARD@@<div class="card pcard'+(ED?' ped':'')+'"><div class="tablebox"><table id="tPainel"><thead><tr>'+thI('Frete','fcol')+thI('Data')+thI('Origem')+thI('Destino')+thI('Sacas','n')+thI('Caixas','n')+thI('Peso','n')+thI('Total volumes','n')+thI('Lacres')+thI('Obs')+thI('Operação')+thI('Transportadora')+thI('Modal')+thI('Minuta')+thI('Previsão')+thI('Data de chegada')+thI('Status')+thI('Data de retira')+thI('Atendimento')+thI('SLA')+thI('Valor','n')+thI('Valor por kg','n')+thI('Conferência')+thI('CT-e GSM')+thI('Nota Fiscal - NF')+thI('Cliente')+'</tr></thead><tbody>'+(ED?novosHtml(P):'')+
+  ((ui.pr||ui.pc||ui.po||ui.pst||ui.pq||ui.pori||ui.pdes)?'<button type="button" class="linkb pfclr" id="pfclr">'+ico('erase')+'Limpar filtros</button>':'')+'</div>'+(ED?'<div class="emode"><span>Modo Editor: altere direto nas células. As mudanças ficam pendentes (em amarelo) até você salvar; a cada 3 minutos elas são salvas automaticamente.</span><button class="btn ghost nfbtn" id="pnew"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Novo frete</button><button class="btn ghost nfbtn" id="pup" aria-expanded="'+!!ui.up+'"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v3h11v-3"/></svg>Subir planilha</button><button class="btn ghost nfbtn" id="pcols" aria-expanded="false">'+ico('cols')+'Ocultar colunas'+(hidCols().length?' ('+hidCols().length+')':'')+'</button><button class="btn ghost" id="pdisc">'+ico('trash')+'Descartar</button><button class="btn" id="psave">'+ico('save')+'Salvar alterações</button><span class="grow"></span><span id="pcnt" class="note"></span><span id="pauto" class="pauto" role="status" hidden></span></div>':'')+
+  '@@PCARD@@<div class="card pcard'+(ED?' ped':'')+'"><div class="foot ptop"><span>'+Math.min(list.length,ui.pl)+' de '+list.length+' embarques</span></div><div class="tablebox"><table id="tPainel"><thead><tr>'+thI('Frete','fcol')+thI('Data')+thI('Origem')+thI('Destino')+thI('Sacas','n')+thI('Caixas','n')+thI('Peso','n')+thI('Total volumes','n')+thI('Lacres')+thI('Obs')+thI('Operação')+thI('Transportadora')+thI('Modal')+thI('Minuta')+thI('Previsão')+thI('Data de chegada')+thI('Status')+thI('Data de retira')+thI('Atendimento')+thI('SLA')+thI('Valor','n')+thI('Valor por kg','n')+thI('Conferência')+thI('CT-e GSM')+thI('Nota Fiscal - NF')+thI('Cliente')+'</tr></thead><tbody>'+(ED?novosHtml(P):'')+
   (list.slice(0,ui.pl).map(function(x,xi){var dv=x.cat==='div',ek=ED,sp=ek?peSpec(x):{},pc=ui.pchg[x.oid]||{},fi=function(k,disp){var pv=pc.vals&&pc.vals[k]!=null;if(k==='t'&&ek&&sp[k]){var cv=pv?pc.vals[k]:peVal(x,k);return '<select class="tsel etsel'+(pv?' pend-c':'')+'" data-o="'+esc(peVal(x,k))+'" aria-label="Transportadora">'+trOpts(cv)+'</select>'}return ek&&sp[k]?'<input class="bin pin'+(pv?' pend-c':'')+'" data-k="'+k+'" data-o="'+esc(peVal(x,k))+'" value="'+esc(pv?pc.vals[k]:peVal(x,k))+'" aria-label="'+k+'">':disp};
     var M='<span class="muted">—</span>',st=stPainel(x),at=atendOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,vpk=x.fr&&kg?x.fr/kg:null;
     var opc=x.oid&&ED?(function(){var cur=pc.op||x.op;return '<select class="opsel op op-'+cur.toLowerCase()+(pc.op?' pend-c':'')+'" data-oid="'+esc(x.oid)+'" data-o="'+esc(x.op)+'" aria-label="Operação">'+['Malote','SPOT','Multi'].map(function(o){return '<option'+(o===cur?' selected':'')+'>'+o+'</option>'}).join('')+'</select>'})():x.op?'<span class="op op-'+x.op.toLowerCase()+'">'+esc(x.op)+'</span>':M;
@@ -1551,10 +1602,11 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
     '<td class="mono">'+fi('prev',prevOf(x)?br(prevOf(x)):'')+'</td><td>'+dateCell(x,'chegada')+'</td><td>'+stCell(x)+'</td><td>'+dateCell(x,'retirada')+'</td>'+
     '<td>'+(at?'<span class="tag'+(at==='No prazo'?'':' pend')+'">'+at+'</span>':'')+'</td><td class="mono">'+slaOf(x)+'</td><td class="n">'+fi('fr',x.fr?money(x.fr):M)+'</td><td class="n vpk">'+(vpk?money(vpk):M)+'</td>'+
     '<td>'+confTag(x)+''+'</td><td class="lac">'+fi('docs',x.docs?lacCell(x.docs):'<span class="muted">—</span>')+'</td><td class="lac">'+(x.nf?lacCell(x.nf):'<span class="muted">—</span>')+'</td><td title="'+esc(x.cliente||'')+'">'+(x.cliente?esc(cliCurto(x.cliente)):'<span class="muted">—</span>')+'</td></tr>'}).join('')||'<tr><td colspan="26" class="empty">Nenhum embarque com esses filtros.</td></tr>')+
-  '</tbody></table></div><div class="foot"><span>'+Math.min(list.length,ui.pl)+' de '+list.length+' embarques</span>'+(list.length>ui.pl?'<button class="btn ghost" id="pmore">'+ico('more')+'Mostrar mais</button>':'<span>Conferência por data e destino: volumes GSM × volumes da transportadora</span>')+'</div></div>';
+  '</tbody></table></div><div class="foot pbot">'+(list.length>ui.pl?'<button class="btn ghost" id="pmore">'+ico('more')+'Mostrar mais</button>':'<span>Conferência por data e destino: volumes GSM × volumes da transportadora</span>')+'</div></div>';
   var rs=stResumo(all.filter(function(x){return (!ui.pgk||(x.g&&gkey(x.g)===ui.pgk))&&pPer(x.d)&&(!ui.pc||x.t===ui.pc)&&(!ui.pori||cidK(x.o)===ui.pori)&&(!ui.pdes||cidK(x.de)===ui.pdes)&&(!ui.po||x.op===ui.po)&&(!q||pTxt(x).indexOf(q)>=0)}));
   if(PV==='acomp'){var k0=h.indexOf('@@PCARD@@');h=h.slice(0,k0)+rs+acompCards(list.slice(0,ui.pl))+(list.length>ui.pl?'<div class="foot"><span>'+ui.pl+' de '+list.length+' fretes</span><button class="btn ghost" id="pmore">'+ico('more')+'Mostrar mais</button></div>':'')}else h=h.replace('@@PCARD@@',rs);
   el.innerHTML=h;
+  closeCols();applyHidCols();if($('#pcols'))$('#pcols').onclick=function(){openCols(this)};
   document.querySelectorAll('[data-pv]').forEach(function(b){b.onclick=function(){ui.pv=b.dataset.pv;ui.pl=0;renderBody()}});
   document.querySelectorAll('.acard[data-ai]').forEach(function(c){var op=function(){var x=ACL[+c.dataset.ai];if(x)acompModal(x)};c.onclick=op;c.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();op()}}});
   document.querySelectorAll('.sres [data-st]').forEach(function(b){b.onclick=function(){ui.pst=ui.pst===b.dataset.st?'':b.dataset.st;ui.pl=0;renderBody()}});
