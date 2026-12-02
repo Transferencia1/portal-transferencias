@@ -965,7 +965,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.84',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Filtros de origem, destino, operação, transportadora e status permitem escolher várias opções.';
+var VERSAO='1.85',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Modo Editar: fretes vindos só da planilha da transportadora agora permitem editar sacas, caixas, lacres, obs e transportadora (LATAM também origem e destino).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1338,6 +1338,9 @@ var COD={},CODN={},CODT=0;
 /* fretes lançados à mão no modo Editor: manuais/<id> = {data, origem, destino, sacas, caixas, peso, volumes, lacres, obs, operacao, transportadora, minuta, cte, criado_em}
    previsão, chegada, retirada, status e valor ficam no acompanhamento (acomp/m_<id>), como nas outras linhas */
 var MAN={};
+/* ajustes feitos no modo Editar em colunas que não existem na planilha da transportadora (sacas, caixas, lacres, obs, transportadora; na LATAM também origem e destino): ficam em ovr/<id da linha> e valem por cima da planilha */
+var OVR={};
+function applyOvr(P){(P.items||[]).forEach(function(x){var o=x.oid&&OVR[x.oid];if(!o)return;['lac','obs'].forEach(function(k){if(k in o)x[k]=o[k]});['o','de','t'].forEach(function(k){if(o[k])x[k]=o[k]});['sac','cx'].forEach(function(k){if(k in o)x[k]=o[k]===''||o[k]==null?null:+o[k]})});return P}
 var numBR=function(v){var t=String(v==null?'':v).replace(/R\$|\s/g,'');if(!t)return null;if(t.indexOf(',')>=0)t=t.replace(/\./g,'').replace(',','.');var n=+t;return isFinite(n)?n:NaN};
 var MF={o:'origem',de:'destino',sac:'sacas',cx:'caixas',pg:'peso',vg:'volumes',lac:'lacres',obs:'obs',t:'transportadora',min:'minuta',docs:'cte'},MFN={sac:1,cx:1,pg:1,vg:1};
 /* grava os números novos de cada dia (só quem pode editar; quem só vê enxerga os mesmos números calculados) */
@@ -1358,9 +1361,9 @@ var semUF=function(v){return v==null?v:String(v).replace(/\s*\/\s*[A-Za-z]{2}\s*
 function pubPainel(){if(PUBP&&PUBP.v===PUBV)return PUBP.P;var L=((PUB&&PUB.itens)||[]).map(function(i,n){var x=Object.assign({},i);x._pub=true;x.oid='pub_'+n;x.o=semUF(x.o);x.de=semUF(x.de);
     if(x.gsm){x.vg=i.vol;x.pg=i.kg}else{x.vt=i.vol;x.pt=i.kg}return x});
   var P={items:L,groups:[]};PUBP={v:PUBV,P:P};return P}
-function buildPainel(){if(!canWrite)return pubPainel();var k=[days,fretes,acomp,regras,ops,nfb,carr,COD,MAN,NFV,MUTV,CTXV,hojeISO()];
+function buildPainel(){if(!canWrite)return pubPainel();var k=[days,fretes,acomp,regras,ops,nfb,carr,COD,MAN,OVR,NFV,MUTV,CTXV,hojeISO()];
   if(BPC&&BPC.k.length===k.length&&BPC.k.every(function(v,i){return v===k[i]}))return BPC.v;
-  CODN={};var v=upT(buildPainel0());BPC={k:k,v:v};if(Object.keys(CODN).length)saveCodes();return v}
+  CODN={};var v=upT(applyOvr(buildPainel0()));BPC={k:k,v:v};if(Object.keys(CODN).length)saveCodes();return v}
 function buildPainel0(){
   var items=[],used={},G={};
   var gk=function(d,ck,name,dk,dn){var k=d+'|'+ck+'|'+dk;var g=G[k]=G[k]||{d:d,ck:ck,t:name,de:dn,nG:0,vG:0,nT:0,vT:0,doc:!!fretes[ck+'_'+d]};return g};
@@ -1438,23 +1441,26 @@ function confTag(x){var g=x.g,t=g?esc(g.de)+' em '+br(g.d)+': GSM '+fmt(g.vG)+' 
 /* modo Editor do Painel: campos editáveis por origem e a coluna correspondente na planilha */
 /* fr (Valor) é lançado no Editor e guardado no acompanhamento; sem valor lançado vale o da planilha da transportadora */
 var PE={b:{min:'ac',prev:'ac',fr:'ac',t:/^transportadora$/,o:/^origem$/,de:/^destino$|^praca$/,obs:/^obs/,sac:/^sacas$/,cx:/^caixas$/,lac:/^lacres?$/,vg:/^total vol|^volumes?$/,pg:/^peso total/},
-  f:{prev:'ac',fr:'ac',o:/^cidade remetente$/,de:/^cidade destinatario$/,cli:/^destinatario$/,min:/minuta$/,vt:/^volumes?$/,pt:/^peso real$/},
-  g:{prev:'ac',fr:'ac',o:GRX.o,de:GRX.de,cli:GRX.dest,min:GRX.min,vt:GRX.vol,pt:GRX.peso},
+  f:{sac:'ov',cx:'ov',lac:'ov',obs:'ov',t:'ov',prev:'ac',fr:'ac',o:/^cidade remetente$/,de:/^cidade destinatario$/,cli:/^destinatario$/,min:/minuta$/,vt:/^volumes?$/,pt:/^peso real$/},
+  g:{sac:'ov',cx:'ov',lac:'ov',obs:'ov',t:'ov',prev:'ac',fr:'ac',o:GRX.o,de:GRX.de,cli:GRX.dest,min:GRX.min,vt:GRX.vol,pt:GRX.peso},
   m:{o:'mf',de:'mf',sac:'mf',cx:'mf',pg:'mf',vg:'mf',lac:'mf',obs:'mf',t:'mf',min:'mf',docs:'mf',fr:'ac',prev:'ac'},
-  l:{min:'ac',prev:'ac',fr:'ac',cli:/^destinatario name$/,vt:'vols',pt:/^chargeable weight$/}};
+  l:{o:'ov',de:'ov',sac:'ov',cx:'ov',lac:'ov',obs:'ov',t:'ov',min:'ac',prev:'ac',fr:'ac',cli:/^destinatario name$/,vt:'vols',pt:/^chargeable weight$/}};
 function peSpec(x){if(!x.src)return {};if(x.src.col==='manuais')return PE.m;if(x.src.col==='dias')return PE.b;var d=fretes[x.src.id];return d&&d.fmt==='latam'?PE.l:d&&d.fmt==='generico'?PE.g:PE.f}
-function peVal(x,k){if(k==='prev'){var p=prevOf(x);return p?br(p):''}var v=x[k];if(v==null)return '';if(typeof v==='number')return String(v).replace('.',',');if(k==='o'||k==='de')return String(v).replace(/\/[A-Z]{2}$/,'');return String(v)}
+function peVal(x,k){if(k==='prev'){var p=prevOf(x);return p?br(p):''}var v=x[k];if(k==='sac'&&!x.gsm&&v==null)v=x.vt;if(v==null)return '';if(typeof v==='number')return String(v).replace('.',',');if(k==='o'||k==='de')return String(v).replace(/\/[A-Z]{2}$/,'');return String(v)}
 /* aplica as alterações pendentes: agrupa por documento (uma gravação por dia/planilha) e grava as operações */
 async function painelSaveAll(){
   var P=ui.pchg,byDoc={},nOps=0,nRows=0;
-  var acUp={},mUp={};
+  var acUp={},mUp={},ovUp={};
   Object.keys(P).forEach(function(oid){var c=P[oid],sp=peSpec(c.x),sheet=false;if(!c.vals)return;
     Object.keys(c.vals).forEach(function(f){if(f==='chegada'||f==='retirada'||f==='status'){(acUp[oid]=acUp[oid]||{})[f]=c.vals[f];return}
+      if(sp[f]==='ov'){var ov=c.vals[f];if(f==='sac'||f==='cx'){ov=numBR(ov);if(ov!=null&&isNaN(ov))throw {msg:'Número inválido em '+(f==='sac'?'Sacas':'Caixas')+' (use 12 ou 12,5).'}}else if(f==='t'||f==='o'||f==='de')ov=f==='t'?nice(ov):String(ov||'').trim().toUpperCase();(ovUp[oid]=ovUp[oid]||{})[f]=ov==null?'':ov;return}
       if(sp[f]==='mf'){var mv=c.vals[f];if(MFN[f]){mv=numBR(mv);if(mv!=null&&isNaN(mv))throw {msg:'Número inválido em '+f+' (use 12 ou 12,5).'}}(mUp[c.x.src.id]=mUp[c.x.src.id]||{})[MF[f]]=mv==null?'':mv;return}if(sp[f]==='ac'){var v=c.vals[f];if(f==='prev'){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(v);if(v&&!m)throw {msg:'Previsão inválida: use dd/mm/aaaa.'};v=m?(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''}if(f==='fr'){var t=String(v).replace(/R\$|\s/g,'');if(t.indexOf(',')>=0)t=t.replace(/\./g,'').replace(',','.');if(t&&!isFinite(+t))throw {msg:'Valor inválido: use números, ex. 513,02.'};v=t?+t:''}(acUp[oid]=acUp[oid]||{})[f==='prev'?'previsao':f==='fr'?'valor':'minuta']=v}else sheet=true});
     if(sheet){var k=c.x.src.col+'/'+c.x.src.id;(byDoc[k]=byDoc[k]||[]).push(c)}
     /* lançar data de chegada/retirada volta o status ao automático, a menos que o status também tenha sido escolhido agora */
     var u=acUp[oid];if(u&&(('chegada' in u)||('retirada' in u))&&!('status' in u))u.status=''});
   var W=[];
+  /* ajustes por cima da planilha da transportadora */
+  Object.keys(ovUp).forEach(function(oid){var nd=Object.assign({},OVR[oid]||{},ovUp[oid],{editado_em:new Date().toISOString()});W.push(Store.doc('ovr/'+oid).set(nd));OVR=Object.assign({},OVR);OVR[oid]=nd;nRows++});
   /* fretes manuais já existentes: grava os campos alterados */
   Object.keys(mUp).forEach(function(id){var nd=Object.assign({},MAN[id]||{},mUp[id],{editado_em:new Date().toISOString()});W.push(Store.doc('manuais/'+id).set(nd));MAN=Object.assign({},MAN);MAN[id]=nd;nRows++});
   /* fretes novos (rascunhos): só os completos são gravados; os incompletos continuam pendentes */
@@ -1726,7 +1732,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
     var M='<span class="muted">—</span>',st=stPainel(x),at=atendOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,vpk=x.fr&&kg?x.fr/kg:null;
     var opc=x.oid&&ED?(function(){var cur=pc.op||x.op;return '<select class="opsel op op-'+cur.toLowerCase()+(pc.op?' pend-c':'')+'" data-oid="'+esc(x.oid)+'" data-o="'+esc(x.op)+'" aria-label="Operação">'+['Malote','SPOT','Multi'].map(function(o){return '<option'+(o===cur?' selected':'')+'>'+o+'</option>'}).join('')+'</select>'})():x.op?'<span class="op op-'+x.op.toLowerCase()+'">'+esc(x.op)+'</span>':M;
     return '<tr data-x="'+xi+'" data-oid="'+esc(x.oid||'')+'"'+(isRN(x)?' data-keep="1" class="rnew"':'')+'><td class="fcol"><button type="button" class="rcode" data-code="'+x.code+'" aria-label="Código '+x.code+'. Clique para copiar">'+x.code+'<span class="rtip" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M3.5 10.5h-.2A1.3 1.3 0 0 1 2 9.2V3.3A1.3 1.3 0 0 1 3.3 2h5.9a1.3 1.3 0 0 1 1.3 1.3v.2"/></svg><span>Clique para copiar</span></span></button>'+(ED&&!x.manual?'<button type="button" class="mdel xdel" data-x="'+xi+'" title="Excluir este frete" aria-label="Excluir frete '+x.code+'">'+ico('trash')+'</button>':'')+(ED&&x.manual?'<button type="button" class="mdel" data-mid="'+esc(x.src.id)+'" title="Excluir este frete manual" aria-label="Excluir frete '+x.code+'"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.6a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.6-8.6"/></svg></button>':'')+'</td><td class="mono">'+br(x.d)+'</td><td>'+fi('o',esc(x.o))+'</td><td class="pr">'+fi('de',esc(x.de))+'</td>'+
-    '<td class="n">'+(!x.gsm?(x.vt==null?M:fmt(x.vt)):fi('sac',x.sac==null?M:fmt(x.sac)))+'</td><td class="n">'+fi('cx',x.cx==null?M:fmt(x.cx))+'</td>'+(x.gsm?'<td class="n">'+fi('pg',x.pg==null?M:dec(x.pg))+'</td><td class="n'+(dv?' dv':'')+'">'+fi('vg',x.vg==null?M:fmt(x.vg))+'</td>':'<td class="n">'+fi('pt',x.pt==null?M:dec(x.pt))+'</td><td class="n'+(dv?' dv':'')+'">'+fi('vt',x.vt==null?M:fmt(x.vt))+'</td>')+
+    '<td class="n">'+(!x.gsm?fi('sac',x.sac!=null?fmt(x.sac):x.vt==null?M:fmt(x.vt)):fi('sac',x.sac==null?M:fmt(x.sac)))+'</td><td class="n">'+fi('cx',x.cx==null?M:fmt(x.cx))+'</td>'+(x.gsm?'<td class="n">'+fi('pg',x.pg==null?M:dec(x.pg))+'</td><td class="n'+(dv?' dv':'')+'">'+fi('vg',x.vg==null?M:fmt(x.vg))+'</td>':'<td class="n">'+fi('pt',x.pt==null?M:dec(x.pt))+'</td><td class="n'+(dv?' dv':'')+'">'+fi('vt',x.vt==null?M:fmt(x.vt))+'</td>')+
     '<td class="lac">'+fi('lac',x.lac?lacCell(x.lac):M)+'</td><td class="wr">'+fi('obs',x.obs?esc(x.obs):M)+'</td><td>'+opc+'</td><td>'+fi('t',esc(x.t))+'</td><td>'+modalTag(x.t)+'</td><td class="mono">'+fi('min',esc(x.min||'—'))+'</td>'+
     '<td class="mono">'+fi('prev',prevOf(x)?br(prevOf(x)):'')+'</td><td>'+dateCell(x,'chegada')+'</td><td>'+stCell(x)+'</td><td>'+dateCell(x,'retirada')+'</td>'+
     '<td>'+(at?'<span class="tag'+(at==='No prazo'?'':' pend')+'">'+at+'</span>':'')+'</td><td class="mono">'+slaOf(x)+'</td><td class="n">'+fi('fr',x.fr?money(x.fr):M)+'</td><td class="n vpk">'+(vpk?money(vpk):M)+'</td>'+
@@ -2282,6 +2288,7 @@ document.addEventListener('focusout',function(e){if(!ui.dirty)return;setTimeout(
   Store.collection('acomp').onSnapshot(function(s){acomp={};s.docs.forEach(function(d){acomp[d.id]=d.data()||{}});roboLatamDepois();if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('dt')))renderSoon()},function(){});
   Store.collection('regras').onSnapshot(function(s){regras={};s.docs.forEach(function(d){var x=d.data();if(x&&(x.contem||x.tipo==='gsm'))regras[d.id]=x});if(ui.cad)renderCad();if((ui.view==='transf'||ui.view==='painel')&&dayKeys().length)renderBody()},function(){});
   Store.collection('ops').onSnapshot(function(s){ops={};s.docs.forEach(function(d){var x=d.data();if(x&&x.op)ops[d.id]=x});if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('opsel')))renderSoon()},function(){});
+  if(canWrite)Store.collection('ovr').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});OVR=o;if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('pin')))renderSoon()},function(){});
   Store.collection('manuais').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.data)o[d.id]=x});MAN=o;if(ui.view==='painel')renderSoon()},function(){});
   Store.collection('codigos').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.m)o[d.id]=x});COD=o;if(ui.view==='painel')renderSoon()},function(){});
   Store.collection('ctesol').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.minuta)o[d.id]=x});CTX=o;CTXV++;if(ui.view==='banco'||ui.view==='painel')renderSoon()},function(){});
