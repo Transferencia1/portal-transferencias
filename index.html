@@ -505,6 +505,7 @@ td.lac{min-width:190px}
 .d1{display:inline-block;font-size:10px;font-weight:800;color:#0ea5e9;border:1px solid #7cc8f0;border-radius:999px;padding:0 6px;margin-left:4px;vertical-align:middle}
 .linkb{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:0}
 @media (max-width:560px){.ttl h1{font-size:19px}.grow{display:none}}
+.pv.rvol,.pv.rgrav{background:rgba(0,120,212,.10)}
 </style>
 <div class="wrap" id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -772,7 +773,7 @@ function mapL(cols,date,vols){
   var miss=[['cte','CTE Number'],['o','SHP.orginstn'],['d','Destination Station']].filter(function(k){return c[k[0]]<0}).map(function(k){return k[1]});
   var fn=function(r){var g=function(k){return c[k]>=0?String(r[c[k]]==null?'':r[c[k]]).trim():''};var cte=g('cte');if(!cte||!date)return null;
     var o=g('o').toUpperCase(),d=g('d').toUpperCase(),oi=IATA[o]||[o,''],di=IATA[d]||[d,''];
-    var vv=vols&&vols[cte];return {data:date,cte:cte,mod:'Aéreo',min:(g('pre')?g('pre')+'-':'')+g('awb'),nf:g('nf').replace(/;/g,' '),rem:'',oc:oi[0],ouf:oi[1],dest:g('dest')||g('rec')||g('tom'),dc:di[0],duf:di[1],vol:(vv===undefined||vv===null||vv==='')?null:num(vv),peso:num(g('peso')),tax:num(g('peso')),vnf:0,fr:num(g('fr')),pz:'',ult:[g('st'),g('tp')].filter(Boolean).join(' · '),dult:g('em'),raw:r.slice()}};
+    var vv=vols&&vols[cte];return {data:date,cte:cte,mod:'Aéreo',min:(g('pre')?g('pre')+'-':'')+g('awb'),nf:g('nf').replace(/;/g,' '),rem:'',oc:oi[0],ouf:oi[1],dest:g('dest')||g('rec')||g('tom'),dc:di[0],duf:di[1],ia:d,vol:(vv===undefined||vv===null||vv==='')?null:num(vv),peso:num(g('peso')),tax:num(g('peso')),vnf:0,fr:num(g('fr')),pz:'',ult:[g('st'),g('tp')].filter(Boolean).join(' · '),dult:g('em'),raw:r.slice()}};
   fn.miss=miss;return fn;
 }
 /* modelo genérico (Concept, DFL e semelhantes): data do embarque, origem, destino, volumes, peso, valor; colunas achadas pelo nome */
@@ -807,7 +808,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.54',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Ao passar o mouse nas opções: texto em negrito no modo claro e mais branco no escuro, sem brilho vermelho.';
+var VERSAO='1.57',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Robô LATAM: depois do upload, consulta e já grava os volumes na planilha em Aguardando volumes (publicação continua manual).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1220,7 +1221,7 @@ function buildPainel0(){
   P1.forEach(function(P){var d=P.d,L=P.L,KB=P.KB,SI=P.SI,hits=P.hits;
     L.forEach(function(r,i){var f=hits[i]||null,fdt=P.fd[i]||d,ck=slug(r.transportadora),gid='g_'+d+'_'+slug(KB[i]),g=gk(d,ck,r.transportadora,gsmDest(r),gsmDestNome(r));g.de=gsmDestNome(r);if(f)g.doc=true;
       if(isSP(r.origem)){g.nG++;g.vG+=(+r.volumes||0)}
-      items.push({d:d,g:g,oid:gid,fdate:P.fd[i]||'',src:{col:'dias',id:d,i:SI[i]},op:(ops[gid]&&ops[gid].op)||opOf(r),tr:'Saída SP',t:r.transportadora,o:r.origem,de:r.destino,obs:r.obs,sac:+r.sacas||0,cx:+r.caixas||0,lac:r.lacres||'',fr:f?f.fr:null,cli:f?f.dest:'',docs:f?docOf(fretes[ck+'_'+fdt],f):'',min:f?f.min:'',cte:f?f.cte:'',vg:+r.volumes||0,vt:f?f.vol:null,pg:+r.peso_total||0,pt:f?f.peso:null,ult:f?f.ult:'',dult:f?f.dult:'',gsm:true});
+      items.push({d:d,g:g,oid:gid,fdate:P.fd[i]||'',src:{col:'dias',id:d,i:SI[i]},op:(ops[gid]&&ops[gid].op)||opOf(r),tr:'Saída SP',t:r.transportadora,o:r.origem,de:r.destino,obs:r.obs,sac:+r.sacas||0,cx:+r.caixas||0,lac:r.lacres||'',fr:f?f.fr:null,cli:f?f.dest:'',docs:f?docOf(fretes[ck+'_'+fdt],f):'',min:f?f.min:'',cte:f?f.cte:'',vg:+r.volumes||0,vt:f?f.vol:null,pg:+r.peso_total||0,pt:f?f.peso:null,ult:f?f.ult:'',dult:f?f.dult:'',ia:f?iaL(fretes[ck+'_'+fdt],f):'',gsm:true});
     });
   });
   Object.keys(fretes).forEach(function(id){var x=fretes[id],ck=id.split('_')[0];
@@ -1228,7 +1229,7 @@ function buildPainel0(){
       if(tr==='Saída SP'&&!sc){var gd=moved[id+'|'+f.cte]||x.data;g=gk(gd,ck,x.transportadora,effDest(f),nh(effDestNome(f)||f.dc).toUpperCase());g.nT++;g.vT+=(+f.vol||0);if(f.vol==null)g.nv=true}
       if(used[id+'|'+f.cte])return;
       var oid='o_'+id+'_'+slug(f.cte);
-      items.push({d:x.data,g:g,oid:oid,semconf:sc,docs:docOf(x,f),src:{col:'fretes',id:id,i:fi},op:(ops[oid]&&ops[oid].op)||'Malote',tr:tr,t:x.transportadora,obs:'',sac:null,cx:null,lac:'',fr:f.fr,o:f.oc+(f.ouf?'/'+f.ouf:''),de:effDestNome(f)||(f.dc+(f.duf?'/'+f.duf:'')),cli:f.dest,min:f.min,cte:f.cte,vg:null,vt:f.vol,pg:null,pt:f.peso,ult:f.ult,dult:f.dult,gsm:false});
+      items.push({d:x.data,g:g,oid:oid,semconf:sc,docs:docOf(x,f),src:{col:'fretes',id:id,i:fi},op:(ops[oid]&&ops[oid].op)||'Malote',tr:tr,t:x.transportadora,obs:'',sac:null,cx:null,lac:'',fr:f.fr,o:f.oc+(f.ouf?'/'+f.ouf:''),de:effDestNome(f)||(f.dc+(f.duf?'/'+f.duf:'')),cli:f.dest,min:f.min,cte:f.cte,vg:null,vt:f.vol,pg:null,pt:f.peso,ult:f.ult,dult:f.dult,ia:iaL(x,f),gsm:false});
     });
   });
   Object.keys(MAN).forEach(function(id){var m=MAN[id],oid='m_'+id,sac=+m.sacas||0,cx=+m.caixas||0;
@@ -1353,8 +1354,8 @@ var STMAN=['Disponível para retira','Retirado','Em Brasília','Cancelar','Cance
 function stPainel(x){var a=acompOf(x),m=a.status==='Disponível'?'Disponível para retira':a.status;return m||stAuto(x)}
 var STLIST=['Aguardando embarque','Atrasado','Atraso retira'].concat(STMAN);
 var stCls=function(st){return st==='Retirado'?'':st==='Cancelar'?'xred':/^(Cancelado|Extravio)$/.test(st)?'xredt':/^(Disponível|Disponível para retira)$/.test(st)?'info':/^(Parcial|Chegada parcial|Retira parcial|Pendente|Fiscalização)$/.test(st)?'ora':/^(Aguardando embarque|Em Brasília)$/.test(st)?'warn':'pend'};
-function stCell(x){var a=acompOf(x),st=stPainel(x);if(!(canWrite&&ui.pe))return '<span class="tag '+stCls(st)+'">'+st+'</span>';
-  var au=stAuto(x),o=a.status||'',pv=pendV(x,'status'),cur=pv!=null?pv:o;return '<select class="ast tag '+stCls(cur||au)+(pv!=null?' pend-c':'')+'" data-o="'+esc(o)+'" aria-label="Status"><option value="">'+au+(cur?' (automático)':'')+'</option>'+STMAN.map(function(m){return '<option'+(cur===m?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'}
+function stCell(x){var a=acompOf(x),st=stPainel(x),rb=roboNota(x);if(!(canWrite&&ui.pe))return '<span class="tag '+stCls(st)+'">'+st+'</span>'+rb;
+  var au=stAuto(x),o=a.status||'',pv=pendV(x,'status'),cur=pv!=null?pv:o;return '<select class="ast tag '+stCls(cur||au)+(pv!=null?' pend-c':'')+'" data-o="'+esc(o)+'" aria-label="Status"><option value="">'+au+(cur?' (automático)':'')+'</option>'+STMAN.map(function(m){return '<option'+(cur===m?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'+rb}
 function prevOf(x){if(x._pub)return x.prev||'';var a=acomp[x.oid];return a&&a.previsao||''}
 function atendOf(x){var p=prevOf(x),c=acompOf(x).chegada;if(!p||!c)return '';return c<=p?'No prazo':'Fora do prazo'}
 function slaOf(x){var c=acompOf(x).chegada;if(!c)return '';var n=Math.round((Date.UTC(+c.slice(0,4),+c.slice(5,7)-1,+c.slice(8,10))-Date.UTC(+x.d.slice(0,4),+x.d.slice(5,7)-1,+x.d.slice(8,10)))/864e5);return n+(n===1?' dia':' dias')}
@@ -1787,12 +1788,23 @@ function pendCard(src){
   return ids.map(function(id){var p=pend[id],v=p.vols||{},L=p.linhas,falta=L.filter(function(r){return v[r.cte]==null||v[r.cte]===''}).length;
     return '<div class="card panel pend" data-pid="'+esc(id)+'"><h3>Aguardando volumes · conferência com GSM de '+br(p.data)+'</h3><div class="note">'+esc(p.arquivo||'')+' · '+L.length+' CT-es · '+(falta?falta+' sem volume':'todos com volume')+'. Os volumes vêm do rastreio no site da LATAM (Pieces). Enquanto isso, a planilha não aparece no Banco nem no Painel.</div>'+
     '<div class="tablebox" style="max-height:360px;min-height:0"><table style="min-width:760px"><thead><tr><th>AWB</th><th>Trecho</th><th>Destinatário</th><th class="n">Volumes</th><th></th></tr></thead><tbody>'+
-    L.map(function(r){var u=trackUrl(r.min),val=v[r.cte];return '<tr><td class="mono">'+esc(r.min)+'</td><td>'+esc(r.oc)+' → '+esc(r.dc)+'</td><td class="wr">'+esc(r.dest||'—')+'</td><td class="n">'+(canWrite?'<input class="bin pv" style="width:90px;min-width:0;text-align:right" inputmode="numeric" data-cte="'+esc(r.cte)+'" value="'+esc(val==null?'':val)+'" aria-label="Volumes do AWB '+esc(r.min)+'">':(val==null||val===''?'—':esc(val)))+'</td><td>'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Rastrear</a>':'')+'</td></tr>'}).join('')+
-    '</tbody></table></div>'+(canWrite?'<div class="row"><button class="btn ghost" data-pa="save">'+ico('save')+'Salvar volumes</button><button class="btn" data-pa="pub">'+ico('pub')+'Publicar no banco e no painel</button>'+(falta?'<span class="note">Faltam '+falta+' volumes; publicar assim deixa esses CT-es como “Aguardando volumes”.</span>':'')+'<button class="linkb" data-pa="del">Descartar planilha</button></div>':'')+'</div>'}).join('');
+    L.map(function(r){var u=trackUrl(r.min),val=v[r.cte],rv=(val==null||val==='')?roboVol(r.min):null,rcl='';if(rv!=null){val=rv;rcl=' rvol'}else if(p.vols_robo&&p.vols_robo[r.cte])rcl=' rgrav';return '<tr><td class="mono">'+esc(r.min)+'</td><td>'+esc(r.oc)+' → '+esc(r.dc)+'</td><td class="wr">'+esc(r.dest||'—')+'</td><td class="n">'+(canWrite?'<input class="bin pv'+rcl+'" style="width:90px;min-width:0;text-align:right" inputmode="numeric" data-cte="'+esc(r.cte)+'" value="'+esc(val==null?'':val)+'"'+(rcl===' rvol'?' title="Volumes trazidos pelo robô LATAM (ainda não salvos)"':rcl?' title="Volume gravado pelo robô LATAM (rastreio)"':'')+' aria-label="Volumes do AWB '+esc(r.min)+'">':(val==null||val===''?'—':esc(val)))+'</td><td>'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Rastrear</a>':'')+'</td></tr>'}).join('')+
+    '</tbody></table></div>'+(canWrite?'<div class="row"><button class="btn ghost" data-pa="robo">'+ico('more')+'Buscar na LATAM</button><button class="btn ghost" data-pa="save">'+ico('save')+'Salvar volumes</button><button class="btn" data-pa="pub">'+ico('pub')+'Publicar no banco e no painel</button>'+(falta?'<span class="note">Faltam '+falta+' volumes; publicar assim deixa esses CT-es como “Aguardando volumes”.</span>':'')+'<button class="linkb" data-pa="del">Descartar planilha</button></div>':'')+'</div>'}).join('');
 }
 function pendVals(card){var o={};card.querySelectorAll('input.pv').forEach(function(i){var t=i.value.trim();if(t!=='')o[i.dataset.cte]=t});return o}
 async function pendAct(id,a,card){var p=pend[id];
   try{
+    if(a==='robo'){var fn0=mapL(p.cols,p.data,{}),lst=p.linhas.map(function(r){var m=fn0(r.raw)||r;return {awb:r.min,destino:m.ia||''}}).filter(function(o){return awbN(o.awb)});
+      if(!lst.length){ui.bmsg='Nenhuma AWB válida nesta planilha.';ui.berr=true;return renderBody()}
+      ui.bmsg='Consultando '+lst.length+' AWB no rastreio da LATAM…';ui.berr=false;renderBody();
+      await roboLatamPedir(lst);
+      /* grava os volumes do robô na planilha pendente: só nos CT-es ainda sem volume e só quando a AWB aparece uma vez na planilha */
+      var p2=pend[id]||p,v2=Object.assign({},p2.vols||{}),vr=Object.assign({},p2.vols_robo||{}),cnt={},nOk=0,nRep=0,nSem=0;
+      p2.linhas.forEach(function(r){var n=awbN(r.min);if(n)cnt[n]=(cnt[n]||0)+1});
+      p2.linhas.forEach(function(r){var n=awbN(r.min);if(!n||(v2[r.cte]!=null&&v2[r.cte]!==''))return;if(cnt[n]>1){nRep++;return}var rv=roboVol(r.min);if(rv==null){nSem++;return}v2[r.cte]=String(rv);vr[r.cte]=true;nOk++});
+      if(nOk)await Store.doc('pendentes/'+id).set(Object.assign({},p2,{vols:v2,vols_robo:vr,atualizado_em:new Date().toISOString()}));
+      var falta2=p2.linhas.filter(function(r){return v2[r.cte]==null||v2[r.cte]===''}).length;
+      ui.bmsg='Robô LATAM: '+nOk+' volume'+(nOk===1?'':'s')+' gravado'+(nOk===1?'':'s')+' na planilha'+(nSem?' · '+nSem+' AWB sem retorno do rastreio':'')+(nRep?' · '+nRep+' CT-e com AWB repetida (preencher à mão)':'')+'. '+(falta2?'Faltam '+falta2+' volumes.':'Todos os CT-es com volume.')+' Confira e clique em “Publicar no banco e no painel”.';ui.berr=!!falta2&&!nOk;return renderBody()}
     if(a==='del'){await Store.doc('pendentes/'+id).delete();ui.bmsg='Planilha pendente descartada.';ui.berr=false;return renderBody()}
     var vols=Object.assign({},p.vols||{},pendVals(card));
     if(a==='save'){await Store.doc('pendentes/'+id).set(Object.assign({},p,{vols:vols,atualizado_em:new Date().toISOString()}));ui.bmsg='Volumes salvos.';ui.berr=false;return renderBody()}
@@ -1800,8 +1812,43 @@ async function pendAct(id,a,card){var p=pend[id];
       var merged=mergeRows(old?realign(old.linhas,old.cols,p.cols):[],rows,keyF).rows;
       await Store.doc('fretes/'+id).set({transportadora:p.transportadora,data:p.data,arquivo:p.arquivo,enviado_em:p.enviado_em,cols:p.cols,linhas:merged,fmt:'latam',vols:Object.assign({},old&&old.vols||{},vols),publicado_em:new Date().toISOString()});
       await Store.doc('pendentes/'+id).delete();ui.bmsg='Planilha publicada no Banco de dados e no Painel.';ui.berr=false;return renderBody()}
-  }catch(e){ui.berr=true;ui.bmsg=e&&e.code==='not_granted'?'Você não tem permissão para isso.':'Não foi possível salvar'+(e&&e.code?' ('+e.code+')':'')+'.';renderBody()}
+  }catch(e){ui.berr=true;ui.bmsg=a==='robo'?'O robô LATAM não respondeu agora. Preencha os volumes pelo rastreio ou clique em “Buscar na LATAM” mais tarde.':e&&e.code==='not_granted'?'Você não tem permissão para isso.':'Não foi possível salvar'+(e&&e.code?' ('+e.code+')':'')+'.';renderBody()}
 }
+/* Robô LATAM (função latam-volumes no Supabase; resultados em portal_docs col='latam', id = AWB com 8 dígitos).
+   O portal do gestor: cadastra as AWB recentes da LATAM com o destino (IATA), mostra os volumes em “Aguardando volumes”
+   e aplica no acompanhamento a situação e as datas do robô (chegada já lançada nunca é trocada; status escolhido à mão é respeitado). */
+var LATR={},RBUSY=false,RTIM=null,RCAD={};
+var awbN=function(m){var d=String(m||'').replace(/\D/g,'');return d.length===11&&d.slice(0,3)==='957'?d.slice(3):d.length===8?d:null};
+function iaL(doc,f){if(!doc||doc.fmt!=='latam'||!f)return '';if(f.ia)return f.ia;var k=(doc.cols||[]).map(nh).indexOf('destination station');return k>=0&&f.raw?String(f.raw[k]==null?'':f.raw[k]).trim().toUpperCase():''}
+var roboRec=function(min){var n=awbN(min);return n&&LATR[n]||null};
+var roboVol=function(min){var r=roboRec(min);return r&&r.volumes!=null&&r.volumes!==''?r.volumes:null};
+function roboNota(x){if(!canWrite||!x||!x.ia)return '';var r=roboRec(x.min);if(!r||!r.situacao)return '';var rev=r.situacao==='REVISÃO MANUAL';
+  var t=['Robô LATAM: '+r.situacao,r.chegada_hora?'Chegada: '+r.chegada_hora:'',r.retirada_hora?'Retirada: '+r.retirada_hora:'',r.total_pecas!=null?'Peças: '+r.total_pecas:'',r.ultimo_evento?'Último evento: '+r.ultimo_evento:'',r.evento_chegada?'Evento da chegada: '+r.evento_chegada:'',r.observacao?'Obs.: '+r.observacao:'',r.consultado_em?'Consultado em '+new Date(r.consultado_em).toLocaleString('pt-BR'):''].filter(Boolean).join('\n');
+  return '<div class="note" style="white-space:nowrap'+(rev?';color:#c0392b;font-weight:600':'')+'" title="'+esc(t)+'">'+(rev?'Robô: revisar':'Robô: '+esc(r.situacao.toLowerCase()))+'</div>'}
+async function roboLatamPedir(lst){var ok=0;
+  for(var i=0;i<lst.length;i+=30){var r=await SB.functions.invoke('latam-volumes',{body:{awbs:lst.slice(i,i+30)}});if(r.error)throw r.error;
+    ((r.data&&r.data.resultados)||[]).forEach(function(x){var n=awbN(x.awb);if(n){LATR[n]=x;if(x.volumes!=null)ok++}})}
+  return {ok:ok}}
+/* depois do upload: consulta sozinho as AWB da planilha que foi para “Aguardando volumes” */
+function roboAutoPend(pid,n){if(!canWrite)return;if(!pend[pid]){if(n<20)setTimeout(function(){roboAutoPend(pid,n+1)},300);return}pendAct(pid,'robo',null)}
+var ST_ROBO={'RETIRADO':'','RETIRADA PARCIAL':'Retira parcial','FISCALIZAÇÃO':'Fiscalização','DISPONÍVEL':'','PENDENTE':'Pendente','CHEGADA PARCIAL':'Chegada parcial','EM BRASÍLIA':'Em Brasília','AGUARDANDO EMBARQUE':''};
+function roboLatamDepois(){if(!canWrite)return;clearTimeout(RTIM);RTIM=setTimeout(function(){roboLatamRodar().catch(function(e){console.error('robô LATAM',e)})},1500)}
+async function roboLatamRodar(){if(RBUSY||!canWrite)return;RBUSY=true;
+  try{var P=buildPainel(),h=hojeISO(),lim=new Date(Date.now()-15*864e5).toISOString().slice(0,10),novos=[],seen={};
+    for(var i=0;i<P.items.length;i++){var x=P.items[i],n=awbN(x.min);if(!x.ia||!n||seen[n])continue;seen[n]=1;var r=LATR[n],a=acomp[x.oid]||{};
+      /* cadastro: AWB dos últimos 15 dias, ainda sem retirada no portal */
+      if((!r||r.destino_portal!==x.ia)&&x.d>=lim&&!a.retirada&&!RCAD[n+'|'+x.ia]){RCAD[n+'|'+x.ia]=1;novos.push({awb:x.min,destino:x.ia})}
+      /* aplicação no acompanhamento */
+      if(!r||r.status!=='ok'||!r.situacao||r.situacao==='REVISÃO MANUAL'||!r.consultado_em||r.destino_portal!==x.ia||a.robo_em===r.consultado_em)continue;
+      var b=Object.assign({},a);
+      if(r.chegada&&!isoD(a.chegada))b.chegada=r.chegada;
+      if(r.retirada&&!isoD(a.retirada)&&(!b.chegada||b.chegada<=r.retirada))b.retirada=r.retirada;
+      var st=ST_ROBO[r.situacao]||'';if(r.situacao==='RETIRADO'&&!isoD(b.retirada))st='Retirado';if(r.situacao==='DISPONÍVEL'&&!isoD(b.chegada))st='Disponível para retira';
+      if(!/^(Cancelar|Cancelado|Extravio)$/.test(a.status||'')&&(!a.status||a.status===a.robo_st)){if(st)b.status=st;else delete b.status;b.robo_st=st}
+      b.robo_em=r.consultado_em;b.robo_sit=r.situacao;b.atualizado_em=new Date().toISOString();
+      try{await Store.doc('acomp/'+x.oid).set(b);acomp[x.oid]=b}catch(e){console.error(e)}}
+    if(novos.length)await roboLatamPedir(novos);
+  }finally{RBUSY=false}}
 /* Banco: Base Renasoft, como foi enviada (cada envio pode ser excluído) */
 function renderBancoNF(srcs){
   var el=$('#body'),q=nh(ui.bq),ups={};Object.keys(nfb).forEach(function(id){var d=nfb[id],u=ups[d.up]=ups[d.up]||{up:d.up,arquivo:d.arquivo,em:d.enviado_em,docs:[],n:0};u.docs.push(d);u.n+=d.linhas.length});
@@ -1964,7 +2011,7 @@ async function saveFretes(){
       await Store.doc('pendentes/'+pid).set({transportadora:p.name,data:p.ref,arquivo:p.file,enviado_em:new Date().toISOString(),cols:p.latam.cols,linhas:p.m[p.ref].keep,fmt:'latam',vols:(op&&op.vols)||{},status:'aguardando volumes'});
       PROG={p:100,t:'Planilha guardada em “Aguardando volumes”.'};ui.tpend=null;ui.err=false;ui.msg='Planilha recebida e guardada em “Aguardando volumes”. Depois que os volumes forem preenchidos com o site da LATAM, ela é publicada no Banco de dados e no Painel.';ui.view='banco';ui.bs=slug(p.name);
       savedPop(esc(nice(p.name))+' · '+esc(p.file)+'<br>Conferida com a GSM de '+br(p.ref)+' · guardada em “Aguardando volumes” até preencher os volumes pelo site da LATAM',prevL);
-      ui.tbusy=false;renderNav();renderHead();renderPanel();renderBody();return}
+      ui.tbusy=false;renderNav();renderHead();renderPanel();renderBody();roboAutoPend(pid,0);return}
     var ks=Object.keys(p.by).sort(),mm=prepFr(p.name,p.by),prev={};ks.forEach(function(d){var id=slug(p.name)+'_'+d;prev['fretes/'+id]=fretes[id]||null});
     for(var i=0;i<ks.length;i++){setProg(5+95*i/ks.length,'Salvando no portal… '+i+' de '+ks.length+(ks.length>1?' dias':' dia'));
       var id=slug(p.name)+'_'+ks[i],old=fretes[id];if(!old&&!mm[ks[i]].rows.length)continue;
@@ -1985,7 +2032,9 @@ document.addEventListener('focusout',function(e){if(!ui.dirty)return;setTimeout(
   if(!db){ui.state='nodb';canWrite=false;renderHead();renderBody();return}
   renderHead();
   Store.collection('transportadoras').onSnapshot(function(s){carr={};s.docs.forEach(function(d){var x=d.data();if(x&&x.nome)carr[d.id]=x});renderCad();if(ui.up)renderPanel();if(dayKeys().length)renderBody()},function(){});
-  Store.collection('acomp').onSnapshot(function(s){acomp={};s.docs.forEach(function(d){acomp[d.id]=d.data()||{}});if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('dt')))renderSoon()},function(){});
+  if(canWrite)Store.collection('latam').onSnapshot(function(s){LATR={};s.docs.forEach(function(d){LATR[d.id]=d.data()||{}});roboLatamDepois();
+    var ae=document.activeElement;if(ae&&ae.classList&&(ae.classList.contains('dt')||ae.classList.contains('pv')||ae.classList.contains('pin')))return;if(ui.view==='painel'||ui.view==='banco')renderSoon()},function(){});
+  Store.collection('acomp').onSnapshot(function(s){acomp={};s.docs.forEach(function(d){acomp[d.id]=d.data()||{}});roboLatamDepois();if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('dt')))renderSoon()},function(){});
   Store.collection('regras').onSnapshot(function(s){regras={};s.docs.forEach(function(d){var x=d.data();if(x&&(x.contem||x.tipo==='gsm'))regras[d.id]=x});if(ui.cad)renderCad();if((ui.view==='transf'||ui.view==='painel')&&dayKeys().length)renderBody()},function(){});
   Store.collection('ops').onSnapshot(function(s){ops={};s.docs.forEach(function(d){var x=d.data();if(x&&x.op)ops[d.id]=x});if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('opsel')))renderSoon()},function(){});
   Store.collection('manuais').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.data)o[d.id]=x});MAN=o;if(ui.view==='painel')renderSoon()},function(){});
