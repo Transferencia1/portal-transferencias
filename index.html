@@ -808,7 +808,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.58',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Painel: botão Consultar LATAM, que consulta no rastreio os fretes LATAM com AWB ainda não retirados.';
+var VERSAO='1.59',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Robô LATAM: reenvia as AWB que não couberam na rodada (a função agora tenta 3 vezes quando o site da LATAM dá erro).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1827,9 +1827,12 @@ var roboVol=function(min){var r=roboRec(min);return r&&r.volumes!=null&&r.volume
 function roboNota(x){if(!canWrite||!x||!x.ia)return '';var r=roboRec(x.min);if(!r||!r.situacao)return '';var rev=r.situacao==='REVISÃO MANUAL';
   var t=['Robô LATAM: '+r.situacao,r.chegada_hora?'Chegada: '+r.chegada_hora:'',r.retirada_hora?'Retirada: '+r.retirada_hora:'',r.total_pecas!=null?'Peças: '+r.total_pecas:'',r.ultimo_evento?'Último evento: '+r.ultimo_evento:'',r.evento_chegada?'Evento da chegada: '+r.evento_chegada:'',r.observacao?'Obs.: '+r.observacao:'',r.consultado_em?'Consultado em '+new Date(r.consultado_em).toLocaleString('pt-BR'):''].filter(Boolean).join('\n');
   return '<div class="note" style="white-space:nowrap'+(rev?';color:#c0392b;font-weight:600':'')+'" title="'+esc(t)+'">'+(rev?'Robô: revisar':'Robô: '+esc(r.situacao.toLowerCase()))+'</div>'}
-async function roboLatamPedir(lst,prog){var ok=0;
-  for(var i=0;i<lst.length;i+=30){if(prog)prog(i,lst.length);var r=await SB.functions.invoke('latam-volumes',{body:{awbs:lst.slice(i,i+30)}});if(r.error)throw r.error;
-    ((r.data&&r.data.resultados)||[]).forEach(function(x){var n=awbN(x.awb);if(n){LATR[n]=x;if(x.volumes!=null)ok++}})}
+async function roboLatamPedir(lst,prog){var ok=0,fila=lst.slice(),feitas=0,total=lst.length;
+  /* manda de 30 em 30; o que a função não conseguiu consultar no tempo da chamada volta em “restantes” e é reenviado */
+  while(fila.length){var lote=fila.splice(0,30);if(prog)prog(feitas,total);var r=await SB.functions.invoke('latam-volumes',{body:{awbs:lote}});if(r.error)throw r.error;
+    var res=(r.data&&r.data.resultados)||[],rest=(r.data&&r.data.restantes)||[];
+    res.forEach(function(x){var n=awbN(x.awb);if(n){LATR[n]=x;if(x.volumes!=null)ok++}});
+    feitas+=res.length;if(!res.length&&rest.length)break;fila=rest.concat(fila)}
   return {ok:ok}}
 /* depois do upload: consulta sozinho as AWB da planilha que foi para “Aguardando volumes” */
 function roboAutoPend(pid,n){if(!canWrite)return;if(!pend[pid]){if(n<20)setTimeout(function(){roboAutoPend(pid,n+1)},300);return}pendAct(pid,'robo',null)}
@@ -1843,7 +1846,7 @@ async function roboLatamManual(){if(!canWrite||RMAN)return;
   if(!lst.length){toast('Nenhum frete LATAM com AWB pendente de retirada.');return}
   var set=function(t){RMAN=t;var b=$('#plat');if(b){b.disabled=!!t;b.innerHTML=ico('bolt')+esc(t||'Consultar LATAM')}};
   try{set('Consultando 0 de '+lst.length+'…');
-    var r=await roboLatamPedir(lst,function(i,n){set('Consultando '+(i+1)+'–'+Math.min(i+30,n)+' de '+n+'…')});
+    var r=await roboLatamPedir(lst,function(i,n){set('Consultando… '+i+' de '+n+' feitas')});
     var rev=lst.filter(function(o){var x=LATR[awbN(o.awb)];return x&&x.situacao==='REVISÃO MANUAL'}).length;
     set('');toast('LATAM consultada: '+lst.length+' AWB'+(rev?' · '+rev+' para revisar (veja “Robô: revisar” no status)':'')+'. Situação e datas sendo aplicadas no Painel.');
     roboLatamDepois()}
