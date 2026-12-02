@@ -236,12 +236,12 @@ html.amopen body{overflow:hidden}
 .ckb:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .cktab .ckall{display:flex;margin:7px auto 0}
 .cktab th,.cktab td{padding-left:8px;padding-right:8px}
-/* efeito de luz no texto ao passar o mouse nas opções clicáveis (abas, seletores, links) */
+/* ao passar o mouse nas opções clicáveis: no modo claro o texto fica em negrito; no escuro fica mais branco (sem cor vermelha) */
 .stabs button,.nav button,.pfseg button,.seg button,.linkb,.bsrc button{transition:color .2s,text-shadow .25s}
-.stabs button:hover,.nav button:hover,.pfseg button:hover,.seg button:hover,.linkb:hover{color:var(--fg);text-shadow:0 0 6px color-mix(in srgb,var(--red) 45%,transparent),0 0 14px color-mix(in srgb,var(--red) 25%,transparent)}
-.stabs button:hover .note{box-shadow:0 0 10px color-mix(in srgb,var(--red) 35%,transparent);border-color:color-mix(in srgb,var(--red) 50%,transparent)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stabs button:hover,:root:not([data-theme="light"]) .nav button:hover,:root:not([data-theme="light"]) .pfseg button:hover,:root:not([data-theme="light"]) .seg button:hover,:root:not([data-theme="light"]) .linkb:hover{color:#fff;text-shadow:0 0 6px rgba(255,255,255,.55),0 0 14px color-mix(in srgb,var(--red) 70%,transparent),0 0 26px color-mix(in srgb,var(--red) 40%,transparent)}}
-:root[data-theme="dark"] .stabs button:hover,:root[data-theme="dark"] .nav button:hover,:root[data-theme="dark"] .pfseg button:hover,:root[data-theme="dark"] .seg button:hover,:root[data-theme="dark"] .linkb:hover{color:#fff;text-shadow:0 0 6px rgba(255,255,255,.55),0 0 14px color-mix(in srgb,var(--red) 70%,transparent),0 0 26px color-mix(in srgb,var(--red) 40%,transparent)}
+.stabs button:hover,.nav button:hover,.pfseg button:hover,.seg button:hover,.linkb:hover{color:var(--fg);text-shadow:.45px 0 0 currentColor,-.15px 0 0 currentColor}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stabs button:hover,:root:not([data-theme="light"]) .nav button:hover,:root:not([data-theme="light"]) .pfseg button:hover,:root:not([data-theme="light"]) .seg button:hover,:root:not([data-theme="light"]) .linkb:hover{color:#fff;text-shadow:0 0 8px rgba(255,255,255,.35)}}
+:root[data-theme="dark"] .stabs button:hover,:root[data-theme="dark"] .nav button:hover,:root[data-theme="dark"] .pfseg button:hover,:root[data-theme="dark"] .seg button:hover,:root[data-theme="dark"] .linkb:hover{color:#fff;text-shadow:0 0 8px rgba(255,255,255,.35)}
+:root[data-theme="light"] .stabs button:hover,:root[data-theme="light"] .nav button:hover,:root[data-theme="light"] .pfseg button:hover,:root[data-theme="light"] .seg button:hover,:root[data-theme="light"] .linkb:hover{color:var(--fg);text-shadow:.45px 0 0 currentColor,-.15px 0 0 currentColor}
 @media (prefers-reduced-motion:reduce){.stabs button,.nav button,.pfseg button,.seg button,.linkb{transition:none}}
 /* cabeçalho das fontes do Banco com borda; checklist recolhível */
 .stabs.bsrc{border:1px solid var(--line);border-radius:14px;padding:6px 8px 0;background:var(--surface);gap:2px 4px}
@@ -807,7 +807,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.53',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='SOL: CT-e GSM do frete passam a vir só do XML da minuta (todos os CT-e), no lugar da coluna Doc. Ant. da planilha.';
+var VERSAO='1.54',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Ao passar o mouse nas opções: texto em negrito no modo claro e mais branco no escuro, sem brilho vermelho.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
