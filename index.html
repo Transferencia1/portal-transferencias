@@ -808,7 +808,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.59',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Robô LATAM: reenvia as AWB que não couberam na rodada (a função agora tenta 3 vezes quando o site da LATAM dá erro).';
+var VERSAO='1.61',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Consultar LATAM: botão para baixar em texto as AWB que deram erro ou ficaram para revisar.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1518,7 +1518,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
   '<label class="pff"><span>'+ico('box')+'Operação</span><select id="posel"><option value="">Todas</option>'+['Malote','SPOT','Multi'].map(function(o){return '<option'+(ui.po===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></label>'+
   '<label class="pff"><span>'+ico('tag')+'Status</span><select id="pssel"><option value="">Todos</option>'+STLIST.map(function(o){return '<option'+(ui.pst===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></label>'+
   
-  (canWrite?'<button type="button" class="btn ghost" id="plat"'+(RMAN?' disabled':'')+' title="Consulta no rastreio da LATAM os fretes LATAM com AWB que ainda não foram retirados e atualiza situação, chegada e retirada">'+ico('bolt')+(RMAN?esc(RMAN):'Consultar LATAM')+'</button>':'')+
+  (canWrite?'<button type="button" class="btn ghost" id="plat"'+(RMAN?' disabled':'')+' title="Consulta no rastreio da LATAM os fretes LATAM com AWB que ainda não foram retirados e atualiza situação, chegada e retirada">'+ico('bolt')+(RMAN?esc(RMAN):'Consultar LATAM')+'</button>'+(RERR&&RERR.lst.length&&!RMAN?'<button type="button" class="btn ghost" id="platerr" title="Baixa um arquivo .txt com as AWB da última consulta que deram erro no site da LATAM ou ficaram para revisão manual">'+ico('save')+'Baixar erros ('+RERR.lst.length+')</button>':''):'')+
   ((ui.pr||ui.pc||ui.po||ui.pst||ui.pq||ui.pori||ui.pdes)?'<button type="button" class="linkb pfclr" id="pfclr">'+ico('erase')+'Limpar filtros</button>':'')+'</div>'+dv+(ui.pgk?'<div class="dvsel">Mostrando só a divergência <b>'+esc(ui.pgn)+'</b> <button type="button" class="linkb" id="dvx">Mostrar todas as linhas</button></div>':'')+(ED?'<div class="emode"><span>Modo Editor: altere direto nas células. As mudanças ficam pendentes (em amarelo) até você salvar; a cada 3 minutos elas são salvas automaticamente.</span><button class="btn ghost nfbtn" id="pnew"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Novo frete</button><button class="btn ghost nfbtn" id="pup" aria-expanded="'+!!ui.up+'"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v3h11v-3"/></svg>Subir planilha</button><button class="btn ghost" id="pdisc">'+ico('trash')+'Descartar</button><button class="btn" id="psave">'+ico('save')+'Salvar alterações</button><span class="grow"></span><span id="pcnt" class="note"></span><span id="pauto" class="pauto" role="status" hidden></span></div>':'')+
   '@@PCARD@@<div class="card pcard'+(ED?' ped':'')+'"><div class="tablebox"><table id="tPainel"><thead><tr>'+thI('Frete','fcol')+thI('Data')+thI('Origem')+thI('Destino')+thI('Sacas','n')+thI('Caixas','n')+thI('Peso','n')+thI('Total volumes','n')+thI('Lacres')+thI('Obs')+thI('Operação')+thI('Transportadora')+thI('Modal')+thI('Minuta')+thI('Previsão')+thI('Data de chegada')+thI('Status')+thI('Data de retira')+thI('Atendimento')+thI('SLA')+thI('Valor','n')+thI('Valor por kg','n')+thI('Conferência')+thI('CT-e GSM')+thI('Nota Fiscal - NF')+thI('Cliente')+'</tr></thead><tbody>'+(ED?novosHtml(P):'')+
   (list.slice(0,ui.pl).map(function(x,xi){var dv=x.cat==='div',ek=ED,sp=ek?peSpec(x):{},pc=ui.pchg[x.oid]||{},fi=function(k,disp){var pv=pc.vals&&pc.vals[k]!=null;if(k==='t'&&ek&&sp[k]){var cv=pv?pc.vals[k]:peVal(x,k);return '<select class="tsel etsel'+(pv?' pend-c':'')+'" data-o="'+esc(peVal(x,k))+'" aria-label="Transportadora">'+trOpts(cv)+'</select>'}return ek&&sp[k]?'<input class="bin pin'+(pv?' pend-c':'')+'" data-k="'+k+'" data-o="'+esc(peVal(x,k))+'" value="'+esc(pv?pc.vals[k]:peVal(x,k))+'" aria-label="'+k+'">':disp};
@@ -1542,6 +1542,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
   if($('#porisel'))$('#porisel').onchange=function(e){ui.pori=e.target.value;ui.pl=0;renderBody()};if($('#pdessel'))$('#pdessel').onchange=function(e){ui.pdes=e.target.value;ui.pl=0;renderBody()};
   document.querySelectorAll('[data-pq]').forEach(function(b){b.onclick=function(){ui.prq=b.dataset.pq;ui.pr=prQuick(ui.prq);ui.pl=0;renderBody()}});
   if($('#plat'))$('#plat').onclick=function(){roboLatamManual()};
+  if($('#platerr'))$('#platerr').onclick=function(){roboLatamErrosTxt()};
   if($('#pfclr'))$('#pfclr').onclick=function(){ui.pr=null;ui.prq='';ui.pori='';ui.pdes='';ui.pc='';ui.po='';ui.pst='';ui.pq='';ui.pl=0;renderBody()};
   $('#pcsel').onchange=function(e){ui.pc=e.target.value;ui.pl=0;renderBody()};
   $('#posel').onchange=function(e){ui.po=e.target.value;ui.pl=0;renderBody()};
@@ -1838,19 +1839,36 @@ async function roboLatamPedir(lst,prog){var ok=0,fila=lst.slice(),feitas=0,total
 function roboAutoPend(pid,n){if(!canWrite)return;if(!pend[pid]){if(n<20)setTimeout(function(){roboAutoPend(pid,n+1)},300);return}pendAct(pid,'robo',null)}
 var ST_ROBO={'RETIRADO':'','RETIRADA PARCIAL':'Retira parcial','FISCALIZAÇÃO':'Fiscalização','DISPONÍVEL':'','PENDENTE':'Pendente','CHEGADA PARCIAL':'Chegada parcial','EM BRASÍLIA':'Em Brasília','AGUARDANDO EMBARQUE':''};
 /* botão “Consultar LATAM” do Painel: fretes LATAM com AWB que ainda não foram retirados */
-var RMAN='';
+var RMAN='',RERR=null;
+/* arquivo .txt com as AWB da última consulta que deram erro (site da LATAM) ou ficaram para revisão manual */
+function roboLatamErrosTxt(){if(!RERR||!RERR.lst.length)return;
+  var pad=function(v,n){v=String(v==null?'':v);return v.length>=n?v:v+' '.repeat(n-v.length)},E=RERR.lst,dt=RERR.em.toLocaleString('pt-BR');
+  var site=E.filter(function(e){return !e.x||(e.x.consultado_em||'')===e.antes||e.x.status==='erro'}),rev=E.filter(function(e){return site.indexOf(e)<0});
+  var linha=function(e){var x=e.x||{},mot=(!e.x||(x.consultado_em||'')===e.antes)?'Sem retorno da consulta':(x.erro||x.observacao||'');
+    return pad(e.awb,15)+pad(e.destino||'—',8)+pad(x.situacao||'—',17)+pad(x.tentativas_site!=null?x.tentativas_site:'—',7)+mot+(x.ultimo_evento?'\n'+' '.repeat(47)+'Último evento: '+x.ultimo_evento:'')};
+  var cab=pad('AWB',15)+pad('Destino',8)+pad('Situação',17)+pad('Tent.',7)+'Motivo';
+  var t=['ROBÔ LATAM — AWB com erro ou para revisar','Consulta de '+dt+' · '+RERR.total+' AWB consultadas · '+E.length+' com problema','',
+    'ERRO NO SITE DA LATAM ('+site.length+')',cab,'-'.repeat(100)].concat(site.length?site.map(linha):['(nenhuma)'],['','REVISÃO MANUAL ('+rev.length+')',cab,'-'.repeat(100)],rev.length?rev.map(linha):['(nenhuma)']).join('\r\n');
+  var a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/plain;charset=utf-8'}));
+  var d=RERR.em,f=function(n){return String(n).padStart(2,'0')};a.href=u;a.download='erros-latam-'+d.getFullYear()+f(d.getMonth()+1)+f(d.getDate())+'-'+f(d.getHours())+f(d.getMinutes())+'.txt';
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1000)}
 async function roboLatamManual(){if(!canWrite||RMAN)return;
   var P=buildPainel(),lst=[],seen={};
   P.items.forEach(function(x){var n=awbN(x.min);if(!x.ia||!n||seen[n])return;var a=acompOf(x),st=stPainel(x);
     if(isoD(a.retirada)||/^(Retirado|Cancelado|Cancelar)$/.test(st))return;seen[n]=1;lst.push({awb:x.min,destino:x.ia})});
   if(!lst.length){toast('Nenhum frete LATAM com AWB pendente de retirada.');return}
   var set=function(t){RMAN=t;var b=$('#plat');if(b){b.disabled=!!t;b.innerHTML=ico('bolt')+esc(t||'Consultar LATAM')}};
-  try{set('Consultando 0 de '+lst.length+'…');
-    var r=await roboLatamPedir(lst,function(i,n){set('Consultando… '+i+' de '+n+' feitas')});
+  /* contagem: cada AWB que o robô grava chega pelo Realtime; conta as que mudaram desde o início */
+  var antes={};lst.forEach(function(o){var n=awbN(o.awb);antes[n]=(LATR[n]&&LATR[n].consultado_em)||''});
+  var conta=function(){var f=lst.filter(function(o){var n=awbN(o.awb),x=LATR[n];return x&&(x.consultado_em||'')!==antes[n]}).length;set('Consultando… '+f+' de '+lst.length+' feitas')};
+  var tick=setInterval(conta,1000);
+  try{conta();
+    var r=await roboLatamPedir(lst);clearInterval(tick);
     var rev=lst.filter(function(o){var x=LATR[awbN(o.awb)];return x&&x.situacao==='REVISÃO MANUAL'}).length;
+    RERR={em:new Date(),total:lst.length,lst:lst.map(function(o){var n=awbN(o.awb),x=LATR[n]||null;return {awb:o.awb,destino:o.destino,x:x,antes:antes[n]}}).filter(function(e){return !e.x||(e.x.consultado_em||'')===e.antes||e.x.status!=='ok'||e.x.situacao==='REVISÃO MANUAL'})};
     set('');toast('LATAM consultada: '+lst.length+' AWB'+(rev?' · '+rev+' para revisar (veja “Robô: revisar” no status)':'')+'. Situação e datas sendo aplicadas no Painel.');
-    roboLatamDepois()}
-  catch(e){set('');console.error(e);toast('O robô LATAM não respondeu. Tente de novo em alguns minutos.',true)}}
+    roboLatamDepois();if(ui.view==='painel')renderBody()}
+  catch(e){clearInterval(tick);set('');console.error(e);toast('O robô LATAM não respondeu. Tente de novo em alguns minutos.',true)}}
 function roboLatamDepois(){if(!canWrite)return;clearTimeout(RTIM);RTIM=setTimeout(function(){roboLatamRodar().catch(function(e){console.error('robô LATAM',e)})},1500)}
 async function roboLatamRodar(){if(RBUSY||!canWrite)return;RBUSY=true;
   try{var P=buildPainel(),h=hojeISO(),lim=new Date(Date.now()-15*864e5).toISOString().slice(0,10),novos=[],seen={};
