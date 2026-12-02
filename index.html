@@ -808,7 +808,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.63',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Linha do tempo dos cards: datas sem o ponto dentro do zero.';
+var VERSAO='1.65',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='LATAM/SOL: embarques GSM sem frete no dia são completados por frete de dia vizinho (até 3 dias) quando o volume bate com a soma do grupo (ex.: Feira de Santana + Salvador).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -874,13 +874,14 @@ function mergeRows(old,neu,keys){
 function stTxt(st,un){var p=[];if(st.novos)p.push(st.novos+' '+un+(st.novos>1?'s':'')+' novo'+(st.novos>1?'s':''));if(st.atual)p.push(st.atual+' já no portal (atualizado'+(st.atual>1?'s':'')+', sem duplicar)');if(st.rep)p.push(st.rep+' repetido'+(st.rep>1?'s':'')+' na planilha (ignorado'+(st.rep>1?'s':'')+')');if(st.dup)p.push(st.dup+' com MD/AWB já existente (desconsiderado'+(st.dup>1?'s':'')+')');return p.join(' · ')||'nada novo'}
 function prepBase(byDay){var o={};Object.keys(byDay).forEach(function(d){o[d]=mergeRows(days[d]?realign(days[d].linhas,days[d].cols,byDay._cols):[],byDay[d],keyB)});return o}
 /* MD / AWB (coluna Minuta) repetido: o frete já existe — na própria planilha, em outro dia (mesmo com outra data escolhida no envio),
-   inclusive LATAM aguardando volumes — o novo envio é desconsiderado e ficam os dados do envio primário. No mesmo dia, atualiza a linha. */
+   inclusive LATAM aguardando volumes — o novo envio é desconsiderado e ficam os dados do envio primário. No mesmo dia, atualiza a linha
+   (menos na LATAM: AWB repetido é sempre só desconsiderado, sem rever os dados). */
 function minK(r){return String(r&&r.min||'').replace(/[^0-9A-Za-z]/g,'').replace(/^0+/,'').toUpperCase()}
 function prepFr(name,by){var o={},ck=slug(name),fl={};
   Object.keys(by).forEach(function(d){var old=fretes[ck+'_'+d],olr=old?realign(old.linhas,old.cols,by._cols):[],ext={},dup=0;
     [fretes,pend].forEach(function(C){Object.keys(C).forEach(function(id){if(id.split('_')[0]!==ck||id===ck+'_'+d)return;(C[id].linhas||[]).forEach(function(r){var m=minK(r);if(m)ext[m]=1})})});
     var oc={};olr.forEach(function(r){var m=minK(r);if(m)oc[m]=String(r.cte)});
-    var src=by[d].filter(function(r){var m=minK(r);if(!m)return true;if(fl[m]||ext[m]){dup++;return false}fl[m]=1;return true});
+    var src=by[d].filter(function(r){var m=minK(r);if(!m)return true;if(fl[m]||ext[m]||(ck==='latam'&&oc[m])){dup++;return false}fl[m]=1;return true});
     /* mesmo dia e mesmo MD/AWB: atualiza a linha existente (mesmo com outro CT-e), sem duplicar */
     var troca=0;olr=olr.filter(function(r){var m=minK(r);if(m&&fl[m]&&src.some(function(x){return minK(x)===m&&String(x.cte)!==String(r.cte)})){troca++;return false}return true});
     o[d]=mergeRows(olr,src,keyF);o[d].st.novos-=troca;o[d].st.atual+=troca;o[d].st.dup=dup;o[d].keep=src});return o}
@@ -1115,6 +1116,16 @@ function effDest(f){var dn=slug(f.dest);var ks=Object.keys(regras);for(var i=0;i
    st guarda hits/used entre as etapas para dar prioridade ao frete do dia seguinte com volume exato antes do casamento solto */
 /* frete marcado para ficar fora da conferência com a GSM (acomp/<oid>.semconf): aparece no Painel, mas não casa nem conta na conferência */
 function semConf(id,f){var a=acomp['o_'+id+'_'+slug(f.cte)];return !!(a&&a.semconf)}
+/* embarques GSM que a transportadora levou juntos num frete só (ex.: Feira de Santana vai com Salvador pela LATAM, pela regra de destino):
+   antes da conferência linha a linha, os embarques do dia são agrupados por transportadora, origem, destino (já com a regra) e operação (Malote/SPOT/Multi);
+   só entram grupos com pelo menos uma linha cujo destino veio de regra (ex.: Feira de Santana → Salvador);
+   se a soma dos volumes do grupo bate com um frete ainda livre, o frete vale para todas as linhas do grupo (valor só na primeira). */
+function combinaDay(d,L,KB,st){var G={};L.forEach(function(r,i){if(st.hits[i])return;var did=slug(r.transportadora)+'_'+d;if(!fretes[did])return;
+    var gid='g_'+d+'_'+slug(KB[i]),op=(ops[gid]&&ops[gid].op)||opOf(r),k=did+'|'+slug(r.origem)+'|'+gsmDest(r)+'|'+op;var gg=(G[k]=G[k]||{did:did,o:slug(r.origem),de:gsmDest(r),ix:[],regra:false});gg.ix.push(i);if(nh(gsmDestNome(r)||'')!==nh(r.destino||''))gg.regra=true});
+  st.comb=st.comb||{};
+  Object.keys(G).forEach(function(k){var g=G[k];if(g.ix.length<2||!g.regra)return;var soma=g.ix.reduce(function(a,i){return a+(+L[i].volumes||0)},0);
+    var f=fretes[g.did].linhas.filter(function(f){return slug(f.oc)===g.o&&effDest(f)===g.de&&!semConf(g.did,f)&&!st.used[f.cte]&&f.vol!=null&&(+f.vol||0)===soma})[0];if(!f)return;
+    g.ix.forEach(function(i,n){st.hits[i]=f;if(n)st.comb[i]=1});st.used[f.cte]=1})}
 function matchDay(d,rows,fase,st){
   st=st||{hits:new Array(rows.length),used:{}};var hits=st.hits,used=st.used;
   var cands=rows.map(function(r){
@@ -1199,8 +1210,8 @@ function buildPainel0(){
   Object.keys(days).sort().forEach(function(d){
     /* embarques marcados como desconsiderados (acomp.ignorar) ficam fora do Painel e da conferência */
     var L0=days[d].linhas,KB0=keysB(L0),L=[],KB=[],SI=[];L0.forEach(function(r,i){var id='g_'+d+'_'+slug(KB0[i]);if(acomp[id]&&acomp[id].ignorar)return;L.push(r);KB.push(KB0[i]);SI.push(i)});
-    var st=matchDay(d,L,'exato'),fd={};L.forEach(function(r,i){if(st.hits[i])used[slug(r.transportadora)+'_'+d+'|'+st.hits[i].cte]=1});
-    P1.push({d:d,L:L,KB:KB,SI:SI,hits:st.hits,st:st,fd:fd});
+    var st={hits:new Array(L.length),used:{}},fd={};combinaDay(d,L,KB,st);st=matchDay(d,L,'exato',st);L.forEach(function(r,i){if(st.hits[i])used[slug(r.transportadora)+'_'+d+'|'+st.hits[i].cte]=1});
+    P1.push({d:d,L:L,KB:KB,SI:SI,hits:st.hits,st:st,fd:fd,comb:st.comb||{}});
   });
   /* 2º passo (SOL e LATAM): frete que não casou no próprio dia pode completar o embarque GSM do DIA ANTERIOR à data
      do frete que ainda está sem dados (sem frete casado), desde que bata transportadora, origem, destino e quantidade de volumes.
@@ -1208,6 +1219,15 @@ function buildPainel0(){
   var ATRAS=['solcargas','latam'],JAN=1;
   var dd=function(a,b){return Math.round((Date.UTC(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10))-Date.UTC(+b.slice(0,4),+b.slice(5,7)-1,+b.slice(8,10)))/864e5)};
   var PD=P1.slice().sort(function(a,b){return a.d<b.d?1:-1});
+  /* 1,5º passo (SOL e LATAM): grupo de embarques GSM ainda sem frete (mesma transportadora, origem, destino já com a regra e operação)
+     pode ser completado por um frete de dia vizinho (até 3 dias antes ou depois) cujo volume bata com a SOMA do grupo.
+     Corrige a planilha da LATAM salva com data diferente da do embarque GSM (ex.: AWB de Feira de Santana + Salvador). */
+  P1.forEach(function(P){var G={};P.L.forEach(function(r,i){if(P.hits[i])return;var ck=slug(r.transportadora);if(ATRAS.indexOf(ck)<0)return;
+      var gid='g_'+P.d+'_'+slug(P.KB[i]),op=(ops[gid]&&ops[gid].op)||opOf(r),k=ck+'|'+slug(r.origem)+'|'+gsmDest(r)+'|'+op;(G[k]=G[k]||{ck:ck,o:slug(r.origem),de:gsmDest(r),ix:[]}).ix.push(i)});
+    Object.keys(G).forEach(function(k){var g=G[k],soma=g.ix.reduce(function(a,i){return a+(+P.L[i].volumes||0)},0);if(!soma)return;
+      var ids=Object.keys(fretes).filter(function(id){if(id.split('_')[0]!==g.ck)return false;var n=dd(fretes[id].data,P.d);return n!==0&&Math.abs(n)<=3}).sort(function(a,b){return Math.abs(dd(fretes[a].data,P.d))-Math.abs(dd(fretes[b].data,P.d))});
+      ids.some(function(id){var x=fretes[id],f=x.linhas.filter(function(f){return !used[id+'|'+f.cte]&&f.vol!=null&&(+f.vol||0)===soma&&slug(f.oc)===g.o&&effDest(f)===g.de&&!semConf(id,f)})[0];if(!f)return false;
+        g.ix.forEach(function(i,n){P.hits[i]=f;P.fd[i]=x.data;if(n)P.comb[i]=1});used[id+'|'+f.cte]=1;moved[id+'|'+f.cte]=P.d;return true})})});
   Object.keys(fretes).sort(function(a,b){return fretes[a].data<fretes[b].data?-1:1}).forEach(function(id){var x=fretes[id],ck=id.split('_')[0];if(ATRAS.indexOf(ck)<0)return;
     x.linhas.forEach(function(f){if(used[id+'|'+f.cte]||f.vol==null||semConf(id,f))return;var v=+f.vol,de=effDest(f),o=slug(f.oc);
       PD.some(function(P){var n=dd(x.data,P.d);if(n<1||n>JAN)return false;
@@ -1222,7 +1242,7 @@ function buildPainel0(){
   P1.forEach(function(P){var d=P.d,L=P.L,KB=P.KB,SI=P.SI,hits=P.hits;
     L.forEach(function(r,i){var f=hits[i]||null,fdt=P.fd[i]||d,ck=slug(r.transportadora),gid='g_'+d+'_'+slug(KB[i]),g=gk(d,ck,r.transportadora,gsmDest(r),gsmDestNome(r));g.de=gsmDestNome(r);if(f)g.doc=true;
       if(isSP(r.origem)){g.nG++;g.vG+=(+r.volumes||0)}
-      items.push({d:d,g:g,oid:gid,fdate:P.fd[i]||'',src:{col:'dias',id:d,i:SI[i]},op:(ops[gid]&&ops[gid].op)||opOf(r),tr:'Saída SP',t:r.transportadora,o:r.origem,de:r.destino,obs:r.obs,sac:+r.sacas||0,cx:+r.caixas||0,lac:r.lacres||'',fr:f?f.fr:null,cli:f?f.dest:'',docs:f?docOf(fretes[ck+'_'+fdt],f):'',min:f?f.min:'',cte:f?f.cte:'',vg:+r.volumes||0,vt:f?f.vol:null,pg:+r.peso_total||0,pt:f?f.peso:null,ult:f?f.ult:'',dult:f?f.dult:'',ia:f?iaL(fretes[ck+'_'+fdt],f):'',gsm:true});
+      items.push({d:d,g:g,oid:gid,fdate:P.fd[i]||'',src:{col:'dias',id:d,i:SI[i]},op:(ops[gid]&&ops[gid].op)||opOf(r),tr:'Saída SP',t:r.transportadora,o:r.origem,de:r.destino,obs:r.obs,sac:+r.sacas||0,cx:+r.caixas||0,lac:r.lacres||'',fr:f&&!(P.comb&&P.comb[i])?f.fr:null,cli:f?f.dest:'',docs:f?docOf(fretes[ck+'_'+fdt],f):'',min:f?f.min:'',cte:f?f.cte:'',vg:+r.volumes||0,vt:f?f.vol:null,pg:+r.peso_total||0,pt:f?f.peso:null,ult:f?f.ult:'',dult:f?f.dult:'',ia:f?iaL(fretes[ck+'_'+fdt],f):'',gsm:true});
     });
   });
   Object.keys(fretes).forEach(function(id){var x=fretes[id],ck=id.split('_')[0];
