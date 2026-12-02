@@ -650,6 +650,11 @@ body{font-variant-numeric:tabular-nums}
 .dvg tr.igd td{opacity:.55}.dvg tr.igd td.ignc{opacity:1}
 .dvg .igtog{font-size:12.5px;margin-right:12px}
 .dvg.dvok{border-color:var(--line)}.dvg.dvok .dvi{background:var(--ok)}
+
+/* v1.93 — aviso de conexão / fila offline */
+#obb{position:fixed;left:16px;bottom:16px;z-index:80;max-width:min(420px,calc(100vw - 32px));display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:12px;background:#1f6feb;color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.25);font-size:13px}
+#obb.off{background:#b42318}
+#obb b{font-size:13.5px}#obb span{opacity:.92}
 </style>
 <div class="wrap" id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -676,6 +681,25 @@ var $=function(s){return document.querySelector(s)};
 /* Implementação para o site (GitHub Pages + Supabase). Tudo fica numa tabela só: portal_docs (col, id, data).
    Ver: todos com o link (sem login). Gravar: só quem entrou com e-mail e senha e está na tabela portal_editores. */
 var SB=null,SESS=null,QUEM=null;
+/* ---------- fila offline (v1.93): sem internet, as gravações ficam guardadas neste computador e sobem quando a conexão voltar ---------- */
+var OB_K='portal_fila_offline',OBQ=null,OBBUSY=false,OBT=0;
+function obGet(){if(OBQ)return OBQ;try{OBQ=JSON.parse(localStorage.getItem(OB_K)||'[]')}catch(e){OBQ=[]}if(!Array.isArray(OBQ))OBQ=[];return OBQ}
+function obSave(){try{localStorage.setItem(OB_K,JSON.stringify(OBQ||[]))}catch(e){}obBadge()}
+function obNetErr(m){return !navigator.onLine||/failed to fetch|networkerror|network request|load failed|fetch|timeout|ERR_INTERNET|connection/i.test(String(m||''))}
+function obAdd(op){var q=obGet().filter(function(x){return x.p!==op.p});q.push(op);OBQ=q;obSave();clearTimeout(OBT);OBT=setTimeout(function(){toast('Sem conexão: alterações guardadas neste computador. Serão enviadas quando a internet voltar.',true)},300)}
+async function obFlush(){if(OBBUSY||!SB||!navigator.onLine)return;var q=obGet();if(!q.length){obBadge();return}OBBUSY=true;var ok=0;
+  try{while(OBQ.length){var it=OBQ[0],i=it.p.indexOf('/'),n=it.p.slice(0,i),id=it.p.slice(i+1),r;
+      r=it.op==='del'?await SB.from('portal_docs').delete().eq('col',n).eq('id',id):await SB.from('portal_docs').upsert({col:n,id:id,data:it.v,atualizado_em:it.em||new Date().toISOString()});
+      if(r.error){if(obNetErr(r.error.message))break;console.error('fila offline: descartado',it.p,r.error.message)}else ok++;
+      OBQ.shift();obSave()}}catch(e){console.error(e)}
+  OBBUSY=false;obBadge();if(ok)toast(ok+(ok>1?' alterações guardadas offline foram enviadas.':' alteração guardada offline foi enviada.'))}
+function obBadge(){var n=(OBQ||obGet()).length,off=!navigator.onLine,el=document.getElementById('obb');
+  if(!n&&!off){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='obb';el.setAttribute('role','status');document.body.appendChild(el)}
+  el.className=off?'off':'';el.innerHTML='<b>'+(off?'Sem conexão com a internet':'Enviando alterações guardadas…')+'</b>'+(n?'<span>'+n+(n>1?' alterações guardadas':' alteração guardada')+' neste computador'+(off?' · serão enviadas quando a internet voltar':'')+'</span>':'<span>As alterações que você salvar ficam guardadas e sobem quando a conexão voltar.</span>')}
+window.addEventListener('online',function(){obBadge();setTimeout(obFlush,800)});
+window.addEventListener('offline',obBadge);
+setInterval(function(){if(obGet().length)obFlush()},20000);
 var Store=(function(){
   var cache={},subs={},timer={},ch=null;
   function snap(n){var m=cache[n]||{};return {docs:Object.keys(m).map(function(id){var v=m[id];return {id:id,data:function(){return v}}})}}
@@ -692,11 +716,17 @@ var Store=(function(){
       var U=String(C.supabaseUrl).trim().replace(/^(https?:\/\/[^\/]+).*$/,'$1');SB=supabase.createClient(U,String(C.supabaseAnonKey).trim());
       var s=await SB.auth.getSession();SESS=s.data&&s.data.session;var cw=false;
       if(SESS){var e=await SB.rpc('portal_quem_sou');QUEM=e.data||null;cw=!!(QUEM&&QUEM.editor)}
-      listen();return {ok:true,canWrite:cw}},
+      listen();try{await obFlush()}catch(e){}obBadge();return {ok:true,canWrite:cw}},
     collection:function(n){return {onSnapshot:function(cb,err){(subs[n]=subs[n]||[]).push(cb);if(cache[n])cb(snap(n));else loadAll(n).catch(function(e){console.error(e);err&&err(e)});return function(){}}}},
     doc:function(p){var i=p.indexOf('/'),n=p.slice(0,i),id=p.slice(i+1);return {
-      set:async function(o){var v=JSON.parse(JSON.stringify(o));var r=await SB.from('portal_docs').upsert({col:n,id:id,data:v,atualizado_em:new Date().toISOString()});if(r.error){var e=new Error(r.error.message);e.code=/row-level|permission/i.test(r.error.message)?'not_granted':'erro';throw e}cache[n]=cache[n]||{};cache[n][id]=v;emit(n)},
-      delete:async function(){var r=await SB.from('portal_docs').delete().eq('col',n).eq('id',id);if(r.error){var e=new Error(r.error.message);e.code='not_granted';throw e}if(cache[n])delete cache[n][id];emit(n)}}}
+      set:async function(o){var v=JSON.parse(JSON.stringify(o)),em=new Date().toISOString(),loc=function(){cache[n]=cache[n]||{};cache[n][id]=v;emit(n)};
+        if(!navigator.onLine||obGet().length){obAdd({op:'set',p:p,v:v,em:em});loc();if(navigator.onLine)obFlush();return}
+        var r;try{r=await SB.from('portal_docs').upsert({col:n,id:id,data:v,atualizado_em:em})}catch(x){r={error:{message:String(x&&x.message||x)}}}
+        if(r.error){if(obNetErr(r.error.message)){obAdd({op:'set',p:p,v:v,em:em});loc();return}var e=new Error(r.error.message);e.code=/row-level|permission/i.test(r.error.message)?'not_granted':'erro';throw e}loc()},
+      delete:async function(){var loc=function(){if(cache[n])delete cache[n][id];emit(n)};
+        if(!navigator.onLine||obGet().length){obAdd({op:'del',p:p});loc();if(navigator.onLine)obFlush();return}
+        var r;try{r=await SB.from('portal_docs').delete().eq('col',n).eq('id',id)}catch(x){r={error:{message:String(x&&x.message||x)}}}
+        if(r.error){if(obNetErr(r.error.message)){obAdd({op:'del',p:p});loc();return}var e=new Error(r.error.message);e.code='not_granted';throw e}loc()}}}
   }})();
 /* entrar / sair (só para quem edita) */
 /* canto superior direito: quem está usando o portal e o perfil (gestor = edita; consulta = só visualiza) */
@@ -978,7 +1008,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.91',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Pendências: botão Ignorar erro em cada linha (com opção de ver e desfazer as ignoradas).';
+var VERSAO='1.93',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Sem internet: alterações salvas ficam guardadas no computador e sobem sozinhas quando a conexão volta.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1484,7 +1514,7 @@ async function painelSaveAll(){
     var id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sac=numBR(v.sac)||0,cx=numBR(v.cx)||0;
     var doc={data:v.d,origem:String(v.o||'').trim(),destino:String(v.de).trim(),sacas:sac,caixas:cx,peso:numBR(v.pg),volumes:numBR(v.vg)!=null?numBR(v.vg):sac+cx,lacres:String(v.lac||'').trim(),obs:String(v.obs||'').trim(),operacao:v.op||'',transportadora:nice(v.t),minuta:String(v.min||'').trim(),cte:String(v.docs||'').trim(),criado_em:new Date().toISOString()};
     Object.keys(doc).forEach(function(k){if(doc[k]==null)doc[k]=''});
-    W.push(Store.doc('manuais/'+id).set(doc));MAN=Object.assign({},MAN);MAN[id]=doc;ui.recNew=ui.recNew||{};ui.recNew[id]=1;ui.recSig=filtSig();
+    W.push(Store.doc('manuais/'+id).set(doc));MAN=Object.assign({},MAN);MAN[id]=doc;
     var ac={};if(v.prev)ac.previsao=v.prev;if(v.chegada)ac.chegada=v.chegada;if(v.retirada)ac.retirada=v.retirada;if(v.st)ac.status=v.st;var fv=numBR(v.fr);if(fv)ac.valor=fv;
     if(Object.keys(ac).length){ac.atualizado_em=new Date().toISOString();W.push(Store.doc('acomp/m_'+id).set(ac));acomp['m_'+id]=ac}
     nNew++;MUTV++});
@@ -1531,12 +1561,7 @@ function patchRows(oids){var t=$('#tPainel');if(!t)return;var H=[].map.call(t.tH
     var op=tr.querySelector('select.opsel');if(op)op.dataset.o=op.value})})}
 /* atualiza a barra do modo Editor sem redesenhar a tabela (rápido, e não tira o foco de quem está digitando) */
 function pBar(){var m=pcount(),c=$('#pcnt'),sv=$('#psave'),ds=$('#pdisc');if(c)c.textContent=m?m+(m>1?' alterações pendentes':' alteração pendente'):'Nenhuma alteração pendente';if(sv){sv.disabled=!m||AS.busy;if(!AS.busy)sv.textContent='Salvar alterações'}if(ds)ds.disabled=!m||AS.busy}
-setInterval(function(){var el=$('#pauto'),pc=$('#pcnt');
-  if(!(ui.view==='painel'&&ui.pe&&canWrite)){AS.t=0;return}
-  var now=Date.now();if(!AS.t)AS.t=now+AS_MS;
-  var rem=Math.ceil((AS.t-now)/1000),show=!AS.busy&&pcount()>0&&rem<=10&&rem>0;
-  if(el){el.hidden=!show;if(show)el.textContent='Salvamento automático em '+rem+'s'}if(pc)pc.hidden=show;
-  if(rem<=0){if(pcount())painelDoSave(true);else AS.t=now+AS_MS}},500);
+/* salvamento automático desligado (v1.92): as alterações só são gravadas em "Salvar alterações" */
 function toast(t,bad){var el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el)}
   el.className=bad?'bad show':'show';el.textContent=t;clearTimeout(el._t);el._t=setTimeout(function(){el.className=''},3200)}
 var pcount=function(){var n=(ui.novos||[]).length;Object.keys(ui.pchg||{}).forEach(function(k){var c=ui.pchg[k];n+=(c.vals?Object.keys(c.vals).length:0)+(c.op?1:0)});return n};
@@ -1755,7 +1780,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
   var dv=(npd||nIgn)?'<div class="card dvg'+(npd?'':' dvok')+(ui.dvc?' fech':'')+'"><button type="button" class="dvh" aria-expanded="'+(!ui.dvc)+'"><span class="dvi" aria-hidden="true">!</span><b class="dvtit">Pendências</b><b class="dvsub">'+subs.join(' · ')+'</b><span class="note">'+Object.keys(DVN).filter(function(k){return dvc[k]}).map(function(k){return dvc[k]+' '+DVN[k].toLowerCase()}).join(' · ')+'</span><span class="grow"></span>'+(nIgn&&canWrite?'<span class="linkb igtog" role="button" tabindex="0">'+(ui.showIgn?'Esconder ignoradas':'Ver ignoradas ('+nIgn+')')+'</span>':'')+'<span class="dvt">'+(ui.dvc?'Mostrar':'Ocultar')+'</span></button>'+
     (ui.dvc||(!dvs.length&&!pes.length)?'':(dvs.length?(pes.length?'<div class="dvsec">Conferência GSM × transportadora</div>':'')+'<div class="tablebox" style="max-height:320px;min-height:0"><table id="tConf"><thead><tr><th>Data</th><th>Transportadora</th><th>Destino</th><th>Divergência</th><th class="n">Vol. GSM</th><th class="n">Vol. transp.</th><th class="n">Diferença</th><th>Detalhe</th>'+ignH+'</tr></thead><tbody>'+
     dvs.map(function(g){var df=g.vT-g.vG;return '<tr data-d="'+g.d+'" data-t="'+esc(g.t)+'" data-g="'+esc(gkey(g))+'" data-n="'+esc(br(g.d)+' · '+g.t+' · '+g.de)+'" title="Clique para ver estas linhas no painel"'+(ui.pgk===gkey(g)||isI(ikD(g))?' class="'+(ui.pgk===gkey(g)?'sel ':'')+(isI(ikD(g))?'igd':'')+'"':'')+'><td class="mono">'+br(g.d)+'</td><td>'+esc(g.t)+'</td><td class="pr">'+esc(g.de)+'</td><td><span class="tag pend">'+DVN[g.st]+'</span></td><td class="n">'+fmt(g.vG)+'</td><td class="n">'+fmt(g.vT)+'</td><td class="n dv">'+(df>0?'+':'')+fmt(df)+'</td><td class="dvd">'+dvDet(g)+'</td>'+ignB(ikD(g))+'</tr>'}).join('')+'</tbody></table></div>':'')+(pes.length?'<div class="dvsec">Peso menor que sacas ou caixas</div>'+TPESO:''))+'</div>':'';
-  var PV=pViewOf();var h=dv+(ui.pgk?'<div class="dvsel">Mostrando só a divergência <b>'+esc(ui.pgn)+'</b> <button type="button" class="linkb" id="dvx">Mostrar todas as linhas</button></div>':'')+'<div class="pmodebar">'+(ED||!canWrite?'':'<div class="seg pvseg" role="group" aria-label="Visão do painel"><button data-pv="acomp" aria-pressed="'+(PV==='acomp')+'">'+ico('chk')+'Acompanhamento</button><button data-pv="tab" aria-pressed="'+(PV==='tab')+'">'+ico('table')+'Tabela</button></div>')+(canWrite?'<div class="seg" role="group" aria-label="Modo do painel"><button data-pm="0" aria-pressed="'+(!ui.pe)+'">'+ico('eye')+'Visualização</button><button data-pm="1" aria-pressed="'+(!!ui.pe)+'">'+ico('edit')+'Editar</button></div>':'')+'</div>'+(ED?'<div class="emode"><span>Modo Editor: altere direto nas células. As mudanças ficam pendentes (em amarelo) até você salvar; a cada 3 minutos elas são salvas automaticamente.</span><button class="btn ghost nfbtn" id="pup" aria-expanded="'+!!ui.up+'"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v3h11v-3"/></svg>Subir planilha</button><button class="btn ghost nfbtn" id="pcols" aria-expanded="false">'+ico('cols')+'Ocultar colunas'+(hidCols().length?' ('+hidCols().length+')':'')+'</button><button class="btn ghost" id="pdisc">'+ico('trash')+'Descartar</button><button class="btn" id="psave">'+ico('save')+'Salvar alterações</button>'+'<button type="button" class="btn ghost" id="plat"'+(RMAN?' disabled':'')+' title="Consulta no rastreio da LATAM os embarques LATAM com AWB que ainda não foram retirados e atualiza situação, chegada e retirada">'+ico('bolt')+(RMAN?esc(RMAN):'Atualizar LATAM')+'</button>'+(RERR&&RERR.lst.length&&!RMAN?'<button type="button" class="btn ghost" id="platerr" title="Baixa um arquivo .txt com as AWB da última consulta que deram erro no site da LATAM ou ficaram para revisão manual">'+ico('save')+'Baixar erros ('+RERR.lst.length+')</button>':'')+'<span class="grow"></span><span id="pcnt" class="note"></span><span id="pauto" class="pauto" role="status" hidden></span></div>':'')+'<div class="card pfbox pfnew"><div class="tools psearch pfsrch"><input type="search" id="pq" placeholder="'+esc(phNow())+'" aria-label="Buscar destino, cliente, minuta, NF, lacre ou transportadora" value="'+esc(ui.pq)+'"></div><div class="pfrow">'+
+  var PV=pViewOf();var h=dv+(ui.pgk?'<div class="dvsel">Mostrando só a divergência <b>'+esc(ui.pgn)+'</b> <button type="button" class="linkb" id="dvx">Mostrar todas as linhas</button></div>':'')+'<div class="pmodebar">'+(ED||!canWrite?'':'<div class="seg pvseg" role="group" aria-label="Visão do painel"><button data-pv="acomp" aria-pressed="'+(PV==='acomp')+'">'+ico('chk')+'Acompanhamento</button><button data-pv="tab" aria-pressed="'+(PV==='tab')+'">'+ico('table')+'Tabela</button></div>')+(canWrite?'<div class="seg" role="group" aria-label="Modo do painel"><button data-pm="0" aria-pressed="'+(!ui.pe)+'">'+ico('eye')+'Visualização</button><button data-pm="1" aria-pressed="'+(!!ui.pe)+'">'+ico('edit')+'Editar</button></div>':'')+'</div>'+(ED?'<div class="emode"><span>Modo Editor: altere direto nas células. As mudanças ficam pendentes (em amarelo) até você clicar em Salvar alterações.</span><button class="btn ghost nfbtn" id="pup" aria-expanded="'+!!ui.up+'"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v3h11v-3"/></svg>Subir planilha</button><button class="btn ghost nfbtn" id="pcols" aria-expanded="false">'+ico('cols')+'Ocultar colunas'+(hidCols().length?' ('+hidCols().length+')':'')+'</button><button class="btn ghost" id="pdisc">'+ico('trash')+'Descartar</button><button class="btn" id="psave">'+ico('save')+'Salvar alterações</button>'+'<button type="button" class="btn ghost" id="plat"'+(RMAN?' disabled':'')+' title="Consulta no rastreio da LATAM os embarques LATAM com AWB que ainda não foram retirados e atualiza situação, chegada e retirada">'+ico('bolt')+(RMAN?esc(RMAN):'Atualizar LATAM')+'</button>'+(RERR&&RERR.lst.length&&!RMAN?'<button type="button" class="btn ghost" id="platerr" title="Baixa um arquivo .txt com as AWB da última consulta que deram erro no site da LATAM ou ficaram para revisão manual">'+ico('save')+'Baixar erros ('+RERR.lst.length+')</button>':'')+'<span class="grow"></span><span id="pcnt" class="note"></span><span id="pauto" class="pauto" role="status" hidden></span></div>':'')+'<div class="card pfbox pfnew"><div class="tools psearch pfsrch"><input type="search" id="pq" placeholder="'+esc(phNow())+'" aria-label="Buscar destino, cliente, minuta, NF, lacre ou transportadora" value="'+esc(ui.pq)+'"></div><div class="pfrow">'+
   '<label class="pff"><span>'+ico('cal')+'De</span><input type="date" id="pfde" value="'+esc(ui.pr&&ui.pr.de||'')+'"></label>'+
   '<label class="pff"><span>'+ico('cal')+'Até</span><input type="date" id="pfate" value="'+esc(ui.pr&&ui.pr.ate||'')+'"></label>'+
   
