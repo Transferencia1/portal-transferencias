@@ -147,7 +147,7 @@ html.lgopen body{overflow:hidden}
 .asteps li.cur i{border-color:var(--tl);box-shadow:0 0 0 3px color-mix(in srgb,var(--tl) 22%,transparent)}
 .asteps li.cur.late i{border-color:var(--red);box-shadow:0 0 0 3px rgba(213,43,55,.18)}
 .asteps li.cur span{color:var(--fg);font-weight:700}
-.asteps small{font-family:var(--mono);font-size:10px}
+.asteps small{font-family:inherit;font-variant-numeric:tabular-nums;font-size:10.5px;letter-spacing:.02em}
 .ameta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
 .ameta span{display:grid;gap:2px;font-size:11px;color:var(--muted);min-width:0}
 .ameta b{font-size:13px;color:var(--fg);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -808,7 +808,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.61',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Consultar LATAM: botão para baixar em texto as AWB que deram erro ou ficaram para revisar.';
+var VERSAO='1.63',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Linha do tempo dos cards: datas sem o ponto dentro do zero.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1184,7 +1184,8 @@ function pubBuild(){var P=buildPainel();return JSON.stringify(P.items.map(pubIte
 async function pubSave(force){if(!canWrite||!db||ui.state!=='ready')return;var s;try{s=pubBuild()}catch(e){return}
   if(!force&&s===PUBS)return;PUBS=s;try{await Store.doc('publico/painel').set({gerado_em:new Date().toISOString(),itens:JSON.parse(s)});if(force)toast('Painel público atualizado.')}catch(e){PUBS='';if(force)toast('Não foi possível atualizar o painel público.',true)}}
 function pubSoon(){if(!canWrite)return;clearTimeout(PUBT);PUBT=setTimeout(function(){pubSave(false)},4000)}
-function pubPainel(){if(PUBP&&PUBP.v===PUBV)return PUBP.P;var L=((PUB&&PUB.itens)||[]).map(function(i,n){var x=Object.assign({},i);x._pub=true;x.oid='pub_'+n;
+var semUF=function(v){return v==null?v:String(v).replace(/\s*\/\s*[A-Za-z]{2}\s*$/,'')};
+function pubPainel(){if(PUBP&&PUBP.v===PUBV)return PUBP.P;var L=((PUB&&PUB.itens)||[]).map(function(i,n){var x=Object.assign({},i);x._pub=true;x.oid='pub_'+n;x.o=semUF(x.o);x.de=semUF(x.de);
     if(x.gsm){x.vg=i.vol;x.pg=i.kg}else{x.vt=i.vol;x.pt=i.kg}return x});
   var P={items:L,groups:[]};PUBP={v:PUBV,P:P};return P}
 function buildPainel(){if(!canWrite)return pubPainel();var k=[days,fretes,acomp,regras,ops,nfb,carr,COD,MAN,NFV,MUTV,CTXV,hojeISO()];
@@ -1240,7 +1241,7 @@ function buildPainel0(){
   Object.keys(byD).forEach(function(d){var C=COD[d]||{m:{},n:0},m=C.m||{},mx=+C.n||0,L=byD[d];
     L.sort(function(a,b){return (a.gsm===b.gsm?0:a.gsm?-1:1)||(a.gsm?a.src.i-b.src.i:String(a.t).localeCompare(String(b.t))||String(a.src.id).localeCompare(String(b.src.id))||a.src.i-b.src.i)});
     L.forEach(function(x){var n=m[x.oid];if(!n){n=++mx;(CODN[d]=CODN[d]||{})[x.oid]=n}else if(n>mx)mx=n;x.code='PTF'+d.slice(8,10)+d.slice(5,7)+n;x.codeN=n})});
-  var XM=ctxMap();items.forEach(function(x){var a=acomp[x.oid];if(a&&a.minuta)x.min=a.minuta;var cx=ctxDocs(x,XM);if(cx){x.docs=cx.ctes.join(' ');x.xml=cx}x.cat=x.g?grpStatus(x.g):(x.tr==='Chegada SP'?'chegada':'outro');x.nf=nfOf(x.docs);x.cliente=x.nf?cliOf(x.docs):'';x._fr0=x.fr;if(a&&typeof a.valor==='number')x.fr=a.valor});
+  var XM=ctxMap();items.forEach(function(x){x.o=semUF(x.o);x.de=semUF(x.de);var a=acomp[x.oid];if(a&&a.minuta)x.min=a.minuta;var cx=ctxDocs(x,XM);if(cx){x.docs=cx.ctes.join(' ');x.xml=cx}x.cat=x.g?grpStatus(x.g):(x.tr==='Chegada SP'?'chegada':'outro');x.nf=nfOf(x.docs);x.cliente=x.nf?cliOf(x.docs):'';x._fr0=x.fr;if(a&&typeof a.valor==='number')x.fr=a.valor});
   var groups=Object.keys(G).map(function(k){var g=G[k];g.st=grpStatus(g);return g}).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:String(a.t).localeCompare(String(b.t))||String(a.de).localeCompare(String(b.de))});
   return {items:items.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:(a.gsm===b.gsm?String(a.de).localeCompare(String(b.de)):a.gsm?-1:1)}),groups:groups};
 }
@@ -1436,12 +1437,12 @@ function acompCards(L){if(!L.length)return '<div class="card empty"><b>Nenhum fr
   var h=hojeISO();
   ACL=L;return '<div class="acards">'+L.map(function(x,xi){var a=acompOf(x),p=prevOf(x),st=stPainel(x),cls=stCls(st),late=!a.chegada&&p&&h>p;
     var vol=x.gsm?x.vg:x.vt,che=isoD(a.chegada)?a.chegada:'',ret=isoD(a.retirada)?a.retirada:'';
-    var steps=[{n:'Embarque',d:x.d,ok:true},{n:'Em trânsito',d:'',ok:!!(che||ret)},{n:'Chegada',d:che,ok:!!che||!!ret},{n:'Retirada',d:ret,ok:!!ret}];
+    var steps=[{n:'Embarque',d:x.d,ok:true},{n:'Em trânsito',d:'',ok:!!(che||ret)},{n:'Chegada',d:che,ok:!!che||!!ret},{n:'Retirada',d:ret,ok:!!ret}].filter(function(s){return !(s.n==='Em trânsito'&&(che||ret))});
     var cur=steps.findIndex(function(s){return !s.ok});
     return '<article class="acard" tabindex="0" role="button" data-ai="'+xi+'" aria-label="Abrir detalhes do frete '+esc(x.code||'')+'"><div class="ahd"><span class="tag '+cls+'">'+esc(st)+'</span></div>'+
       '<div class="adest">'+esc(x.de||'—')+'</div><div class="aorig"><span>Origem:</span> '+esc(x.o||'—')+' · '+br(x.d)+'</div>'+
       
-      '<ol class="asteps tl-'+(stCls(st)||'ok')+'">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d).slice(0,5)+'</small>':'')+'</li>'}).join('')+'</ol>'+
+      '<ol class="asteps tl-'+(stCls(st)||'ok')+'" style="grid-template-columns:repeat('+steps.length+',1fr)">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d).slice(0,5)+'</small>':'')+'</li>'}).join('')+'</ol>'+
       '<div class="atr">'+modalIco(x.t,x._pub?x.mod:'')+(x.t?'<span class="atn">'+esc(x.t)+'</span>':'<span class="muted">sem transportadora</span>')+(x.op?'<span class="op op-'+x.op.toLowerCase()+' aop">'+esc(x.op)+'</span>':'')+'</div>'+
       '<div class="ameta"><span>Previsão<b class="'+(late?'late':'')+'">'+(p?br(p):'—')+'</b></span><span>Volumes<b>'+(vol==null?'—':fmt(vol))+'</b></span><span>Minuta<b>'+esc(x.min||'—')+'</b></span></div>'+
       (x.cliente?'<div class="acli" title="'+esc(x.cliente)+'">'+esc(cliCurto(x.cliente))+'</div>':'')+'</article>'}).join('')+'</div>'}
@@ -1451,13 +1452,13 @@ var ACL=[];
 function acompModal(x){var a=acompOf(x),p=prevOf(x),st=stPainel(x),h=hojeISO(),late=!a.chegada&&p&&h>p,at=atendOf(x),M='<span class="muted">—</span>';
   var che=isoD(a.chegada)?a.chegada:'',ret=isoD(a.retirada)?a.retirada:'',kg=(x.pg||x.pt)?x.pg||x.pt:null,vpk=x.fr&&kg?x.fr/kg:null,vol=x.gsm?x.vg:x.vt;
   var f=function(l,v,c){return '<div class="mf'+(c?' '+c:'')+'"><span>'+l+'</span><b>'+(v===''||v==null?M:v)+'</b></div>'};
-  var steps=[{n:'Embarque',d:x.d,ok:true},{n:'Em trânsito',d:'',ok:!!(che||ret)},{n:'Chegada',d:che,ok:!!che||!!ret},{n:'Retirada',d:ret,ok:!!ret}],cur=steps.findIndex(function(s){return !s.ok});
+  var steps=[{n:'Embarque',d:x.d,ok:true},{n:'Em trânsito',d:'',ok:!!(che||ret)},{n:'Chegada',d:che,ok:!!che||!!ret},{n:'Retirada',d:ret,ok:!!ret}].filter(function(s){return !(s.n==='Em trânsito'&&(che||ret))}),cur=steps.findIndex(function(s){return !s.ok});
   var o=document.createElement('div');o.id='amodal';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','amT');
   o.innerHTML='<div class="amc"><button type="button" class="amx" aria-label="Fechar">'+ico('x')+'</button>'+
     '<div class="ahd"><span class="rcode">'+esc(x.code||'')+'</span><span class="tag '+stCls(st)+'">'+esc(st)+'</span></div>'+
     '<h2 id="amT">'+esc(x.de||'—')+'</h2><div class="aorig"><span>Origem:</span> '+esc(x.o||'—')+' · '+br(x.d)+'</div>'+
     '<div class="atr">'+modalIco(x.t,x._pub?x.mod:'')+(x.t?'<span class="atn">'+esc(x.t)+'</span>':'')+(x.op?'<span class="op op-'+x.op.toLowerCase()+' aop">'+esc(x.op)+'</span>':'')+'</div>'+
-    '<ol class="asteps tl-'+(stCls(st)||'ok')+'">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d)+'</small>':'')+'</li>'}).join('')+'</ol>'+
+    '<ol class="asteps tl-'+(stCls(st)||'ok')+'" style="grid-template-columns:repeat('+steps.length+',1fr)">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d)+'</small>':'')+'</li>'}).join('')+'</ol>'+
     '<div class="msecs"><div class="msec"><h3>Prazos</h3><div class="mgrid">'+f('Previsão',p?br(p):'',late?'late':'')+f('Data de chegada',che?br(che):'')+f('Data de retirada',ret?br(ret):'')+f('Atendimento',at?'<span class="tag'+(at==='No prazo'?'':' pend')+'">'+at+'</span>':'')+(canWrite?f('SLA',slaOf(x)):'')+'</div></div>'+
     '<div class="msec"><h3>Carga</h3><div class="mgrid">'+f('Sacas',x.sac==null?'':fmt(x.sac))+f('Caixas',x.cx==null?'':fmt(x.cx))+f('Total volumes',vol==null?'':fmt(vol))+f('Peso (kg)',kg?dec(kg):'')+f('Lacres',x.lac?esc(String(x.lac).split(/[\s;,]+/).filter(Boolean).join(' · ')):'','wide')+f('Obs',x.obs?esc(x.obs):'','wide')+'</div></div>'+
     '<div class="msec"><h3>Documentos</h3><div class="mgrid">'+f('Minuta',x.min?esc(x.min):'')+f('Nota fiscal',x.nf?esc(String(x.nf).split(/\s+/).filter(Boolean).join(' · ')):'')+(canWrite?f('CT-e GSM',x.docs?esc(String(x.docs).split(/\s+/).filter(Boolean).join(' · ')):''):'')+(canWrite&&x.xml?f('CT-e SOL (XML)',esc(x.xml.sol.join(' · '))):'')+f('Cliente',x.cliente?esc(x.cliente):'','wide')+'</div></div>'+
