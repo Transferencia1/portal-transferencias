@@ -196,6 +196,12 @@ html.amopen body{overflow:hidden}
 #delpop .delc input{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
 #delpop #delbk{justify-self:start}
 #delpop .delok:disabled{opacity:.45;cursor:not-allowed}
+.mansec{margin-bottom:12px;border-left:4px solid var(--line)}
+.mansh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px}
+.mansh svg{width:16px;height:16px}
+#delpop .delchk{display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer}
+.mdel svg{width:13px;height:13px}
+.linkb.arm{color:var(--red-fg);font-weight:700}
 .btn.bdel{color:var(--red-fg);border-color:var(--red);white-space:nowrap}
 /* filtros do Painel */
 .pfbox{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 14px;padding:14px 16px;margin-bottom:12px}
@@ -759,7 +765,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.45',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Status Disponível para retira (azul) e Retirado (verde) também na lista de escolha manual; Disponível passou a se chamar Disponível para retira.';
+var VERSAO='1.47',VERSAO_DATA='01/12/2026',VERSAO_MUDANCA='Lançamentos manuais aparecem no Banco de dados dentro da aba da transportadora do frete (sem transportadora: na aba GSM).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1474,7 +1480,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
   (list.slice(0,ui.pl).map(function(x,xi){var dv=x.cat==='div',ek=ED,sp=ek?peSpec(x):{},pc=ui.pchg[x.oid]||{},fi=function(k,disp){var pv=pc.vals&&pc.vals[k]!=null;if(k==='t'&&ek&&sp[k]){var cv=pv?pc.vals[k]:peVal(x,k);return '<select class="tsel etsel'+(pv?' pend-c':'')+'" data-o="'+esc(peVal(x,k))+'" aria-label="Transportadora">'+trOpts(cv)+'</select>'}return ek&&sp[k]?'<input class="bin pin'+(pv?' pend-c':'')+'" data-k="'+k+'" data-o="'+esc(peVal(x,k))+'" value="'+esc(pv?pc.vals[k]:peVal(x,k))+'" aria-label="'+k+'">':disp};
     var M='<span class="muted">—</span>',st=stPainel(x),at=atendOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,vpk=x.fr&&kg?x.fr/kg:null;
     var opc=x.oid&&ED?(function(){var cur=pc.op||x.op;return '<select class="opsel op op-'+cur.toLowerCase()+(pc.op?' pend-c':'')+'" data-oid="'+esc(x.oid)+'" data-o="'+esc(x.op)+'" aria-label="Operação">'+['Malote','SPOT','Multi'].map(function(o){return '<option'+(o===cur?' selected':'')+'>'+o+'</option>'}).join('')+'</select>'})():x.op?'<span class="op op-'+x.op.toLowerCase()+'">'+esc(x.op)+'</span>':M;
-    return '<tr data-x="'+xi+'" data-oid="'+esc(x.oid||'')+'"><td class="fcol"><button type="button" class="rcode" data-code="'+x.code+'" aria-label="Código '+x.code+'. Clique para copiar">'+x.code+'<span class="rtip" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M3.5 10.5h-.2A1.3 1.3 0 0 1 2 9.2V3.3A1.3 1.3 0 0 1 3.3 2h5.9a1.3 1.3 0 0 1 1.3 1.3v.2"/></svg><span>Clique para copiar</span></span></button>'+(ED&&x.manual?'<button type="button" class="mdel" data-mid="'+esc(x.src.id)+'" title="Excluir este frete manual" aria-label="Excluir frete '+x.code+'"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.6a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.6-8.6"/></svg></button>':'')+'</td><td class="mono">'+br(x.d)+'</td><td>'+fi('o',esc(x.o))+'</td><td class="pr">'+fi('de',esc(x.de))+'</td>'+
+    return '<tr data-x="'+xi+'" data-oid="'+esc(x.oid||'')+'"><td class="fcol"><button type="button" class="rcode" data-code="'+x.code+'" aria-label="Código '+x.code+'. Clique para copiar">'+x.code+'<span class="rtip" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M3.5 10.5h-.2A1.3 1.3 0 0 1 2 9.2V3.3A1.3 1.3 0 0 1 3.3 2h5.9a1.3 1.3 0 0 1 1.3 1.3v.2"/></svg><span>Clique para copiar</span></span></button>'+(ED&&!x.manual?'<button type="button" class="mdel xdel" data-x="'+xi+'" title="Excluir este frete" aria-label="Excluir frete '+x.code+'">'+ico('trash')+'</button>':'')+(ED&&x.manual?'<button type="button" class="mdel" data-mid="'+esc(x.src.id)+'" title="Excluir este frete manual" aria-label="Excluir frete '+x.code+'"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.6a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.6-8.6"/></svg></button>':'')+'</td><td class="mono">'+br(x.d)+'</td><td>'+fi('o',esc(x.o))+'</td><td class="pr">'+fi('de',esc(x.de))+'</td>'+
     '<td class="n">'+(!x.gsm?(x.vt==null?M:fmt(x.vt)):fi('sac',x.sac==null?M:fmt(x.sac)))+'</td><td class="n">'+fi('cx',x.cx==null?M:fmt(x.cx))+'</td>'+(x.gsm?'<td class="n">'+fi('pg',x.pg==null?M:dec(x.pg))+'</td><td class="n'+(dv?' dv':'')+'">'+fi('vg',x.vg==null?M:fmt(x.vg))+'</td>':'<td class="n">'+fi('pt',x.pt==null?M:dec(x.pt))+'</td><td class="n'+(dv?' dv':'')+'">'+fi('vt',x.vt==null?M:fmt(x.vt))+'</td>')+
     '<td class="lac">'+fi('lac',x.lac?lacCell(x.lac):M)+'</td><td class="wr">'+fi('obs',x.obs?esc(x.obs):M)+'</td><td>'+opc+'</td><td>'+fi('t',esc(x.t))+'</td><td>'+modalTag(x.t)+'</td><td class="mono">'+fi('min',esc(x.min||'—'))+'</td>'+
     '<td class="mono">'+fi('prev',prevOf(x)?br(prevOf(x)):'')+'</td><td>'+dateCell(x,'chegada')+'</td><td>'+stCell(x)+'</td><td>'+dateCell(x,'retirada')+'</td>'+
@@ -1526,6 +1532,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
     inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();inp.blur()}}});
   document.querySelectorAll('#tPainel select.nsel').forEach(function(sl){sl.onchange=function(){var r=ui.novos[+sl.dataset.n];if(!r)return;r.v[sl.dataset.k]=sl.value;sl.classList.remove('req');if(sl.dataset.k==='t'){var td=sl.closest('tr').querySelector('.nmod');if(td)td.innerHTML=sl.value?modalTag(sl.value):''}}});
   document.querySelectorAll('#tPainel .ndel').forEach(function(b){b.onclick=function(){ui.novos.splice(+b.dataset.n,1);renderBody();upd()}});
+  document.querySelectorAll('#tPainel .xdel').forEach(function(b){b.onclick=function(e){e.stopPropagation();var x=shown[+b.dataset.x];if(x)excluiFrete(x)}});
   document.querySelectorAll('#tPainel .mdel[data-mid]').forEach(function(b){b.onclick=async function(e){e.stopPropagation();if(b.dataset.ok!=='1'){b.dataset.ok='1';b.classList.add('arm');b.title='Clique de novo para excluir';toast('Clique de novo na lixeira para excluir este frete manual.');setTimeout(function(){b.dataset.ok='';b.classList.remove('arm')},4000);return}
     var id=b.dataset.mid;b.disabled=true;try{await Store.doc('manuais/'+id).delete();if(acomp['m_'+id])await Store.doc('acomp/m_'+id).delete();MAN=Object.assign({},MAN);delete MAN[id];MUTV++;AS.quiet=0;renderBody();toast('Frete manual excluído.')}catch(x){b.disabled=false;toast('Não foi possível excluir.',true)}}});
   if($('#pdisc'))$('#pdisc').onclick=function(){ui.novos=[];ui.pchg={};AS.t=Date.now()+AS_MS;renderBody();toast('Alterações descartadas.')};
@@ -1606,7 +1613,7 @@ function bkRestaurar(file){var rd=new FileReader();rd.onload=function(){var B;tr
     for(var i=0;i<L.length;i++){m.textContent='Restaurando '+(i+1)+' de '+L.length+'…';var r=await SB.from('portal_docs').upsert({col:L[i].col,id:L[i].id,data:L[i].data,atualizado_em:new Date().toISOString()});if(r.error)er++;else ok++}
     m.textContent='Pronto: '+ok+' restaurados'+(er?', '+er+' com erro':'')+'. Recarregando…';setTimeout(function(){location.reload()},1500)}};
   rd.readAsText(file)}
-function bindCk(){if($('#bdelall'))$('#bdelall').onclick=function(){apagaTransp(ui.bs)};if($('#bkb'))$('#bkb').onclick=function(){bkBaixar(this)};if($('#bkr'))$('#bkr').onchange=function(e){var f=e.target.files[0];e.target.value='';if(f)bkRestaurar(f)};if($('#pubb'))$('#pubb').onclick=function(){pubSave(true)};if($('#cadb'))$('#cadb').onclick=function(){ui.cad=!ui.cad;this.setAttribute('aria-pressed',ui.cad);renderCad()};if($('#bup'))$('#bup').onclick=function(){ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel()};
+function bindCk(){bindManDel();if($('#bdelall'))$('#bdelall').onclick=function(){apagaTransp(ui.bs)};if($('#bkb'))$('#bkb').onclick=function(){bkBaixar(this)};if($('#bkr'))$('#bkr').onchange=function(e){var f=e.target.files[0];e.target.value='';if(f)bkRestaurar(f)};if($('#pubb'))$('#pubb').onclick=function(){pubSave(true)};if($('#cadb'))$('#cadb').onclick=function(){ui.cad=!ui.cad;this.setAttribute('aria-pressed',ui.cad);renderCad()};if($('#bup'))$('#bup').onclick=function(){ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel()};
   if($('#ckp'))$('#ckp').onchange=function(e){ui.ckp=e.target.value;renderBody()};
   var t=document.querySelector('.ckt');if(t)t.onclick=function(){ui.ckc=!ui.ckc;renderBody()};
   document.querySelectorAll('[data-ckup]').forEach(function(b){b.onclick=function(){ui.ukind=b.dataset.ckup;ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel()}});
@@ -1614,27 +1621,31 @@ function bindCk(){if($('#bdelall'))$('#bdelall').onclick=function(){apagaTransp(
   document.querySelectorAll('.ckall').forEach(function(b){b.onclick=function(){var d=b.dataset.d;ckMarca(ckFontes().filter(function(f){return ckEstado(d,f.id).s==='pend'}).map(function(f){return {d:d,f:f.id}}),true)}})}
 function bancoSources(){
   var m={};upOpts().forEach(function(x){m[x.id]=x.nome});Object.keys(fretes).forEach(function(id){var k=id.split('_')[0];if(!m[k])m[k]=fretes[id].transportadora});
+  Object.keys(MAN).forEach(function(id){var t=MAN[id].transportadora,k=t&&slug(t);if(k&&!m[k])m[k]=t});
   return [{id:'_base',nome:'GSM · Relatório de embarques'},{id:'_nf',nome:'Base Renasoft'}].concat(Object.keys(m).map(function(k){return {id:k,nome:nice(m[k])}}).sort(function(a,b){return a.nome.localeCompare(b.nome)}));
 }
 /* ---------- apagar tudo de uma transportadora (só gestor): planilhas, aguardando volumes e lançamentos do Painel ---------- */
 function apagaAlvo(ck){
+  if(ck==='_man'){var mm=Object.keys(MAN),ma=mm.filter(function(id){return acomp['m_'+id]}),mo=mm.filter(function(id){return ops['m_'+id]});
+    return {tipo:'man',fr:mm,pd:[],ac:ma,os:mo,lin:mm.length,docs:mm.map(function(i){return 'manuais/'+i}).concat(ma.map(function(i){return 'acomp/m_'+i}),mo.map(function(i){return 'ops/m_'+i}))}}
   if(ck==='_base'){var dd=Object.keys(days),ga=Object.keys(acomp).filter(function(id){return id.indexOf('g_')===0}),go_=Object.keys(ops).filter(function(id){return id.indexOf('g_')===0});
     return {tipo:'gsm',fr:dd,pd:[],ac:ga,os:go_,lin:dd.reduce(function(a,d){return a+days[d].linhas.length},0),docs:dd.map(function(i){return 'dias/'+i}).concat(ga.map(function(i){return 'acomp/'+i}),go_.map(function(i){return 'ops/'+i}))}}
   if(ck==='_nf'){var nn=Object.keys(nfb),ups={};nn.forEach(function(k){ups[nfb[k].up||k]=1});
     return {tipo:'nf',fr:Object.keys(ups),pd:[],ac:[],os:[],lin:nn.reduce(function(a,k){return a+nfb[k].linhas.length},0),docs:nn.map(function(i){return 'nfbase/'+i})}}
-  var pre=ck+'_',op='o_'+ck+'_';
+  var pre=ck+'_',op='o_'+ck+'_',mm=manOf(ck).map(function(r){return r.id});
   var fr=Object.keys(fretes).filter(function(id){return id.indexOf(pre)===0}),pd=Object.keys(pend).filter(function(id){return id.indexOf(pre)===0});
   var ac=Object.keys(acomp).filter(function(id){return id.indexOf(op)===0}),os=Object.keys(ops).filter(function(id){return id.indexOf(op)===0});
   var lin=fr.reduce(function(a,id){return a+fretes[id].linhas.length},0)+pd.reduce(function(a,id){return a+pend[id].linhas.length},0);
-  return {fr:fr,pd:pd,ac:ac,os:os,lin:lin,docs:fr.map(function(i){return 'fretes/'+i}).concat(pd.map(function(i){return 'pendentes/'+i}),ac.map(function(i){return 'acomp/'+i}),os.map(function(i){return 'ops/'+i}))}}
-function apagaTransp(ck){var A=apagaAlvo(ck),nome=A.tipo==='gsm'?'Planilha GSM':A.tipo==='nf'?'Base Renasoft':nice(upName(ck)),chave=A.tipo==='gsm'?'GSM':A.tipo==='nf'?'RENASOFT':nome.toUpperCase();
+  return {fr:fr,pd:pd,ac:ac,os:os,mm:mm,lin:lin,docs:fr.map(function(i){return 'fretes/'+i}).concat(pd.map(function(i){return 'pendentes/'+i}),ac.map(function(i){return 'acomp/'+i}),os.map(function(i){return 'ops/'+i}),mm.map(function(i){return 'manuais/'+i}),mm.filter(function(i){return acomp['m_'+i]}).map(function(i){return 'acomp/m_'+i}))}}
+function apagaTransp(ck){var A=apagaAlvo(ck),nome=A.tipo==='gsm'?'Planilha GSM':A.tipo==='nf'?'Base Renasoft':A.tipo==='man'?'Lançamentos manuais':nice(upName(ck)),chave=A.tipo==='gsm'?'GSM':A.tipo==='nf'?'RENASOFT':A.tipo==='man'?'MANUAIS':nome.toUpperCase();
   if(!A.docs.length){toast('Não há dados de '+nome+' no banco.');return}
   var o=document.createElement('div');o.id='delpop';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','delT');
   o.innerHTML='<div class="card panel"><div class="delic" aria-hidden="true">'+ico('trash')+'</div><h3 id="delT">Apagar todos os dados '+(A.tipo?'da ':'de ')+esc(nome)+'?</h3>'+
     '<ul class="dell">'+(A.tipo==='gsm'?'<li><b>'+fmt(A.fr.length)+'</b> dia'+(A.fr.length===1?'':'s')+' de relatório de embarques ('+fmt(A.lin)+' linhas)</li><li><b>'+fmt(A.ac.length+A.os.length)+'</b> lançamentos do Painel desses embarques (datas de chegada e retirada, previsão, status, operação)</li>':
+      A.tipo==='man'?'<li><b>'+fmt(A.fr.length)+'</b> frete'+(A.fr.length===1?'':'s')+' lançado'+(A.fr.length===1?'':'s')+' à mão no modo Editor</li>':
       A.tipo==='nf'?'<li><b>'+fmt(A.fr.length)+'</b> envio'+(A.fr.length===1?'':'s')+' da Base Renasoft ('+fmt(A.lin)+' linhas)</li>':
-      '<li><b>'+fmt(A.fr.length)+'</b> planilha'+(A.fr.length===1?'':'s')+' ('+fmt(A.lin)+' linhas)</li>'+(A.pd.length?'<li><b>'+fmt(A.pd.length)+'</b> aguardando volumes</li>':'')+'<li><b>'+fmt(A.ac.length+A.os.length)+'</b> lançamentos do Painel (datas, status, operação) dos fretes sem par na GSM</li>')+'</ul>'+
-    '<div class="delw"><b>Esta ação é irreversível.</b> Os dados apagados não voltam, a não ser por um backup baixado antes. '+(A.tipo==='gsm'?'O Painel fica só com os fretes das transportadoras, sem a conferência com a GSM, até você subir a planilha GSM de novo.':A.tipo==='nf'?'As colunas Nota Fiscal e Cliente do Painel ficam vazias até você subir a Base Renasoft de novo.':'Os embarques da planilha GSM continuam no portal, mas perdem o vínculo com os fretes desta transportadora.')+'</div>'+
+      '<li><b>'+fmt(A.fr.length)+'</b> planilha'+(A.fr.length===1?'':'s')+' ('+fmt(A.lin)+' linhas)</li>'+(A.pd.length?'<li><b>'+fmt(A.pd.length)+'</b> aguardando volumes</li>':'')+(A.mm&&A.mm.length?'<li><b>'+fmt(A.mm.length)+'</b> lançamento'+(A.mm.length===1?'':'s')+' manual'+(A.mm.length===1?'':'is')+' desta transportadora</li>':'')+'<li><b>'+fmt(A.ac.length+A.os.length)+'</b> lançamentos do Painel (datas, status, operação) dos fretes sem par na GSM</li>')+'</ul>'+
+    '<div class="delw"><b>Esta ação é irreversível.</b> Os dados apagados não voltam, a não ser por um backup baixado antes. '+(A.tipo==='gsm'?'O Painel fica só com os fretes das transportadoras, sem a conferência com a GSM, até você subir a planilha GSM de novo.':A.tipo==='man'?'Esses fretes saem do Painel.':A.tipo==='nf'?'As colunas Nota Fiscal e Cliente do Painel ficam vazias até você subir a Base Renasoft de novo.':'Os embarques da planilha GSM continuam no portal, mas perdem o vínculo com os fretes desta transportadora.')+'</div>'+
     '<button type="button" class="btn ghost" id="delbk">'+ico('save')+'Baixar backup antes</button>'+
     '<label class="delc">Para confirmar, digite <b>'+esc(chave)+'</b><input id="delin" autocomplete="off" spellcheck="false"></label>'+
     '<div class="msg" id="delm"></div><div class="row"><button class="btn delok" id="delok" disabled>'+ico('trash')+'Apagar definitivamente</button><button class="btn ghost" id="delno">'+ico('x')+'Cancelar</button></div></div>';
@@ -1644,21 +1655,77 @@ function apagaTransp(ck){var A=apagaAlvo(ck),nome=A.tipo==='gsm'?'Planilha GSM':
   var inp=$('#delin');inp.focus();inp.oninput=function(){$('#delok').disabled=inp.value.trim().toUpperCase()!==chave};
   $('#delok').onclick=async function(){busy=true;this.disabled=true;$('#delno').disabled=true;inp.disabled=true;var m=$('#delm'),er=0;
     for(var i=0;i<A.docs.length;i++){m.textContent='Apagando '+(i+1)+' de '+A.docs.length+'…';try{await Store.doc(A.docs[i]).delete()}catch(e){er++}}
-    busy=false;o.remove();MUTV++;ui.bmsg='';if(A.tipo==='nf')NFV++;toast(er?'Apagado com '+er+' erro(s). Confira o banco.':'Dados de '+nome+' apagados.',!!er);renderNav();renderBody()}}
+    busy=false;o.remove();MUTV++;ui.bmsg='';if(A.tipo==='nf')NFV++;if(A.tipo==='man')MAN={};if(A.mm&&A.mm.length){MAN=Object.assign({},MAN);A.mm.forEach(function(i){delete MAN[i]})}toast(er?'Apagado com '+er+' erro(s). Confira o banco.':'Dados de '+nome+' apagados.',!!er);renderNav();renderBody()}}
+/* ---------- Banco de dados: base dos lançamentos manuais (fretes criados no modo Editor) ---------- */
+var MANCOLS=[['data','Data'],['origem','Origem'],['destino','Destino'],['transportadora','Transportadora'],['operacao','Operação'],['sacas','Sacas'],['caixas','Caixas'],['peso','Peso (kg)'],['volumes','Total volumes'],['lacres','Lacres'],['obs','Obs'],['minuta','Minuta'],['cte','CT-e GSM'],['criado_em','Lançado em']];
+function manOf(src){return Object.keys(MAN).map(function(id){return {id:id,m:MAN[id]}}).filter(function(r){var t=r.m.transportadora;return src==='_base'?!t:!!t&&slug(t)===src})
+  .sort(function(a,b){return (b.m.data||'').localeCompare(a.m.data||'')||(b.m.criado_em||'').localeCompare(a.m.criado_em||'')})}
+function manSection(src){var L=manOf(src);if(!L.length)return '';var q=nh(ui.bq);
+  L=L.filter(function(r){return inPer(r.m.data,ui.bd)&&(!q||nh(MANCOLS.map(function(c){return r.m[c[0]]==null?'':String(r.m[c[0]])}).join(' ')).indexOf(q)>=0)});
+  var cel=function(k,v){if(v==null||v==='')return '<span class="muted">—</span>';if(k==='data')return br(v);if(k==='criado_em'){var d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('pt-BR')}return esc(v)};
+  var cols=MANCOLS.filter(function(c){return c[0]!=='transportadora'||src==='_base'});
+  return '<div class="card mansec"><div class="mansh">'+ico('edit')+'<b>Lançamentos manuais'+(src==='_base'?' sem transportadora':'')+'</b><span class="note">fretes criados no modo Editor (“Novo frete”) · '+L.length+'</span></div><div class="tablebox" style="max-height:320px;min-height:0"><table style="min-width:1300px"><thead><tr>'+cols.map(function(c){return '<th>'+c[1]+'</th>'}).join('')+(canWrite?'<th>Ações</th>':'')+'</tr></thead><tbody>'+
+    (L.map(function(r){return '<tr>'+cols.map(function(c){return '<td>'+cel(c[0],r.m[c[0]])+'</td>'}).join('')+(canWrite?'<td class="act"><button class="linkb mandel" data-mid="'+esc(r.id)+'">'+ico('trash')+'Excluir</button></td>':'')+'</tr>'}).join('')||'<tr><td colspan="15" class="empty">Nenhum lançamento com esses filtros.</td></tr>')+'</tbody></table></div></div>'}
+function bindManDel(){document.querySelectorAll('.mandel').forEach(function(b){b.onclick=async function(){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.innerHTML=ico('trash')+'Confirmar exclusão';b.classList.add('arm');return}
+    var id=b.dataset.mid;b.disabled=true;try{await Store.doc('manuais/'+id).delete();if(acomp['m_'+id])await Store.doc('acomp/m_'+id).delete();if(ops['m_'+id])await Store.doc('ops/m_'+id).delete();MAN=Object.assign({},MAN);delete MAN[id];MUTV++;toast('Lançamento manual excluído.');renderBody()}catch(x){b.disabled=false;toast('Não foi possível excluir.',true)}}})}
+function renderBancoMan(srcs){
+  var el=$('#body'),q=nh(ui.bq),cnt={};
+  srcs.forEach(function(sx){cnt[sx.id]=sx.id==='_nf'?Object.keys(nfb).reduce(function(a,k){return a+nfb[k].linhas.length},0):bancoDocs(sx.id).reduce(function(a,x){return a+x.doc.linhas.length},0)+manOf(sx.id).length});
+  var L=Object.keys(MAN).map(function(id){return {id:id,m:MAN[id]}}).filter(function(r){return inPer(r.m.data,ui.bd)&&(!q||nh(MANCOLS.map(function(c){return r.m[c[0]]==null?'':String(r.m[c[0]])}).join(' ')).indexOf(q)>=0)})
+    .sort(function(a,b){return (b.m.data||'').localeCompare(a.m.data||'')||(b.m.criado_em||'').localeCompare(a.m.criado_em||'')});
+  var ds=Object.keys(MAN).map(function(id){return MAN[id].data}).filter(Boolean).filter(function(v,i,a){return a.indexOf(v)===i}).sort().reverse();
+  var h=bancoTop()+'<div class="stabs bsrc" role="tablist" aria-label="Fontes">'+srcs.map(function(sx){return '<button role="tab" data-bs="'+esc(sx.id)+'" aria-selected="'+(sx.id===ui.bs)+'">'+esc(sx.nome)+' <span class="note">'+cnt[sx.id]+'</span></button>'}).join('')+'</div>';
+  h+='<div class="tools"><select id="bdsel" class="sm" aria-label="Período">'+perOpts(ds,ui.bd)+'</select><input type="search" id="bq" placeholder="Buscar em qualquer coluna" aria-label="Buscar" value="'+esc(ui.bq)+'">'+(canWrite?'<button class="btn ghost bdel" id="bdelall">'+ico('trash')+'Apagar todos os lançamentos manuais</button>':'')+'</div>';
+  h+='<div class="note" style="margin:0 0 10px">Fretes lançados à mão no modo Editor (botão “Novo frete”). Ficam guardados aqui e aparecem no Painel como linhas manuais.</div>';
+  if(!Object.keys(MAN).length){el.innerHTML=h+'<div class="card empty"><b>Nenhum lançamento manual</b>'+(canWrite?'No Painel, entre no modo Editor e use “Novo frete”.':'')+'</div>';bindBanco();return}
+  var cel=function(k,v){if(v==null||v==='')return '<span class="muted">—</span>';if(k==='data')return br(v);if(k==='criado_em'){var d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('pt-BR')}return esc(v)};
+  h+='<div class="card"><div class="tablebox"><table id="tBanco" style="min-width:1500px"><thead><tr>'+MANCOLS.map(function(c){return '<th>'+c[1]+'</th>'}).join('')+(canWrite?'<th>Ações</th>':'')+'</tr></thead><tbody>'+
+    (L.map(function(r){return '<tr>'+MANCOLS.map(function(c){return '<td>'+cel(c[0],r.m[c[0]])+'</td>'}).join('')+(canWrite?'<td class="act"><button class="linkb mandel" data-mid="'+esc(r.id)+'">'+ico('trash')+'Excluir</button></td>':'')+'</tr>'}).join('')||'<tr><td colspan="15" class="empty">Nenhum lançamento com esses filtros.</td></tr>')+
+    '</tbody></table></div><div class="foot"><span>'+L.length+' de '+Object.keys(MAN).length+' lançamentos</span></div></div>';
+  el.innerHTML=h;bindBanco();sortT('tBanco');
+  if($('#bdsel'))$('#bdsel').onchange=function(e){ui.bd=e.target.value;renderBody()};
+  if($('#bq'))$('#bq').oninput=function(e){ui.bq=e.target.value;var p=e.target.selectionStart;renderBody();var n=$('#bq');if(n){n.focus();n.setSelectionRange(p,p)}};
+  document.querySelectorAll('.mandel').forEach(function(b){b.onclick=async function(){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.innerHTML=ico('trash')+'Confirmar exclusão';b.classList.add('arm');return}
+    var id=b.dataset.mid;b.disabled=true;try{await Store.doc('manuais/'+id).delete();if(acomp['m_'+id])await Store.doc('acomp/m_'+id).delete();if(ops['m_'+id])await Store.doc('ops/m_'+id).delete();MAN=Object.assign({},MAN);delete MAN[id];MUTV++;toast('Lançamento manual excluído.');renderBody()}catch(x){b.disabled=false;toast('Não foi possível excluir.',true)}}});
+}
+/* ---------- modo Editor: excluir qualquer frete do Painel (linha da planilha GSM, da transportadora ou manual) ---------- */
+function linhaFretePar(x){if(!x.gsm||!x.cte)return null;var id=slug(x.t)+'_'+(x.fdate||x.d),d=fretes[id];if(!d)return null;var i=d.linhas.findIndex(function(r){return String(r.cte)===String(x.cte)});return i<0?null:{id:id,i:i,f:d.linhas[i]}}
+async function tiraLinha(col,id,i){var C=col==='dias'?days:fretes,doc=C[id];if(!doc)return;var L=doc.linhas.filter(function(r,k){return k!==i});
+  if(!L.length){await Store.doc(col+'/'+id).delete();return}
+  var nd=Object.assign({},doc,{linhas:L});if(col==='fretes'&&doc.vols&&doc.linhas[i]){var v=Object.assign({},doc.vols);delete v[doc.linhas[i].cte];nd.vols=v}
+  await Store.doc(col+'/'+id).set(nd)}
+function excluiFrete(x){var par=linhaFretePar(x),orig=x.gsm?'embarque da planilha GSM':x.manual?'lançamento manual':'frete da planilha '+nice(x.t||'da transportadora');
+  var o=document.createElement('div');o.id='delpop';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','delT');
+  o.innerHTML='<div class="card panel"><div class="delic" aria-hidden="true">'+ico('trash')+'</div><h3 id="delT">Excluir o frete '+esc(x.code||'')+'?</h3>'+
+    '<ul class="dell"><li><b>'+esc(x.de||'—')+'</b> · origem '+esc(x.o||'—')+' · '+br(x.d)+'</li><li>'+esc(x.t||'sem transportadora')+(x.min?' · minuta '+esc(x.min):'')+'</li><li>Origem do dado: '+orig+'</li></ul>'+
+    (par?'<label class="delchk"><input type="checkbox" id="delpar" checked> Excluir também o frete da '+esc(nice(x.t))+' ligado a ele'+(par.f.min?' (minuta '+esc(par.f.min)+')':'')+'</label>':'')+
+    '<div class="delw"><b>Esta ação é irreversível.</b> A linha sai do Painel e do Banco de dados, junto com as datas, status e operação lançados nela. Só volta por um backup baixado antes.</div>'+
+    '<div class="msg" id="delm"></div><div class="row"><button class="btn delok" id="delok">'+ico('trash')+'Excluir</button><button class="btn ghost" id="delno">'+ico('x')+'Cancelar</button></div></div>';
+  document.body.appendChild(o);var busy=false,fechar=function(){if(!busy)o.remove()};
+  $('#delno').onclick=fechar;o.onclick=function(e){if(e.target===o)fechar()};o.onkeydown=function(e){if(e.key==='Escape')fechar()};$('#delno').focus();
+  $('#delok').onclick=async function(){busy=true;this.disabled=true;$('#delno').disabled=true;$('#delm').textContent='Excluindo…';
+    try{var comPar=par&&$('#delpar')&&$('#delpar').checked;
+      if(x.manual){await Store.doc('manuais/'+x.src.id).delete();MAN=Object.assign({},MAN);delete MAN[x.src.id]}
+      else if(comPar&&par.id===x.src.id&&x.src.col==='fretes'){await tiraLinha('fretes',par.id,Math.max(par.i,x.src.i));await tiraLinha('fretes',par.id,Math.min(par.i,x.src.i))}
+      else{await tiraLinha(x.src.col,x.src.id,x.src.i);if(comPar)await tiraLinha('fretes',par.id,par.i)}
+      if(x.oid&&acomp[x.oid])await Store.doc('acomp/'+x.oid).delete();if(x.oid&&ops[x.oid])await Store.doc('ops/'+x.oid).delete();
+      if(ui.pchg[x.oid])delete ui.pchg[x.oid];
+      busy=false;o.remove();MUTV++;toast('Frete '+(x.code||'')+' excluído.');renderBody()}
+    catch(e){busy=false;$('#delm').textContent='Não foi possível excluir.';$('#delno').disabled=false}}}
 function renderBanco(){
   var el=$('#body'),srcs=bancoSources();if(!srcs.some(function(x){return x.id===ui.bs}))ui.bs='_base';
   if(ui.bs==='_nf')return renderBancoNF(srcs);
   var docs=bancoDocs(ui.bs),isB=ui.bs==='_base',cols=[];
   docs.forEach(function(x){(x.doc.cols||(isB?DEF_B:DEF_F)).forEach(function(c){if(cols.indexOf(c)<0)cols.push(c)})});
   var ds=docs.map(function(x){return x.doc.data}).sort().reverse(),q=nh(ui.bq);
-  var cnt={};srcs.forEach(function(sx){cnt[sx.id]=sx.id==='_nf'?Object.keys(nfb).reduce(function(a,k){return a+nfb[k].linhas.length},0):bancoDocs(sx.id).reduce(function(a,x){return a+x.doc.linhas.length},0)});
+  var cnt={};srcs.forEach(function(sx){cnt[sx.id]=sx.id==='_nf'?Object.keys(nfb).reduce(function(a,k){return a+nfb[k].linhas.length},0):bancoDocs(sx.id).reduce(function(a,x){return a+x.doc.linhas.length},0)+manOf(sx.id).length});
   var rows=[];docs.forEach(function(x){if(!inPer(x.doc.data,ui.bd))return;var dc=x.doc.cols||(isB?DEF_B:DEF_F),ix=cols.map(function(c){return dc.indexOf(c)});
     x.doc.linhas.forEach(function(r,i){var raw=rawOf(r,isB,x.doc.data),cells=ix.map(function(k){return k>=0?(raw[k]==null?'':raw[k]):''});if(q&&nh(cells.join(' ')).indexOf(q)<0)return;rows.push({x:x,i:i,cells:cells,k:x.col+'/'+x.id+'#'+i})})});
   rows.sort(function(a,b){return a.x.doc.data<b.x.doc.data?1:a.x.doc.data>b.x.doc.data?-1:a.i-b.i});
   var h=bancoTop()+'<div class="stabs bsrc" role="tablist" aria-label="Fontes">'+srcs.map(function(sx){return '<button role="tab" data-bs="'+esc(sx.id)+'" aria-selected="'+(sx.id===ui.bs)+'">'+esc(sx.nome)+' <span class="note">'+cnt[sx.id]+'</span></button>'}).join('')+'</div>';
   h+='<div class="tools"><select id="bdsel" class="sm" aria-label="Período">'+perOpts(ds,ui.bd)+'</select><input type="search" id="bq" placeholder="Buscar em qualquer coluna" aria-label="Buscar" value="'+esc(ui.bq)+'">'+(canWrite?'<button class="btn ghost bdel" id="bdelall">'+ico('trash')+'Apagar tudo de '+esc(ui.bs==='_base'?'GSM':nice(upName(ui.bs)))+'</button>':'')+'</div>';
   if(ui.bmsg)h+='<div class="msg'+(ui.berr?' err':'')+'">'+esc(ui.bmsg)+'</div>';
-  h+=pendCard(ui.bs);
+  h+=pendCard(ui.bs)+manSection(ui.bs);
   if(!docs.length){el.innerHTML=h+'<div class="card empty"><b>Nenhuma planilha publicada desta fonte no banco</b>'+(canWrite?'Use o botão “Subir planilha” acima para enviar.':'')+'</div>';bindBanco();return}
   var refc=docs.some(function(x){return x.doc.fmt==='latam'});
   h+='<div class="card"><div class="tablebox"><table id="tBanco"><thead><tr>'+(refc?'<th title="Dia da planilha GSM com que esta planilha é conferida (escolhido no envio)">Conferida com GSM de</th><th class="n" title="Volumes (Pieces) consultados no site da LATAM; não fazem parte da planilha">Volumes (site LATAM)</th>':'')+cols.map(function(c){return '<th>'+esc(c)+'</th>'}).join('')+(canWrite?'<th>Ações</th>':'')+'</tr></thead><tbody>'+
@@ -1696,7 +1763,7 @@ async function pendAct(id,a,card){var p=pend[id];
 function renderBancoNF(srcs){
   var el=$('#body'),q=nh(ui.bq),ups={};Object.keys(nfb).forEach(function(id){var d=nfb[id],u=ups[d.up]=ups[d.up]||{up:d.up,arquivo:d.arquivo,em:d.enviado_em,docs:[],n:0};u.docs.push(d);u.n+=d.linhas.length});
   var UL=Object.keys(ups).map(function(k){return ups[k]}).sort(function(a,b){return a.em<b.em?1:-1});
-  var cnt={};srcs.forEach(function(sx){cnt[sx.id]=sx.id==='_nf'?UL.reduce(function(a,u){return a+u.n},0):bancoDocs(sx.id).reduce(function(a,x){return a+x.doc.linhas.length},0)});
+  var cnt={};srcs.forEach(function(sx){cnt[sx.id]=sx.id==='_nf'?UL.reduce(function(a,u){return a+u.n},0):bancoDocs(sx.id).reduce(function(a,x){return a+x.doc.linhas.length},0)+manOf(sx.id).length});
   var h=bancoTop()+'<div class="stabs bsrc" role="tablist" aria-label="Fontes">'+srcs.map(function(sx){return '<button role="tab" data-bs="'+esc(sx.id)+'" aria-selected="'+(sx.id===ui.bs)+'">'+esc(sx.nome)+' <span class="note">'+cnt[sx.id]+'</span></button>'}).join('')+'</div>';
   h+='<div class="tools"><input type="search" id="bq" placeholder="Buscar CTRC, nota fiscal ou qualquer coluna" aria-label="Buscar" value="'+esc(ui.bq)+'">'+(canWrite?'<button class="btn ghost bdel" id="bdelall">'+ico('trash')+'Apagar tudo da Renasoft</button>':'')+'</div>';
   if(ui.bmsg)h+='<div class="msg'+(ui.berr?' err':'')+'">'+esc(ui.bmsg)+'</div>';
