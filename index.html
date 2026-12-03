@@ -738,6 +738,16 @@ body{font-variant-numeric:tabular-nums}
 #amodal .ahd{flex-wrap:wrap;justify-content:flex-start}
 #amodal .updt{display:inline-flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-weight:600}
 #amodal .updt svg{width:13px;height:13px}
+
+/* v2.13 — transportadora dentro da bolha do modal no cartão */
+.acard .atr .amod{min-width:0;flex:0 1 auto;max-width:100%}
+.acard .atr .amod .amsep{width:1px;height:14px;background:var(--line);margin:0 3px;flex:none}
+.acard .aedit{position:absolute;top:14px;right:14px;z-index:2}
+.acard .atr .amod .atn{font-weight:800;color:var(--fg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* v2.14 — quadro de filtros fica fixo no topo ao rolar a página */
+.pfbox.pfnew{position:sticky;top:0;z-index:30;background:var(--surface);box-shadow:0 6px 18px rgba(17,20,28,.08)}
+@media (max-width:760px){.pfbox.pfnew{position:static;box-shadow:none}}
 </style>
 <div class="wrap" id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1091,7 +1101,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.12',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Última atualização de cada embarque: última coluna da Tabela e balão no detalhe do cartão.';
+var VERSAO='2.14',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Quadro de filtros fica fixo no topo ao rolar a página.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1769,7 +1779,7 @@ function acompCards(L){if(!L.length)return '<div class="card empty"><b>Nenhum em
       '<div class="adest">'+esc(x.de||'—')+'</div><div class="aorig"><span>Origem:</span> '+esc(x.o||'—')+' · '+br(x.d)+'</div>'+
       
       '<ol class="asteps tl-'+(stCls(st)||'ok')+'" style="grid-template-columns:repeat('+steps.length+',1fr)">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d).slice(0,5)+'</small>':'')+'</li>'}).join('')+'</ol>'+
-      '<div class="atr">'+modalIco(x.t,x._pub?x.mod:'')+(x.t?'<span class="atn">'+esc(x.t)+'</span>':'<span class="muted">sem transportadora</span>')+(x.op?'<span class="op op-'+x.op.toLowerCase()+' aop">'+esc(x.op)+'</span>':'')+'</div>'+
+      '<div class="atr">'+modalIco(x.t,x._pub?x.mod:'').replace(/<\/span>$/,'<i class="amsep" aria-hidden="true"></i><span class="atn">'+(x.t?esc(x.t):'sem transportadora')+'</span></span>')+(x.op?'<span class="op op-'+x.op.toLowerCase()+' aop">'+esc(x.op)+'</span>':'')+'</div>'+
       (function(){var nv=function(v){return v==null||v===''?'<b class="z">—</b>':'<b'+(+v?'':' class="z"')+'>'+fmt(+v)+'</b>'},sc=x.sac!=null?x.sac:(x.gsm?0:null),cx=x.cx!=null?x.cx:(x.gsm?0:null);
         return '<div class="avol"><span>'+cIc('Sacas')+'<em>Sacas</em>'+nv(sc)+'</span><span>'+cIc('Caixas')+'<em>Caixas</em>'+nv(cx)+'</span><span class="tot">'+cIc('Total volumes')+'<em>Total</em><b>'+(vol==null?'—':fmt(vol))+'</b></span></div>'+
         '<div class="aml"><span class="amk">'+cIc('Minuta')+'Minuta</span><b class="amv mono">'+esc(x.min||'—')+'</b>'+(x.min?'<button type="button" class="acopy" data-min="'+esc(x.min)+'" title="Copiar minuta" aria-label="Copiar minuta '+esc(x.min)+'"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M3.5 10.5h-.2A1.3 1.3 0 0 1 2 9.2V3.3A1.3 1.3 0 0 1 3.3 2h5.9a1.3 1.3 0 0 1 1.3 1.3v.2"/></svg></button>':'')+'</div>'+
