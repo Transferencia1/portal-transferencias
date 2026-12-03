@@ -761,6 +761,10 @@ body{font-variant-numeric:tabular-nums}
 #tPainel td.cs-l{border-left:2px solid #2f6fd6}
 #tPainel td.cs-r{border-right:2px solid #2f6fd6}
 #tPainel.shdrag,#tPainel.shdrag *{user-select:none;-webkit-user-select:none}
+
+/* v2.18 — filtros dinâmicos: quantidade ao lado de cada opção */
+#mpop .flist label small{margin-left:auto;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+#mpop .mnone{padding:8px 6px;color:var(--muted);font-size:13px}
 </style>
 <div class="wrap" id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1154,7 +1158,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.17',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Modo Editar como planilha: selecionar várias células arrastando ou com Shift, copiar, colar e apagar de uma vez.';
+var VERSAO='2.18',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Filtros dinâmicos: cada filtro mostra só as opções que existem com os outros filtros aplicados, com a quantidade de embarques.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1899,13 +1903,13 @@ function closeMSel(){var p=document.getElementById('mpop');if(p)p.remove();docum
 function mselOut(e){var p=document.getElementById('mpop');if(p&&!p.contains(e.target)&&!e.target.closest('.msel'))closeMSel()}
 function openMSel(btn){var k=btn.dataset.k,M=MSO[k];if(!M)return;var was=document.getElementById('mpop');if(was&&was.dataset.k===k){closeMSel();return}closeMSel();var cur=mArr(ui[k]);
   var p=document.createElement('div');p.id='mpop';p.dataset.k=k;p.setAttribute('role','dialog');
-  p.innerHTML=(M.o.length>8?'<input type="search" class="fq" placeholder="Buscar" aria-label="Buscar">':'')+'<label class="fall"><input type="checkbox" class="fa"> Selecionar tudo</label><div class="flist">'+M.o.map(function(o){return '<label><input type="checkbox" value="'+esc(o[0])+'"'+(cur.indexOf(o[0])>=0?' checked':'')+'> <span>'+esc(o[1])+'</span></label>'}).join('')+'</div><div class="frow"><button type="button" class="btn ghost mx">'+ico('erase')+'Limpar</button><button type="button" class="btn mok">'+ico('ok')+'Aplicar</button></div>';
+  p.innerHTML=(M.o.length>8?'<input type="search" class="fq" placeholder="Buscar" aria-label="Buscar">':'')+'<label class="fall"><input type="checkbox" class="fa"> Selecionar tudo</label><div class="flist">'+M.o.map(function(o){return '<label><input type="checkbox" value="'+esc(o[0])+'"'+(cur.indexOf(o[0])>=0?' checked':'')+'> <span>'+esc(o[1])+'</span>'+(o[2]!=null?'<small>'+o[2]+'</small>':'')+'</label>'}).join('')+'</div><div class="frow"><button type="button" class="btn ghost mx">'+ico('erase')+'Limpar</button><button type="button" class="btn mok">'+ico('ok')+'Aplicar</button></div>';
   document.body.appendChild(p);var r=btn.getBoundingClientRect();p.style.top=Math.min(r.bottom+6,window.innerHeight-380)+'px';p.style.left=Math.max(8,Math.min(r.left,window.innerWidth-p.offsetWidth-8))+'px';
   var boxes=function(){return [].slice.call(p.querySelectorAll('.flist input'))},vis=function(){return boxes().filter(function(b){return b.closest('label').style.display!=='none'})};
   var sync=function(){var v=vis();p.querySelector('.fa').checked=!!v.length&&v.every(function(b){return b.checked})};sync();
   p.querySelector('.fa').onchange=function(e){vis().forEach(function(b){b.checked=e.target.checked})};boxes().forEach(function(b){b.onchange=sync});
   var q=p.querySelector('.fq');if(q){q.oninput=function(){var t=nh(q.value);boxes().forEach(function(b){b.closest('label').style.display=!t||nh(b.closest('label').textContent).indexOf(t)>=0?'':'none'});sync()};setTimeout(function(){q.focus()},0)}
-  var apply=function(a){ui[k]=a.length&&a.length<M.o.length?a:(a.length===M.o.length&&M.o.length>1?'':a.length?a:'');ui.pl=0;closeMSel();renderBody()};
+  var apply=function(a){ui[k]=a.length?a:'';ui.pl=0;closeMSel();renderBody()};
   p.querySelector('.mx').onclick=function(){apply([])};
   p.querySelector('.mok').onclick=function(){apply(boxes().filter(function(b){return b.checked}).map(function(b){return b.value}))};
   setTimeout(function(){document.addEventListener('mousedown',mselOut,true)},0)}
@@ -1916,6 +1920,11 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
   var dset={},cset={},oset={},deset={};all.forEach(function(x){dset[x.d]=1;cset[x.t]=1;var ko=cidK(x.o),kd=cidK(x.de);if(ko&&!oset[ko])oset[ko]=cidL(x.o);if(kd&&!deset[kd])deset[kd]=cidL(x.de)});var os_=Object.keys(oset).sort(),des_=Object.keys(deset).sort();
   var ds=Object.keys(dset).sort().reverse(),cs=Object.keys(cset).sort(),q=zN(nh(ui.pq));
   var gkey=function(g){return g.d+'|'+g.ck+'|'+g.de};
+  /* filtros dinâmicos (como no Excel): as opções de cada filtro consideram os outros filtros já aplicados */
+  var fv={pori:function(x){return cidK(x.o)},pdes:function(x){return cidK(x.de)},po:function(x){return x.op},pc:function(x){return x.t},pst:function(x){return stPainel(x)}};
+  var okExc=function(x,ex){if(!pPer(x.d))return false;if(q&&pTxt(x).indexOf(q)<0)return false;for(var k in fv){if(k!==ex&&!mOk(ui[k],fv[k](x)))return false}return true};
+  var dynOpts=function(key,lst){var cnt={};all.forEach(function(x){if(okExc(x,key)){var v=fv[key](x);cnt[v]=(cnt[v]||0)+1}});var sel=mArr(ui[key]);
+    return lst.filter(function(o){return cnt[o[0]]||sel.indexOf(o[0])>=0}).map(function(o){return [o[0],o[1],cnt[o[0]]||0]})};
   var RN=ui.recSig===filtSig()?ui.recNew||{}:{},isRN=function(x){return !!(ED&&x.manual&&x.src&&RN[x.src.id])};
   var base=ui.pfoc?all.filter(function(x){return x.oid===ui.pfoc}):all.filter(function(x){return isRN(x)||((!ui.pgk||(x.g&&gkey(x.g)===ui.pgk))&&pPer(x.d)&&mOk(ui.pc,x.t)&&mOk(ui.pori,cidK(x.o))&&mOk(ui.pdes,cidK(x.de))&&mOk(ui.po,x.op)&&mOk(ui.pst,stPainel(x))&&(!q||pTxt(x).indexOf(q)>=0))});
   var cnt={};base.forEach(function(x){cnt[x.cat]=(cnt[x.cat]||0)+1});
@@ -1957,7 +1966,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
   '<label class="pff"><span>'+ico('cal')+'Até</span><input type="date" id="pfate" value="'+esc(ui.pr&&ui.pr.ate||'')+'"></label>'+
   
   '<div class="pff pfq"><span>'+ico('bolt')+'Período rápido</span><div class="pfseg" role="group" aria-label="Período rápido">'+[['hoje','Hoje'],['ontem','Ontem'],['7d','7 dias'],['mes','Este mês'],['mesant','Mês passado'],['','Tudo']].map(function(q){return '<button type="button" data-pq="'+q[0]+'" aria-pressed="'+((ui.prq||'')===q[0])+'">'+q[1]+'</button>'}).join('')+'</div></div>'+
-  '<div class="pff"><span>'+ico('pin')+'Origem</span>'+mSel('pori','Todas as origens',os_.map(function(c){return [c,oset[c]]}))+'</div>'+'<div class="pff"><span>'+ico('flag')+'Destino</span>'+mSel('pdes','Todos os destinos',des_.map(function(c){return [c,deset[c]]}))+'</div>'+'<div class="pff"><span>'+ico('box')+'Operação</span>'+mSel('po','Todas',['Malote','SPOT','Multi'].map(function(o){return [o,o]}))+'</div>'+'<div class="pff"><span>'+ico('truck')+'Transportadora</span>'+mSel('pc','Todas',cs.map(function(c){return [c,c]}))+'</div>'+'<div class="pff"><span>'+ico('tag')+'Status</span>'+mSel('pst','Todos',STLIST.map(function(o){return [o,o]}))+'</div>'+((ui.pr||ui.pc||ui.po||ui.pst||ui.pq||ui.pori||ui.pdes)?'<button type="button" class="linkb pfclr" id="pfclr">'+ico('erase')+'Limpar filtros</button>':'')+'</div></div>'+
+  '<div class="pff"><span>'+ico('pin')+'Origem</span>'+mSel('pori','Todas as origens',dynOpts('pori',os_.map(function(c){return [c,oset[c]]})))+'</div>'+'<div class="pff"><span>'+ico('flag')+'Destino</span>'+mSel('pdes','Todos os destinos',dynOpts('pdes',des_.map(function(c){return [c,deset[c]]})))+'</div>'+'<div class="pff"><span>'+ico('box')+'Operação</span>'+mSel('po','Todas',dynOpts('po',['Malote','SPOT','Multi'].map(function(o){return [o,o]})))+'</div>'+'<div class="pff"><span>'+ico('truck')+'Transportadora</span>'+mSel('pc','Todas',dynOpts('pc',cs.map(function(c){return [c,c]})))+'</div>'+'<div class="pff"><span>'+ico('tag')+'Status</span>'+mSel('pst','Todos',dynOpts('pst',STLIST.map(function(o){return [o,o]})))+'</div>'+((ui.pr||ui.pc||ui.po||ui.pst||ui.pq||ui.pori||ui.pdes)?'<button type="button" class="linkb pfclr" id="pfclr">'+ico('erase')+'Limpar filtros</button>':'')+'</div></div>'+
   '@@PCARD@@<div class="card pcard'+(ED?' ped':'')+'"><div class="foot ptop"><b class="ptit">'+ico('table')+'Embarques</b><span class="pcount">'+Math.min(list.length,ui.pl)+' de '+list.length+' embarques</span>'+(ED?'<button class="btn nfbtn pnewb" id="pnew"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Novo embarque</button>':'')+'<span class="grow"></span><div class="pzoom" role="group" aria-label="Zoom da tabela"><button type="button" id="pzmn" title="Diminuir zoom da tabela" aria-label="Diminuir zoom da tabela">−</button><button type="button" id="pzv" title="Voltar para 100%">100%</button><button type="button" id="pzmp" title="Aumentar zoom da tabela" aria-label="Aumentar zoom da tabela">+</button></div></div><div class="tablebox"><table id="tPainel"><thead><tr>'+thI('Embarque','fcol')+thI('Data','th2')+thI('Origem')+thI('Destino')+thI('Sacas','n')+thI('Caixas','n')+thI('Peso','n')+thI('Total volumes','n tvol')+thI('Lacres')+thI('Obs')+thI('Operação','th2')+thI('Transportadora')+thI('Modal','th2')+thI('Minuta')+thI('Previsão','th2')+thI('Data de chegada','th2')+thI('Status')+thI('Data de retira')+thI('Atendimento')+(canWrite?thI('SLA')+thI('Valor','n')+thI('Valor por kg','n')+thI('Conferência')+thI('CT-e GSM'):'')+thI('Nota Fiscal - NF')+thI('Cliente')+thI('Anotações','anot')+thI('Última atualização','ultc')+'</tr></thead><tbody>'+(ED?novosHtml(P):'')+
   (list.slice(0,ui.pl).map(function(x,xi){var dv=x.cat==='div',ek=ED,sp=ek?peSpec(x):{},pc=ui.pchg[x.oid]||{},fi=function(k,disp){var pv=pc.vals&&pc.vals[k]!=null;if(k==='lac'&&ek&&lacTrava(x))return '<span class="lklock">'+disp+'</span>';if(k==='t'&&ek&&sp[k]){var cv=pv?pc.vals[k]:peVal(x,k);return '<select class="tsel etsel'+(pv?' pend-c':'')+'" data-o="'+esc(peVal(x,k))+'" aria-label="Transportadora">'+trOpts(cv)+'</select>'}return ek&&sp[k]?'<input class="bin pin'+(pv?' pend-c':'')+'" data-k="'+k+'" data-o="'+esc(peVal(x,k))+'" value="'+esc(pv?pc.vals[k]:peVal(x,k))+'" aria-label="'+k+'">':disp};
     var M='<span class="muted">—</span>',st=stPainel(x),at=atendOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,vpk=x.fr&&kg?x.fr/kg:null;
