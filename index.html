@@ -667,10 +667,10 @@ body{font-variant-numeric:tabular-nums}
 
 /* v1.95 — botão Editar no cartão (gestor) */
 .acard{position:relative}
-.acard .aedit{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--red);background:var(--red);color:#fff;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;opacity:0;transform:translateY(-2px);transition:opacity .15s,transform .15s;pointer-events:none}
+.acard .aedit{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1.5px solid var(--red);background:transparent;color:var(--red);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;opacity:0;transform:translateY(-2px);transition:opacity .15s,transform .15s;pointer-events:none}
 .acard .aedit svg{width:14px;height:14px}
 .acard:hover .aedit,.acard:focus-within .aedit,.acard .aedit:focus-visible{opacity:1;transform:none;pointer-events:auto}
-.acard .aedit:hover{filter:brightness(1.08)}
+.acard .aedit:hover{background:rgba(213,43,55,.08)}
 @media (hover:none){.acard .aedit{opacity:1;transform:none;pointer-events:auto}}
 #tPainel tr.aflash td{background:rgba(213,43,55,.12)!important;transition:background .4s}
 </style>
@@ -1026,7 +1026,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='1.95',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Gestor: botão Editar ao passar o mouse no cartão do Acompanhamento, que abre o embarque no modo Editar.';
+var VERSAO='1.96',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Botão Editar do cartão com borda e letra vermelhas, sem preenchimento.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
