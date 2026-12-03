@@ -721,6 +721,21 @@ body{font-variant-numeric:tabular-nums}
 #tPainel td.anot input.pin{width:220px!important}
 
 #amodal .mntxt{white-space:pre-wrap;font-size:14px;line-height:1.45;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+
+/* v2.07 — botão de recolher os lacres aparece depois do último número */
+.lacw.open{column-gap:4px}
+.lacw.open .lrest{display:contents}
+.lacw.open .lplus{order:5;margin-left:0}
+
+/* v2.08 — coluna Total volumes em azul claro */
+#tPainel td.tvc{background:#e2eeff!important;box-shadow:inset 1px 0 0 #d4e6fd,inset -1px 0 0 #d4e6fd}
+#tPainel td.tvc input.pin{background:#f5f9ff!important;border-color:#bcd6f7!important}
+#tPainel td.tvc input.pin.pend-c{background:#fff6cc!important;border-color:#e0b400!important}
+#tPainel td.tvc .tvsum{font-weight:800}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #tPainel td.tvc{background:#16243a!important;box-shadow:inset 1px 0 0 #22395a,inset -1px 0 0 #22395a}
+:root:not([data-theme="light"]) #tPainel td.tvc input.pin{background:#122033!important;border-color:#2b4a74!important}}
+:root[data-theme="dark"] #tPainel td.tvc{background:#16243a!important;box-shadow:inset 1px 0 0 #22395a,inset -1px 0 0 #22395a}
+:root[data-theme="dark"] #tPainel td.tvc input.pin{background:#122033!important;border-color:#2b4a74!important}
 </style>
 <div class="wrap" id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1074,7 +1089,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.05',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Anotações visíveis para todos (inclusive painel público); só o gestor anota.';
+var VERSAO='2.08',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Coluna Total volumes destacada em azul claro.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -2197,10 +2212,10 @@ function roboNota(x){if(!canWrite||!x||!x.ia)return '';var r=roboRec(x.min);if(!
   return '<div class="note" style="white-space:nowrap'+(rev?';color:#c0392b;font-weight:600':'')+'" title="'+esc(t)+'">'+(rev?'Robô: revisar':'Robô: '+esc(r.situacao.toLowerCase()))+'</div>'}
 async function roboLatamPedir(lst,prog){var ok=0,fila=lst.slice(),feitas=0,total=lst.length;
   /* manda de 30 em 30; o que a função não conseguiu consultar no tempo da chamada volta em “restantes” e é reenviado */
-  while(fila.length){var lote=fila.splice(0,30);if(prog)prog(feitas,total);var r=await SB.functions.invoke('latam-volumes',{body:{awbs:lote}});if(r.error)throw r.error;
+  while(fila.length){var lote=fila.splice(0,10);if(prog)prog(feitas,total);var r=await SB.functions.invoke('latam-volumes',{body:{awbs:lote}});if(r.error)throw r.error;
     var res=(r.data&&r.data.resultados)||[],rest=(r.data&&r.data.restantes)||[];
     res.forEach(function(x){var n=awbN(x.awb);if(n){LATR[n]=x;if(x.volumes!=null)ok++}});
-    feitas+=res.length;if(!res.length&&rest.length)break;fila=rest.concat(fila)}
+    feitas+=res.length;if(prog)prog(feitas,total);if(!res.length&&rest.length)break;fila=rest.concat(fila)}
   return {ok:ok}}
 /* depois do upload: consulta sozinho as AWB da planilha que foi para “Aguardando volumes” */
 function roboAutoPend(pid,n){if(!canWrite)return;if(!pend[pid]){if(n<20)setTimeout(function(){roboAutoPend(pid,n+1)},300);return}pendAct(pid,'robo',null)}
@@ -2224,13 +2239,13 @@ async function roboLatamManual(){if(!canWrite||RMAN)return;
   P.items.forEach(function(x){var n=awbN(x.min);if(!x.ia||!n||seen[n])return;var a=acompOf(x),st=stPainel(x);
     if(isoD(a.retirada)||/^(Retirado|Cancelado|Cancelar)$/.test(st))return;seen[n]=1;lst.push({awb:x.min,destino:x.ia})});
   if(!lst.length){toast('Nenhum embarque LATAM com AWB pendente de retirada.');return}
-  var set=function(t){RMAN=t;var b=$('#plat');if(b){b.disabled=!!t;b.innerHTML=ico('bolt')+esc(t||'Consultar LATAM')}};
+  var set=function(t){RMAN=t;var b=$('#plat');if(b){b.disabled=!!t;b.innerHTML=ico('bolt')+esc(t||'Atualizar LATAM')}};
   /* contagem: cada AWB que o robô grava chega pelo Realtime; conta as que mudaram desde o início */
   var antes={};lst.forEach(function(o){var n=awbN(o.awb);antes[n]=(LATR[n]&&LATR[n].consultado_em)||''});
-  var conta=function(){var f=lst.filter(function(o){var n=awbN(o.awb),x=LATR[n];return x&&(x.consultado_em||'')!==antes[n]}).length;set('Consultando… '+f+' de '+lst.length+' feitas')};
+  var feitasR=0,conta=function(){var f=lst.filter(function(o){var n=awbN(o.awb),x=LATR[n];return x&&(x.consultado_em||'')!==antes[n]}).length;f=Math.min(lst.length,Math.max(f,feitasR));set('Consultando LATAM… '+f+' de '+lst.length+' AWB')};
   var tick=setInterval(conta,1000);
   try{conta();
-    var r=await roboLatamPedir(lst);clearInterval(tick);
+    var r=await roboLatamPedir(lst,function(fe){feitasR=fe;conta()});clearInterval(tick);
     var rev=lst.filter(function(o){var x=LATR[awbN(o.awb)];return x&&x.situacao==='REVISÃO MANUAL'}).length;
     RERR={em:new Date(),total:lst.length,lst:lst.map(function(o){var n=awbN(o.awb),x=LATR[n]||null;return {awb:o.awb,destino:o.destino,x:x,antes:antes[n]}}).filter(function(e){return !e.x||(e.x.consultado_em||'')===e.antes||e.x.status!=='ok'||e.x.situacao==='REVISÃO MANUAL'})};
     set('');toast('LATAM consultada: '+lst.length+' AWB'+(rev?' · '+rev+' para revisar (veja “Robô: revisar” no status)':'')+'. Situação e datas sendo aplicadas no Painel.');
