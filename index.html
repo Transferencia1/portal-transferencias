@@ -748,6 +748,10 @@ body{font-variant-numeric:tabular-nums}
 /* v2.14 — quadro de filtros fica fixo no topo ao rolar a página */
 .pfbox.pfnew{position:sticky;top:0;z-index:30;background:var(--surface);box-shadow:0 6px 18px rgba(17,20,28,.08)}
 @media (max-width:760px){.pfbox.pfnew{position:static;box-shadow:none}}
+
+/* v2.15 — Total volumes em negrito também no modo Editar */
+#tPainel td.tvc,#tPainel td.tvc .tvsum{font-weight:800!important;font-size:13.5px}
+#tPainel td.tvc input.pin{font-weight:800!important;font-size:13px!important}
 </style>
 <div class="wrap" id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1101,7 +1105,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.14',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Quadro de filtros fica fixo no topo ao rolar a página.';
+var VERSAO='2.16',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Cidades de origem e destino sempre em maiúsculas e sem acento no Painel.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1120,7 +1124,9 @@ function selRows(){var out=[];selDays().forEach(function(d){out=out.concat(days[
 function step(n){var k=dayKeys(),i=k.indexOf(ui.d)+n;if(i>=0&&i<k.length){ui.d=k[i];ui.t='';renderHead();renderBody()}}
 /* nomes de transportadora sempre em MAIÚSCULAS (evita duplicar "Furukawa" e "FURUKAWA") */
 function nice(n){return String(n||'').trim().replace(/\s+/g,' ').toUpperCase()}
-function upT(P){if(P&&!P._upT){(P.items||[]).forEach(function(x){if(x.t)x.t=nice(x.t)});(P.groups||[]).forEach(function(g){if(g.t)g.t=nice(g.t)});P._upT=1}return P}
+/* cidades de origem e destino sempre em MAIÚSCULAS e sem acento no Painel */
+function cidUp(v){return v==null?v:String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim()}
+function upT(P){if(P&&!P._upT){(P.items||[]).forEach(function(x){if(x.t)x.t=nice(x.t);if(x.o)x.o=cidUp(x.o);if(x.de)x.de=cidUp(x.de)});(P.groups||[]).forEach(function(g){if(g.t)g.t=nice(g.t);if(g.de)g.de=cidUp(g.de)});P._upT=1}return P}
 function carrTabs(){var m={};m[slug(SOL)]=SOL;Object.keys(fretes).forEach(function(id){var x=fretes[id],k=id.split('_')[0];if(!m[k])m[k]=x.transportadora});return Object.keys(m).map(function(k){return {id:k,nome:carr[k]?carr[k].nome:m[k]}}).sort(function(a,b){return a.nome.localeCompare(b.nome)})}
 function go(v){if(v==='banco'&&!podeBanco())v='painel';if(v!=='banco'&&ui.cad){ui.cad=false;renderCad()}ui.view=v;ui.tq='';ui.td='';ui.tt='';ui.tl=1000;renderNav();renderHead();renderBody()}
 /* Banco de dados: só para o gestor (quem pode editar); visitante e consulta veem apenas o Painel Transferências */
@@ -1601,7 +1607,7 @@ async function painelSaveAll(){
   Object.keys(P).forEach(function(oid){var c=P[oid],sp=peSpec(c.x),sheet=false;if(!c.vals)return;
     Object.keys(c.vals).forEach(function(f){if(f==='chegada'||f==='retirada'||f==='status'){(acUp[oid]=acUp[oid]||{})[f]=c.vals[f];return}
       if(sp[f]==='nt'){(ntUp[oid]=ntUp[oid]||{}).t=c.vals[f];ntUp[oid].x=c.x;return}
-      if(sp[f]==='ov'){var ov=c.vals[f];if(f==='d'){if(!isoD(ov))throw {msg:'Data do embarque inválida.'}}else if(f==='sac'||f==='cx'){ov=numBR(ov);if(ov!=null&&isNaN(ov))throw {msg:'Número inválido em '+(f==='sac'?'Sacas':'Caixas')+' (use 12 ou 12,5).'}}else if(f==='t'||f==='o'||f==='de')ov=f==='t'?nice(ov):String(ov||'').trim().toUpperCase();(ovUp[oid]=ovUp[oid]||{})[f]=ov==null?'':ov;return}
+      if(sp[f]==='ov'){var ov=c.vals[f];if(f==='d'){if(!isoD(ov))throw {msg:'Data do embarque inválida.'}}else if(f==='sac'||f==='cx'){ov=numBR(ov);if(ov!=null&&isNaN(ov))throw {msg:'Número inválido em '+(f==='sac'?'Sacas':'Caixas')+' (use 12 ou 12,5).'}}else if(f==='t'||f==='o'||f==='de')ov=f==='t'?nice(ov):cidUp(String(ov||''));(ovUp[oid]=ovUp[oid]||{})[f]=ov==null?'':ov;return}
       if(sp[f]==='mf'){var mv=c.vals[f];if(f==='d'&&!isoD(mv))throw {msg:'Data do embarque inválida.'};if(MFN[f]){mv=numBR(mv);if(mv!=null&&isNaN(mv))throw {msg:'Número inválido em '+f+' (use 12 ou 12,5).'}}(mUp[c.x.src.id]=mUp[c.x.src.id]||{})[MF[f]]=mv==null?'':mv;return}if(sp[f]==='ac'){var v=c.vals[f];if(f==='prev'){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(v);if(v&&!m)throw {msg:'Previsão inválida: use dd/mm/aaaa.'};v=m?(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''}if(f==='fr'){var t=String(v).replace(/R\$|\s/g,'');if(t.indexOf(',')>=0)t=t.replace(/\./g,'').replace(',','.');if(t&&!isFinite(+t))throw {msg:'Valor inválido: use números, ex. 513,02.'};v=t?+t:''}(acUp[oid]=acUp[oid]||{})[f==='prev'?'previsao':f==='fr'?'valor':'minuta']=v}else sheet=true});
     if(sheet){var k=c.x.src.col+'/'+c.x.src.id;(byDoc[k]=byDoc[k]||[]).push(c)}
     /* lançar data de chegada/retirada volta o status ao automático, a menos que o status também tenha sido escolhido agora */
@@ -1617,7 +1623,7 @@ async function painelSaveAll(){
     var bad=['sac','cx','pg','vg','fr'].filter(function(k){var n=numBR(v[k]);return n!=null&&isNaN(n)});if(bad.length)miss.push('número válido');
     if(miss.length){r.miss=miss;keepN.push(r);return}
     var id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sac=numBR(v.sac)||0,cx=numBR(v.cx)||0;
-    var doc={data:v.d,origem:String(v.o||'').trim(),destino:String(v.de).trim(),sacas:sac,caixas:cx,peso:numBR(v.pg),volumes:numBR(v.vg)!=null?numBR(v.vg):sac+cx,lacres:String(v.lac||'').trim(),obs:String(v.obs||'').trim(),operacao:v.op||'',transportadora:nice(v.t),minuta:String(v.min||'').trim(),cte:String(v.docs||'').trim(),criado_em:new Date().toISOString()};
+    var doc={data:v.d,origem:cidUp(String(v.o||'').trim()),destino:cidUp(String(v.de).trim()),sacas:sac,caixas:cx,peso:numBR(v.pg),volumes:numBR(v.vg)!=null?numBR(v.vg):sac+cx,lacres:String(v.lac||'').trim(),obs:String(v.obs||'').trim(),operacao:v.op||'',transportadora:nice(v.t),minuta:String(v.min||'').trim(),cte:String(v.docs||'').trim(),criado_em:new Date().toISOString()};
     Object.keys(doc).forEach(function(k){if(doc[k]==null)doc[k]=''});
     W.push(Store.doc('manuais/'+id).set(doc));MAN=Object.assign({},MAN);MAN[id]=doc;
     var ac={};if(v.prev)ac.previsao=v.prev;if(v.chegada)ac.chegada=v.chegada;if(v.retirada)ac.retirada=v.retirada;if(v.st)ac.status=v.st;var fv=numBR(v.fr);if(fv)ac.valor=fv;
