@@ -727,15 +727,11 @@ body{font-variant-numeric:tabular-nums}
 .lacw.open .lrest{display:contents}
 .lacw.open .lplus{order:5;margin-left:0}
 
-/* v2.08 — coluna Total volumes em azul claro */
-#tPainel td.tvc{background:#e2eeff!important;box-shadow:inset 1px 0 0 #d4e6fd,inset -1px 0 0 #d4e6fd}
-#tPainel td.tvc input.pin{background:#f5f9ff!important;border-color:#bcd6f7!important}
-#tPainel td.tvc input.pin.pend-c{background:#fff6cc!important;border-color:#e0b400!important}
-#tPainel td.tvc .tvsum{font-weight:800}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #tPainel td.tvc{background:#16243a!important;box-shadow:inset 1px 0 0 #22395a,inset -1px 0 0 #22395a}
-:root:not([data-theme="light"]) #tPainel td.tvc input.pin{background:#122033!important;border-color:#2b4a74!important}}
-:root[data-theme="dark"] #tPainel td.tvc{background:#16243a!important;box-shadow:inset 1px 0 0 #22395a,inset -1px 0 0 #22395a}
-:root[data-theme="dark"] #tPainel td.tvc input.pin{background:#122033!important;border-color:#2b4a74!important}
+/* v2.09 — coluna Total volumes: sem fundo, números em verde (divergência continua em vermelho) */
+#tPainel td.tvc:not(.dv),#tPainel td.tvc:not(.dv) .tvsum{color:#1f8f4f;font-weight:800}
+#tPainel td.tvc:not(.dv) input.pin{color:#1f8f4f;font-weight:700}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #tPainel td.tvc:not(.dv),:root:not([data-theme="light"]) #tPainel td.tvc:not(.dv) .tvsum,:root:not([data-theme="light"]) #tPainel td.tvc:not(.dv) input.pin{color:#52d388}}
+:root[data-theme="dark"] #tPainel td.tvc:not(.dv),:root[data-theme="dark"] #tPainel td.tvc:not(.dv) .tvsum,:root[data-theme="dark"] #tPainel td.tvc:not(.dv) input.pin{color:#52d388}
 </style>
 <div class="wrap" id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1089,7 +1085,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.08',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Coluna Total volumes destacada em azul claro.';
+var VERSAO='2.09',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Coluna Total volumes sem fundo azul, com os números em verde.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
