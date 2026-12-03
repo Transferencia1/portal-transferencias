@@ -680,6 +680,47 @@ body{font-variant-numeric:tabular-nums}
 /* v1.99 — modal sem cores nos cartões */
 .acard .amod,.acard .amod[class*="m-"]{--mc:var(--muted)!important;color:var(--fg)!important;background:var(--bg)!important;border:1px solid var(--line)!important}
 .acard .amod svg{color:var(--muted)}
+
+/* v2.02 — cartões sem estourar a largura (zoom 90% / telas largas) */
+.acards{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.acard{grid-template-columns:minmax(0,1fr)}
+.acard>*{min-width:0}
+.acard .atr{flex-wrap:nowrap}
+.acard .atr .amod{flex:none}
+.acard .atr .atn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acard .atr .aop{flex:none;margin-left:auto}
+.acard .asteps li span{white-space:nowrap}
+.acard .ahd .tag{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* v2.03 — rodapé do cartão: volumes com ícones, minuta inteira e previsão */
+.acard .avol{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+.acard .avol>span{display:flex;align-items:center;gap:6px;min-width:0}
+.acard .avol em{font-style:normal;font-size:11px;color:var(--muted)}
+.acard .avol b{font-size:15px;font-weight:800;color:var(--fg);margin-left:auto;padding-right:4px}
+.acard .avol b.z{color:var(--muted);font-weight:600}
+.acard .avol .tot b{color:var(--fg)}
+.acard .avol .tot em{color:var(--fg);font-weight:700}
+.acard .thic{width:22px!important;height:22px!important;border-radius:6px!important;margin:0!important;flex:none;top:0!important}
+.acard .thic svg{width:14px;height:14px}
+.acard .aml{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px}
+.acard .avol+.aml{border-top:1px solid var(--line);padding-top:9px}
+.acard .amk{display:inline-flex;align-items:center;gap:6px;color:var(--muted);min-width:86px}
+.acard .amv{font-size:13.5px;font-weight:700;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.acard .amv.late{color:var(--red-fg,#c0262d)}
+.acard .acopy{margin-left:auto;flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--muted);cursor:copy}
+.acard .acopy:hover{color:var(--fg);border-color:var(--muted)}
+
+/* v2.04 — anotações do gestor */
+#amodal .mnota{padding-top:0;margin-top:0}
+#amodal .mnota h3{display:flex;align-items:center;gap:8px}
+#amodal .mnota .thic{width:22px;height:22px;border-radius:6px;margin:0}
+#amodal .mnota textarea{width:100%;box-sizing:border-box;min-height:76px;resize:vertical;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font:inherit;font-size:14px}
+#amodal .mnota textarea:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(213,43,55,.15)}
+#amodal .mnrow{display:flex;align-items:center;gap:10px;margin-top:8px}#amodal .mnrow .btn{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+#tPainel td.anot{max-width:240px;min-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tPainel td.anot input.pin{width:220px!important}
+
+#amodal .mntxt{white-space:pre-wrap;font-size:14px;line-height:1.45;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 </style>
 <div class="wrap" id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1033,7 +1074,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.01',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Planilha LATAM: um único botão Salvar e publicar grava os volumes, publica e encerra o quadro de volumes.';
+var VERSAO='2.05',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Anotações visíveis para todos (inclusive painel público); só o gestor anota.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1408,6 +1449,10 @@ var COD={},CODN={},CODT=0;
 var MAN={};
 /* ajustes feitos no modo Editar em colunas que não existem na planilha da transportadora (sacas, caixas, lacres, obs, transportadora; na LATAM também origem e destino): ficam em ovr/<id da linha> e valem por cima da planilha */
 var OVR={};
+/* anotações do gestor por embarque: notas/<id da linha> {texto, por, em} — só gestor lê e grava */
+var NOTAS={};
+function notaOf(x){if(x&&x._pub)return x.nota||'';var n=x&&x.oid&&NOTAS[x.oid];return n&&n.texto||''}
+async function salvaNota(x,t){t=String(t||'').trim();var id=x.oid;if(!id)return;if(!t){await Store.doc('notas/'+id).delete();NOTAS=Object.assign({},NOTAS);delete NOTAS[id];return}var d={texto:t,por:(QUEM&&(QUEM.nome||QUEM.email))||'',em:new Date().toISOString()};await Store.doc('notas/'+id).set(d);NOTAS=Object.assign({},NOTAS);NOTAS[id]=d}
 var IGN={};
 function applyOvr(P){(P.items||[]).forEach(function(x){x._lac0=x.lac;var o=x.oid&&OVR[x.oid];if(!o)return;if(o.d&&isoD(o.d))x.d=o.d;['lac','obs'].forEach(function(k){if(k in o)x[k]=o[k]});['o','de','t'].forEach(function(k){if(o[k])x[k]=o[k]});['sac','cx'].forEach(function(k){if(k in o)x[k]=o[k]===''||o[k]==null?null:+o[k]})});return P}
 var numBR=function(v){var t=String(v==null?'':v).replace(/R\$|\s/g,'');if(!t)return null;if(t.indexOf(',')>=0)t=t.replace(/\./g,'').replace(',','.');var n=+t;return isFinite(n)?n:NaN};
@@ -1421,7 +1466,7 @@ var PUB=null,PUBV=0,PUBP=null,PUBS='',PUBT=0;
 function pubItem(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null;
   return {code:x.code||'',d:x.d,o:x.o||'',de:x.de||'',t:x.t||'',mod:modalOf(x.t)||'',op:x.op||'',gsm:!!x.gsm,sac:x.sac==null?null:x.sac,cx:x.cx==null?null:x.cx,
     vol:totVol(x),kg:kg||null,lac:x.lac||'',obs:x.obs||'',min:x.min||'',nf:x.nf||'',cliente:x.cliente||'',
-    prev:prevOf(x)||'',che:isoD(a.chegada)?a.chegada:'',ret:isoD(a.retirada)?a.retirada:'',stm:a.status||''}}
+    nota:notaOf(x),prev:prevOf(x)||'',che:isoD(a.chegada)?a.chegada:'',ret:isoD(a.retirada)?a.retirada:'',stm:a.status||''}}
 function pubBuild(){var P=buildPainel();return JSON.stringify(P.items.map(pubItem))}
 async function pubSave(force){if(!canWrite||!db||ui.state!=='ready')return;var s;try{s=pubBuild()}catch(e){return}
   if(!force&&s===PUBS)return;PUBS=s;try{await Store.doc('publico/painel').set({gerado_em:new Date().toISOString(),itens:JSON.parse(s)});if(force)toast('Painel público atualizado.')}catch(e){PUBS='';if(force)toast('Não foi possível atualizar o painel público.',true)}}
@@ -1509,25 +1554,27 @@ function confTag(x){var g=x.g,t=g?esc(g.de)+' em '+br(g.d)+': GSM '+fmt(g.vG)+' 
 }
 /* modo Editor do Painel: campos editáveis por origem e a coluna correspondente na planilha */
 /* fr (Valor) é lançado no Editor e guardado no acompanhamento; sem valor lançado vale o da planilha da transportadora */
-var PE={b:{d:'ov',min:'ac',prev:'ac',fr:'ac',t:/^transportadora$/,o:/^origem$/,de:/^destino$|^praca$/,obs:/^obs/,sac:/^sacas$/,cx:/^caixas$/,lac:/^lacres?$/,vg:/^total vol|^volumes?$/,pg:/^peso total/},
-  f:{d:'ov',sac:'ov',cx:'ov',lac:'ov',obs:'ov',t:'ov',prev:'ac',fr:'ac',o:/^cidade remetente$/,de:/^cidade destinatario$/,cli:/^destinatario$/,min:/minuta$/,vt:/^volumes?$/,pt:/^peso real$/},
-  g:{d:'ov',sac:'ov',cx:'ov',lac:'ov',obs:'ov',t:'ov',prev:'ac',fr:'ac',o:GRX.o,de:GRX.de,cli:GRX.dest,min:GRX.min,vt:GRX.vol,pt:GRX.peso},
-  m:{d:'mf',o:'mf',de:'mf',sac:'mf',cx:'mf',pg:'mf',vg:'mf',lac:'mf',obs:'mf',t:'mf',min:'mf',docs:'mf',fr:'ac',prev:'ac'},
-  l:{d:'ov',o:'ov',de:'ov',sac:'ov',cx:'ov',lac:'ov',obs:'ov',t:'ov',min:'ac',prev:'ac',fr:'ac',cli:/^destinatario name$/,vt:'vols',pt:/^chargeable weight$/}};
+var PE={b:{nota:'nt',d:'ov',min:'ac',prev:'ac',fr:'ac',t:/^transportadora$/,o:/^origem$/,de:/^destino$|^praca$/,obs:/^obs/,sac:/^sacas$/,cx:/^caixas$/,lac:/^lacres?$/,vg:/^total vol|^volumes?$/,pg:/^peso total/},
+  f:{nota:'nt',d:'ov',sac:'ov',cx:'ov',lac:'ov',obs:'ov',t:'ov',prev:'ac',fr:'ac',o:/^cidade remetente$/,de:/^cidade destinatario$/,cli:/^destinatario$/,min:/minuta$/,vt:/^volumes?$/,pt:/^peso real$/},
+  g:{nota:'nt',d:'ov',sac:'ov',cx:'ov',lac:'ov',obs:'ov',t:'ov',prev:'ac',fr:'ac',o:GRX.o,de:GRX.de,cli:GRX.dest,min:GRX.min,vt:GRX.vol,pt:GRX.peso},
+  m:{nota:'nt',d:'mf',o:'mf',de:'mf',sac:'mf',cx:'mf',pg:'mf',vg:'mf',lac:'mf',obs:'mf',t:'mf',min:'mf',docs:'mf',fr:'ac',prev:'ac'},
+  l:{nota:'nt',d:'ov',o:'ov',de:'ov',sac:'ov',cx:'ov',lac:'ov',obs:'ov',t:'ov',min:'ac',prev:'ac',fr:'ac',cli:/^destinatario name$/,vt:'vols',pt:/^chargeable weight$/}};
 function peSpec(x){if(!x.src)return {};if(x.src.col==='manuais')return PE.m;if(x.src.col==='dias')return PE.b;var d=fretes[x.src.id];return d&&d.fmt==='latam'?PE.l:d&&d.fmt==='generico'?PE.g:PE.f}
-function peVal(x,k){if(k==='prev'){var p=prevOf(x);return p?br(p):''}var v=x[k];if(k==='sac'&&!x.gsm&&v==null)v=x.vt;if(v==null)return '';if(typeof v==='number')return String(v).replace('.',',');if(k==='o'||k==='de')return String(v).replace(/\/[A-Z]{2}$/,'');return String(v)}
+function peVal(x,k){if(k==='prev'){var p=prevOf(x);return p?br(p):''}if(k==='nota')return notaOf(x);var v=x[k];if(k==='sac'&&!x.gsm&&v==null)v=x.vt;if(v==null)return '';if(typeof v==='number')return String(v).replace('.',',');if(k==='o'||k==='de')return String(v).replace(/\/[A-Z]{2}$/,'');return String(v)}
 /* aplica as alterações pendentes: agrupa por documento (uma gravação por dia/planilha) e grava as operações */
 async function painelSaveAll(){
   var P=ui.pchg,byDoc={},nOps=0,nRows=0;
-  var acUp={},mUp={},ovUp={};
+  var acUp={},mUp={},ovUp={},ntUp={};
   Object.keys(P).forEach(function(oid){var c=P[oid],sp=peSpec(c.x),sheet=false;if(!c.vals)return;
     Object.keys(c.vals).forEach(function(f){if(f==='chegada'||f==='retirada'||f==='status'){(acUp[oid]=acUp[oid]||{})[f]=c.vals[f];return}
+      if(sp[f]==='nt'){(ntUp[oid]=ntUp[oid]||{}).t=c.vals[f];ntUp[oid].x=c.x;return}
       if(sp[f]==='ov'){var ov=c.vals[f];if(f==='d'){if(!isoD(ov))throw {msg:'Data do embarque inválida.'}}else if(f==='sac'||f==='cx'){ov=numBR(ov);if(ov!=null&&isNaN(ov))throw {msg:'Número inválido em '+(f==='sac'?'Sacas':'Caixas')+' (use 12 ou 12,5).'}}else if(f==='t'||f==='o'||f==='de')ov=f==='t'?nice(ov):String(ov||'').trim().toUpperCase();(ovUp[oid]=ovUp[oid]||{})[f]=ov==null?'':ov;return}
       if(sp[f]==='mf'){var mv=c.vals[f];if(f==='d'&&!isoD(mv))throw {msg:'Data do embarque inválida.'};if(MFN[f]){mv=numBR(mv);if(mv!=null&&isNaN(mv))throw {msg:'Número inválido em '+f+' (use 12 ou 12,5).'}}(mUp[c.x.src.id]=mUp[c.x.src.id]||{})[MF[f]]=mv==null?'':mv;return}if(sp[f]==='ac'){var v=c.vals[f];if(f==='prev'){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(v);if(v&&!m)throw {msg:'Previsão inválida: use dd/mm/aaaa.'};v=m?(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''}if(f==='fr'){var t=String(v).replace(/R\$|\s/g,'');if(t.indexOf(',')>=0)t=t.replace(/\./g,'').replace(',','.');if(t&&!isFinite(+t))throw {msg:'Valor inválido: use números, ex. 513,02.'};v=t?+t:''}(acUp[oid]=acUp[oid]||{})[f==='prev'?'previsao':f==='fr'?'valor':'minuta']=v}else sheet=true});
     if(sheet){var k=c.x.src.col+'/'+c.x.src.id;(byDoc[k]=byDoc[k]||[]).push(c)}
     /* lançar data de chegada/retirada volta o status ao automático, a menos que o status também tenha sido escolhido agora */
     var u=acUp[oid];if(u&&(('chegada' in u)||('retirada' in u))&&!('status' in u))u.status=''});
   var W=[];
+  Object.keys(ntUp).forEach(function(oid){W.push(salvaNota(ntUp[oid].x,ntUp[oid].t));nRows++});
   /* ajustes por cima da planilha da transportadora */
   Object.keys(ovUp).forEach(function(oid){var nd=Object.assign({},OVR[oid]||{},ovUp[oid],{editado_em:new Date().toISOString()});W.push(Store.doc('ovr/'+oid).set(nd));OVR=Object.assign({},OVR);OVR[oid]=nd;nRows++});
   /* fretes manuais já existentes: grava os campos alterados */
@@ -1618,6 +1665,7 @@ function lacCell(v){var t=String(v||'').split(/[\s;,]+/).filter(Boolean);if(t.le
   var rest=t.slice(2),chip=function(x){return '<span class="lt">'+esc(x)+'</span>'};return '<div class="lacw" data-full="'+esc(t.join(' '))+'">'+t.slice(0,2).map(chip).join('')+'<button type="button" class="lplus" aria-expanded="false" aria-label="Mostrar mais '+rest.length+' lacres">+'+rest.length+'</button><div class="lrest">'+rest.map(chip).join('')+'</div></div>'}
 /* ícones dos títulos do Painel Transferências (traço + preenchimento suave "d"), por categoria de cor */
 var THI={
+  'Anotações':['doc','<path d="M4 2.5h7.5L14 5v10.5H4z"/><path d="M11.5 2.5V5H14"/><path class="d" d="M6.5 8.5h5M6.5 11h5M6.5 13.5h3"/>'],
 'Embarque':['doc','<path class="d" d="M2 9.6V3.2A1.2 1.2 0 0 1 3.2 2h6.4L16 8.4 8.4 16z"/><path d="M2 9.6V3.2A1.2 1.2 0 0 1 3.2 2h6.4L16 8.4 8.4 16z"/><circle class="f" cx="5.6" cy="5.6" r="1.3"/><path d="m8.2 10.6 2.4-2.4M9.8 12.2l2.4-2.4"/>'],
 'Data':['tempo','<rect x="2.5" y="3.5" width="13" height="12" rx="2.2"/><path class="d" d="M2.5 5.7a2.2 2.2 0 0 1 2.2-2.2h8.6a2.2 2.2 0 0 1 2.2 2.2V7h-13z"/><path d="M2.5 7h13M6 2v3M12 2v3"/><circle class="f" cx="6" cy="10" r=".9"/><circle class="f" cx="9" cy="10" r=".9"/><circle class="f" cx="12" cy="10" r=".9"/><circle class="f" cx="6" cy="13" r=".9"/><circle class="f" cx="9" cy="13" r=".9"/>'],
 'Origem':['lugar','<path class="d" d="M6.5 16.2S2 11.6 2 8.2a4.5 4.5 0 0 1 9 0c0 3.4-4.5 8-4.5 8z"/><path d="M6.5 16.2S2 11.6 2 8.2a4.5 4.5 0 0 1 9 0c0 3.4-4.5 8-4.5 8z"/><circle class="f" cx="6.5" cy="8.2" r="1.6"/><path d="M12 12.2h4.4M14.4 10.2l2 2-2 2"/>'],
@@ -1647,6 +1695,8 @@ var THI={
 };
 /* títulos em duas linhas para colunas mais estreitas: ícone + texto na 1ª linha, filtro e ordenação na 2ª */
 var THBR={'Total volumes':'Total<br>volumes','Data de chegada':'Data de <br>chegada'};
+/* ícone pequeno (o mesmo do título da coluna) para os cartões */
+function cIc(label){var i=THI[label];return i?'<span class="thic c-'+i[0]+'" aria-hidden="true"><svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+i[1]+'</svg></span>':''}
 function thI(label,cls){var i=THI[label];return '<th'+(cls?' class="'+cls+'"':'')+'>'+(i?'<span class="thic c-'+i[0]+'" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+i[1]+'</svg></span>':'')+(THBR[label]||label)+'</th>'}
 /* sugestão da busca: na primeira vez aparece como se estivesse sendo digitada */
 var PH={t:'Buscar destino, cliente, minuta, NF, lacre ou transportadora',i:0,on:false,done:false};
@@ -1657,7 +1707,7 @@ function phType(){if(PH.on||PH.done)return;var rm=window.matchMedia&&matchMedia(
 function pTxt(x){if(x.__t!=null&&!ui.pe)return x.__t;return x.__t=pTxt0(x)}
 function pTxt0(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,vpk=x.fr&&kg?x.fr/kg:null,num=function(v){return v==null||v===''?'':String(v)+' '+fmt(+v)};
   var conf=String(confTag(x)).replace(/<[^>]*>/g,' ');
-  return zN(nh([x.code,x.code?String(x.code).replace(/^EMB/,'PTF'):'',br(x.d),x.o,x.de,x.gsm?num(x.sac)+' '+num(x.cx)+' '+num(x.pg)+' '+num(x.vg):num(x.vt)+' '+num(x.pt),x.lac,x.obs,x.op,x.t,modalOf(x.t),x.min,prevOf(x)?br(prevOf(x)):'',isoD(a.chegada)?br(a.chegada):'',stPainel(x),isoD(a.retirada)?br(a.retirada):'',atendOf(x),slaOf(x),x.fr?money(x.fr):'',vpk?money(vpk):'',conf,x.docs,x.nf,x.cliente].join(' ').replace(/[\u00a0\u202f]/g,' ')))}
+  return zN(nh([x.code,x.code?String(x.code).replace(/^EMB/,'PTF'):'',br(x.d),x.o,x.de,x.gsm?num(x.sac)+' '+num(x.cx)+' '+num(x.pg)+' '+num(x.vg):num(x.vt)+' '+num(x.pt),x.lac,x.obs,x.op,x.t,modalOf(x.t),x.min,prevOf(x)?br(prevOf(x)):'',isoD(a.chegada)?br(a.chegada):'',stPainel(x),isoD(a.retirada)?br(a.retirada):'',atendOf(x),slaOf(x),x.fr?money(x.fr):'',vpk?money(vpk):'',conf,x.docs,x.nf,x.cliente,notaOf(x)].join(' ').replace(/[\u00a0\u202f]/g,' ')))}
 /* zeros à esquerda não contam na busca (000041742 = 41742), dos dois lados */
 function zN(t){return String(t).replace(/(^|[^\d,.\/])0+(?=\d)/g,'$1')}
 /* linha de frete novo (rascunho) no modo Editor: mesmas colunas do Painel; código provisório do dia */
@@ -1696,7 +1746,10 @@ function acompCards(L){if(!L.length)return '<div class="card empty"><b>Nenhum em
       
       '<ol class="asteps tl-'+(stCls(st)||'ok')+'" style="grid-template-columns:repeat('+steps.length+',1fr)">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d).slice(0,5)+'</small>':'')+'</li>'}).join('')+'</ol>'+
       '<div class="atr">'+modalIco(x.t,x._pub?x.mod:'')+(x.t?'<span class="atn">'+esc(x.t)+'</span>':'<span class="muted">sem transportadora</span>')+(x.op?'<span class="op op-'+x.op.toLowerCase()+' aop">'+esc(x.op)+'</span>':'')+'</div>'+
-      '<div class="ameta"><span>Previsão<b class="'+(late?'late':'')+'">'+(p?br(p):'—')+'</b></span><span>Volumes<b>'+(vol==null?'—':fmt(vol))+'</b></span><span>Minuta<b>'+esc(x.min||'—')+'</b></span></div>'+
+      (function(){var nv=function(v){return v==null||v===''?'<b class="z">—</b>':'<b'+(+v?'':' class="z"')+'>'+fmt(+v)+'</b>'},sc=x.sac!=null?x.sac:(x.gsm?0:null),cx=x.cx!=null?x.cx:(x.gsm?0:null);
+        return '<div class="avol"><span>'+cIc('Sacas')+'<em>Sacas</em>'+nv(sc)+'</span><span>'+cIc('Caixas')+'<em>Caixas</em>'+nv(cx)+'</span><span class="tot">'+cIc('Total volumes')+'<em>Total</em><b>'+(vol==null?'—':fmt(vol))+'</b></span></div>'+
+        '<div class="aml"><span class="amk">'+cIc('Minuta')+'Minuta</span><b class="amv mono">'+esc(x.min||'—')+'</b>'+(x.min?'<button type="button" class="acopy" data-min="'+esc(x.min)+'" title="Copiar minuta" aria-label="Copiar minuta '+esc(x.min)+'"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M3.5 10.5h-.2A1.3 1.3 0 0 1 2 9.2V3.3A1.3 1.3 0 0 1 3.3 2h5.9a1.3 1.3 0 0 1 1.3 1.3v.2"/></svg></button>':'')+'</div>'+
+        '<div class="aml"><span class="amk">'+cIc('Previsão')+'Previsão</span><b class="amv'+(late?' late':'')+'">'+(p?br(p):'—')+'</b></div>'})()+
       (x.cliente?'<div class="acli" title="'+esc(x.cliente)+'">'+esc(cliCurto(x.cliente))+'</div>':'')+'</article>'}).join('')+'</div>'}
 
 /* cartão aberto em pop-up com o detalhe do frete; valores, SLA, conferência e CT-e GSM só para o gestor */
@@ -1715,10 +1768,12 @@ function acompModal(x){var a=acompOf(x),p=prevOf(x),st=stPainel(x),h=hojeISO(),l
     '<div class="msec"><h3>Carga</h3><div class="mgrid">'+f('Sacas',x.sac==null?'':fmt(x.sac))+f('Caixas',x.cx==null?'':fmt(x.cx))+f('Total volumes',vol==null?'':fmt(vol))+f('Peso (kg)',kg?dec(kg):'')+f('Lacres',x.lac?esc(String(x.lac).split(/[\s;,]+/).filter(Boolean).join(' · ')):'','wide')+f('Obs',x.obs?esc(x.obs):'','wide')+'</div></div>'+
     '<div class="msec"><h3>Documentos</h3><div class="mgrid">'+f('Minuta',x.min?esc(x.min):'')+f('Nota fiscal',x.nf?esc(String(x.nf).split(/\s+/).filter(Boolean).join(' · ')):'')+(canWrite?f('CT-e GSM',x.docs?esc(String(x.docs).split(/\s+/).filter(Boolean).join(' · ')):''):'')+(canWrite&&x.xml?f('CT-e SOL (XML)',esc(x.xml.sol.join(' · '))):'')+f('Cliente',x.cliente?esc(x.cliente):'','wide')+'</div></div>'+
     (canWrite?'<div class="msec"><h3>Financeiro e conferência</h3><div class="mgrid">'+f('Valor do frete',x.fr?money(x.fr):'')+f('Valor por kg',vpk?money(vpk):'')+f('Conferência',confTag(x),'wide')+'</div></div>':'')+'</div>'+
+    (!canWrite&&notaOf(x)?'<div class="msec mnota"><h3>'+cIc('Anotações')+'Anotações</h3><div class="mntxt">'+esc(notaOf(x))+'</div></div>':'')+(canWrite&&x.oid&&!x._pub?(function(){var n=NOTAS[x.oid]||{};return '<div class="msec mnota"><h3>'+cIc('Anotações')+'Anotações</h3><textarea id="amNota" rows="3" placeholder="Escreva uma anotação sobre este embarque (todos que acessam o portal veem)">'+esc(n.texto||'')+'</textarea><div class="mnrow"><span class="note" id="amNotaInfo">'+(n.em?'Última edição'+(n.por?' por '+esc(n.por):'')+' em '+br(n.em.slice(0,10))+' '+n.em.slice(11,16):'')+'</span><button type="button" class="btn" id="amNotaSv">'+ico('save')+'Salvar anotação</button></div></div>'})():'')+
     '</div>';
   document.body.appendChild(o);document.documentElement.classList.add('amopen');
   var fechar=function(){o.remove();document.documentElement.classList.remove('amopen');document.removeEventListener('keydown',esc_)},esc_=function(e){if(e.key==='Escape')fechar()};
-  o.querySelector('.amx').onclick=fechar;o.onclick=function(e){if(e.target===o)fechar()};document.addEventListener('keydown',esc_);o.querySelector('.amx').focus()}
+  o.querySelector('.amx').onclick=fechar;o.onclick=function(e){if(e.target===o)fechar()};
+  var nsv=o.querySelector('#amNotaSv');if(nsv)nsv.onclick=async function(){nsv.disabled=true;try{await salvaNota(x,o.querySelector('#amNota').value);toast('Anotação salva.');var n=NOTAS[x.oid];o.querySelector('#amNotaInfo').textContent=n?'Última edição'+(n.por?' por '+n.por:'')+' agora':'Anotação apagada.';renderSoon()}catch(e){toast('Não foi possível salvar a anotação.',true)}nsv.disabled=false};document.addEventListener('keydown',esc_);o.querySelector('.amx').focus()}
 /* desempenho: o Painel desenha aos poucos (Tabela 200 linhas, Editor 100, cartões 60) e carrega mais ao rolar até o fim.
    Ordenar ou filtrar uma coluna desenha todas as linhas antes, para o resultado considerar tudo. */
 function PGS(){return (ui.pe&&canWrite)?100:pViewOf()==='acomp'?60:200}
@@ -1814,7 +1869,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
   
   '<div class="pff pfq"><span>'+ico('bolt')+'Período rápido</span><div class="pfseg" role="group" aria-label="Período rápido">'+[['hoje','Hoje'],['ontem','Ontem'],['7d','7 dias'],['mes','Este mês'],['mesant','Mês passado'],['','Tudo']].map(function(q){return '<button type="button" data-pq="'+q[0]+'" aria-pressed="'+((ui.prq||'')===q[0])+'">'+q[1]+'</button>'}).join('')+'</div></div>'+
   '<div class="pff"><span>'+ico('pin')+'Origem</span>'+mSel('pori','Todas as origens',os_.map(function(c){return [c,oset[c]]}))+'</div>'+'<div class="pff"><span>'+ico('flag')+'Destino</span>'+mSel('pdes','Todos os destinos',des_.map(function(c){return [c,deset[c]]}))+'</div>'+'<div class="pff"><span>'+ico('box')+'Operação</span>'+mSel('po','Todas',['Malote','SPOT','Multi'].map(function(o){return [o,o]}))+'</div>'+'<div class="pff"><span>'+ico('truck')+'Transportadora</span>'+mSel('pc','Todas',cs.map(function(c){return [c,c]}))+'</div>'+'<div class="pff"><span>'+ico('tag')+'Status</span>'+mSel('pst','Todos',STLIST.map(function(o){return [o,o]}))+'</div>'+((ui.pr||ui.pc||ui.po||ui.pst||ui.pq||ui.pori||ui.pdes)?'<button type="button" class="linkb pfclr" id="pfclr">'+ico('erase')+'Limpar filtros</button>':'')+'</div></div>'+
-  '@@PCARD@@<div class="card pcard'+(ED?' ped':'')+'"><div class="foot ptop"><b class="ptit">'+ico('table')+'Embarques</b><span class="pcount">'+Math.min(list.length,ui.pl)+' de '+list.length+' embarques</span>'+(ED?'<button class="btn nfbtn pnewb" id="pnew"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Novo embarque</button>':'')+'<span class="grow"></span><div class="pzoom" role="group" aria-label="Zoom da tabela"><button type="button" id="pzmn" title="Diminuir zoom da tabela" aria-label="Diminuir zoom da tabela">−</button><button type="button" id="pzv" title="Voltar para 100%">100%</button><button type="button" id="pzmp" title="Aumentar zoom da tabela" aria-label="Aumentar zoom da tabela">+</button></div></div><div class="tablebox"><table id="tPainel"><thead><tr>'+thI('Embarque','fcol')+thI('Data','th2')+thI('Origem')+thI('Destino')+thI('Sacas','n')+thI('Caixas','n')+thI('Peso','n')+thI('Total volumes','n tvol')+thI('Lacres')+thI('Obs')+thI('Operação','th2')+thI('Transportadora')+thI('Modal','th2')+thI('Minuta')+thI('Previsão','th2')+thI('Data de chegada','th2')+thI('Status')+thI('Data de retira')+thI('Atendimento')+thI('SLA')+thI('Valor','n')+thI('Valor por kg','n')+thI('Conferência')+thI('CT-e GSM')+thI('Nota Fiscal - NF')+thI('Cliente')+'</tr></thead><tbody>'+(ED?novosHtml(P):'')+
+  '@@PCARD@@<div class="card pcard'+(ED?' ped':'')+'"><div class="foot ptop"><b class="ptit">'+ico('table')+'Embarques</b><span class="pcount">'+Math.min(list.length,ui.pl)+' de '+list.length+' embarques</span>'+(ED?'<button class="btn nfbtn pnewb" id="pnew"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Novo embarque</button>':'')+'<span class="grow"></span><div class="pzoom" role="group" aria-label="Zoom da tabela"><button type="button" id="pzmn" title="Diminuir zoom da tabela" aria-label="Diminuir zoom da tabela">−</button><button type="button" id="pzv" title="Voltar para 100%">100%</button><button type="button" id="pzmp" title="Aumentar zoom da tabela" aria-label="Aumentar zoom da tabela">+</button></div></div><div class="tablebox"><table id="tPainel"><thead><tr>'+thI('Embarque','fcol')+thI('Data','th2')+thI('Origem')+thI('Destino')+thI('Sacas','n')+thI('Caixas','n')+thI('Peso','n')+thI('Total volumes','n tvol')+thI('Lacres')+thI('Obs')+thI('Operação','th2')+thI('Transportadora')+thI('Modal','th2')+thI('Minuta')+thI('Previsão','th2')+thI('Data de chegada','th2')+thI('Status')+thI('Data de retira')+thI('Atendimento')+thI('SLA')+thI('Valor','n')+thI('Valor por kg','n')+thI('Conferência')+thI('CT-e GSM')+thI('Nota Fiscal - NF')+thI('Cliente')+thI('Anotações','anot')+'</tr></thead><tbody>'+(ED?novosHtml(P):'')+
   (list.slice(0,ui.pl).map(function(x,xi){var dv=x.cat==='div',ek=ED,sp=ek?peSpec(x):{},pc=ui.pchg[x.oid]||{},fi=function(k,disp){var pv=pc.vals&&pc.vals[k]!=null;if(k==='lac'&&ek&&lacTrava(x))return '<span class="lklock">'+disp+'</span>';if(k==='t'&&ek&&sp[k]){var cv=pv?pc.vals[k]:peVal(x,k);return '<select class="tsel etsel'+(pv?' pend-c':'')+'" data-o="'+esc(peVal(x,k))+'" aria-label="Transportadora">'+trOpts(cv)+'</select>'}return ek&&sp[k]?'<input class="bin pin'+(pv?' pend-c':'')+'" data-k="'+k+'" data-o="'+esc(peVal(x,k))+'" value="'+esc(pv?pc.vals[k]:peVal(x,k))+'" aria-label="'+k+'">':disp};
     var M='<span class="muted">—</span>',st=stPainel(x),at=atendOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,vpk=x.fr&&kg?x.fr/kg:null;
     var opc=x.oid&&ED?(function(){var cur=pc.op||x.op;return '<select class="opsel op op-'+cur.toLowerCase()+(pc.op?' pend-c':'')+'" data-oid="'+esc(x.oid)+'" data-o="'+esc(x.op)+'" aria-label="Operação">'+['Malote','SPOT','Multi'].map(function(o){return '<option'+(o===cur?' selected':'')+'>'+o+'</option>'}).join('')+'</select>'})():x.op?'<span class="op op-'+x.op.toLowerCase()+'">'+esc(x.op)+'</span>':M;
@@ -1823,7 +1878,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
     '<td class="lac">'+fi('lac',x.lac?lacCell(x.lac):M)+'</td><td class="wr">'+fi('obs',x.obs?esc(x.obs):M)+'</td><td>'+opc+'</td><td>'+fi('t',esc(x.t))+'</td><td>'+modalTag(x.t)+'</td><td class="mono">'+fi('min',esc(x.min||'—'))+'</td>'+
     '<td class="mono">'+fi('prev',prevOf(x)?br(prevOf(x)):'')+'</td><td>'+dateCell(x,'chegada')+'</td><td>'+stCell(x)+'</td><td>'+dateCell(x,'retirada')+'</td>'+
     '<td>'+(at?'<span class="tag'+(at==='No prazo'?'':' pend')+'">'+at+'</span>':'')+'</td><td class="mono">'+slaOf(x)+'</td><td class="n">'+fi('fr',x.fr?money(x.fr):M)+'</td><td class="n vpk">'+(vpk?money(vpk):M)+'</td>'+
-    '<td>'+confTag(x)+''+'</td><td class="lac">'+fi('docs',x.docs?lacCell(x.docs):'<span class="muted">—</span>')+'</td><td class="lac">'+(x.nf?lacCell(x.nf):'<span class="muted">—</span>')+'</td><td title="'+esc(x.cliente||'')+'">'+(x.cliente?esc(cliCurto(x.cliente)):'<span class="muted">—</span>')+'</td></tr>'}).join('')||'<tr><td colspan="26" class="empty">Nenhum embarque com esses filtros.</td></tr>')+
+    '<td>'+confTag(x)+''+'</td><td class="lac">'+fi('docs',x.docs?lacCell(x.docs):'<span class="muted">—</span>')+'</td><td class="lac">'+(x.nf?lacCell(x.nf):'<span class="muted">—</span>')+'</td><td title="'+esc(x.cliente||'')+'">'+(x.cliente?esc(cliCurto(x.cliente)):'<span class="muted">—</span>')+'</td>'+'<td class="anot" title="'+esc(notaOf(x))+'">'+fi('nota',notaOf(x)?esc(notaOf(x)):'<span class="muted">—</span>')+'</td>'+'</tr>'}).join('')||'<tr><td colspan="27" class="empty">Nenhum embarque com esses filtros.</td></tr>')+
   '</tbody></table></div><div class="foot pbot">'+(list.length>ui.pl?'<button class="btn ghost" id="pmore">'+ico('more')+'Mostrar mais</button>':'<span>Conferência por data e destino: volumes GSM × volumes da transportadora</span>')+'</div></div>';
   var rs=stResumo(all.filter(function(x){return (!ui.pgk||(x.g&&gkey(x.g)===ui.pgk))&&pPer(x.d)&&mOk(ui.pc,x.t)&&mOk(ui.pori,cidK(x.o))&&mOk(ui.pdes,cidK(x.de))&&mOk(ui.po,x.op)&&(!q||pTxt(x).indexOf(q)>=0)}));
   if(PV==='acomp'){var k0=h.indexOf('@@PCARD@@');h=h.slice(0,k0)+rs+acompCards(list.slice(0,ui.pl))+(list.length>ui.pl?'<div class="foot"><span>'+ui.pl+' de '+list.length+' embarques</span><button class="btn ghost" id="pmore">'+ico('more')+'Mostrar mais</button></div>':'')}else h=h.replace('@@PCARD@@',rs);
@@ -1834,6 +1889,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
 if($('#pcols'))$('#pcols').onclick=function(){openCols(this)};
   document.querySelectorAll('[data-pv]').forEach(function(b){b.onclick=function(){ui.pv=b.dataset.pv;ui.pl=0;renderBody()}});
   /* gestor: botão Editar no cartão abre o embarque na Tabela, no modo Editar */
+  document.querySelectorAll('.acard .acopy').forEach(function(b){b.onclick=function(e){e.stopPropagation();var c=b.dataset.min,ok=function(){toast('Minuta '+c+' copiada.')};try{navigator.clipboard.writeText(c).then(ok,function(){toast('Minuta '+c)})}catch(x){toast('Minuta '+c)}};b.onkeydown=function(e){e.stopPropagation()}});
   document.querySelectorAll('.acard .aedit').forEach(function(b){b.onclick=function(e){e.stopPropagation();var x=ACL[+b.dataset.ae];if(!x)return;
     ui.pv='tab';ui.pe=true;ui.pfoc=x.oid;ui.pfocn=x.code||'';ui.pl=0;renderBody();
     setTimeout(function(){var tr=document.querySelector('#tPainel tr[data-oid="'+(window.CSS&&CSS.escape?CSS.escape(x.oid||''):x.oid)+'"]');if(!tr)return;tr.scrollIntoView({behavior:'smooth',block:'center'});tr.classList.add('aflash');setTimeout(function(){tr.classList.remove('aflash')},2200);var f=tr.querySelector('input.pin,select');if(f)f.focus({preventScroll:true})},60)};b.onkeydown=function(e){e.stopPropagation()}});
@@ -2383,6 +2439,7 @@ document.addEventListener('focusout',function(e){if(!ui.dirty)return;setTimeout(
   Store.collection('acomp').onSnapshot(function(s){acomp={};s.docs.forEach(function(d){acomp[d.id]=d.data()||{}});roboLatamDepois();if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('dt')))renderSoon()},function(){});
   Store.collection('regras').onSnapshot(function(s){regras={};s.docs.forEach(function(d){var x=d.data();if(x&&(x.contem||x.tipo==='gsm'))regras[d.id]=x});if(ui.cad)renderCad();if((ui.view==='transf'||ui.view==='painel')&&dayKeys().length)renderBody()},function(){});
   Store.collection('ops').onSnapshot(function(s){ops={};s.docs.forEach(function(d){var x=d.data();if(x&&x.op)ops[d.id]=x});if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('opsel')))renderSoon()},function(){});
+  if(canWrite)Store.collection('notas').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});NOTAS=o;var ae=document.activeElement;if(ae&&(ae.tagName==='TEXTAREA'||(ae.classList&&ae.classList.contains('pin'))))return;if(ui.view==='painel')renderSoon()},function(){});
   if(canWrite)Store.collection('ign').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});IGN=o;if(ui.view==='painel')renderSoon()},function(){});
   if(canWrite)Store.collection('ovr').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});OVR=o;if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('pin')))renderSoon()},function(){});
   Store.collection('manuais').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.data)o[d.id]=x});MAN=o;if(ui.view==='painel')renderSoon()},function(){});
