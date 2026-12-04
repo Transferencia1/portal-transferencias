@@ -1158,7 +1158,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.19',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Duas bases de origem (São Paulo e Rio de Janeiro): conferência GSM × transportadora por origem, destino e volumes.';
+var VERSAO='2.20',VERSAO_DATA='02/12/2026',VERSAO_MUDANCA='Copiar minuta LATAM no cartão copia só os números depois do 957-.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1988,7 +1988,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();
 if($('#pcols'))$('#pcols').onclick=function(){openCols(this)};
   document.querySelectorAll('[data-pv]').forEach(function(b){b.onclick=function(){ui.pv=b.dataset.pv;ui.pl=0;renderBody()}});
   /* gestor: botão Editar no cartão abre o embarque na Tabela, no modo Editar */
-  document.querySelectorAll('.acard .acopy').forEach(function(b){b.onclick=function(e){e.stopPropagation();var c=b.dataset.min,ok=function(){toast('Minuta '+c+' copiada.')};try{navigator.clipboard.writeText(c).then(ok,function(){toast('Minuta '+c)})}catch(x){toast('Minuta '+c)}};b.onkeydown=function(e){e.stopPropagation()}});
+  document.querySelectorAll('.acard .acopy').forEach(function(b){b.onclick=function(e){e.stopPropagation();/* minuta LATAM (957-XXXXXXXX): copia só os números depois do 957- */var c=String(b.dataset.min||'').trim().replace(/^957\s*-\s*/,''),ok=function(){toast('Minuta '+c+' copiada.')};try{navigator.clipboard.writeText(c).then(ok,function(){toast('Minuta '+c)})}catch(x){toast('Minuta '+c)}};b.onkeydown=function(e){e.stopPropagation()}});
   document.querySelectorAll('.acard .aedit').forEach(function(b){b.onclick=function(e){e.stopPropagation();var x=ACL[+b.dataset.ae];if(!x)return;
     ui.pv='tab';ui.pe=true;ui.pfoc=x.oid;ui.pfocn=x.code||'';ui.pl=0;renderBody();
     setTimeout(function(){var tr=document.querySelector('#tPainel tr[data-oid="'+(window.CSS&&CSS.escape?CSS.escape(x.oid||''):x.oid)+'"]');if(!tr)return;tr.scrollIntoView({behavior:'smooth',block:'center'});tr.classList.add('aflash');setTimeout(function(){tr.classList.remove('aflash')},2200);var f=tr.querySelector('input.pin,select');if(f)f.focus({preventScroll:true})},60)};b.onkeydown=function(e){e.stopPropagation()}});
