@@ -729,6 +729,7 @@ body{font-variant-numeric:tabular-nums}
 
 /* v2.09 — coluna Total volumes: sem fundo, números em verde (divergência continua em vermelho) */
 #tPainel td.tvc:not(.dv),#tPainel td.tvc:not(.dv) .tvsum{color:#1f8f4f;font-weight:800}
+tr.fempty td{text-align:left;padding:18px 16px!important;color:#8a4b00;background:#fff8ec;font-size:13.5px}tr.fempty svg{width:14px;height:14px;vertical-align:-2px;margin-right:6px}tr.fempty .linkb{margin-left:8px;font-weight:700}
 #tPainel td.tvc:not(.dv) input.pin{color:#1f8f4f;font-weight:700}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #tPainel td.tvc:not(.dv),:root:not([data-theme="light"]) #tPainel td.tvc:not(.dv) .tvsum,:root:not([data-theme="light"]) #tPainel td.tvc:not(.dv) input.pin{color:#52d388}}
 :root[data-theme="dark"] #tPainel td.tvc:not(.dv),:root[data-theme="dark"] #tPainel td.tvc:not(.dv) .tvsum,:root[data-theme="dark"] #tPainel td.tvc:not(.dv) input.pin{color:#52d388}
@@ -1004,6 +1005,8 @@ function sortT(tb){var tbl=document.getElementById(tb);if(!tbl)return;var st=SOR
 function applyFilt(tb){var tbl=document.getElementById(tb);if(!tbl)return;var F=FILT[tb]||{},ks=Object.keys(F).filter(function(k){return F[k]}),rs=[].slice.call(tbl.tBodies[0].rows).filter(function(r){return r.cells.length>1}),vis=0;
   var keepOk=tb!=='tPainel'||ui.recSig===filtSig();rs.forEach(function(r){var ok=r.classList.contains('novo')||(keepOk&&r.dataset.keep==='1')||ks.every(function(k){return F[k].indexOf(ftxt(r.cells[+k]))>=0});r.style.display=ok?'':'none';if(ok)vis++});
   var card=tbl.closest('.card'),fs=card&&card.querySelector('.foot span');if(fs){if(!fs.dataset.orig)fs.dataset.orig=fs.textContent;fs.textContent=ks.length?vis+' de '+rs.length+' linhas com filtro nas colunas':fs.dataset.orig}
+  var em=tbl.tBodies[0].querySelector('tr.fempty');if(em)em.remove();
+  if(ks.length&&!vis&&rs.length){var ths=tbl.querySelectorAll('thead th'),nm=ks.map(function(k){return ths[+k]?ths[+k].textContent.replace(/\s+/g,' ').trim():''}).filter(Boolean).join(', '),tr=document.createElement('tr');tr.className='fempty';tr.innerHTML='<td colspan="'+ths.length+'"><span>'+ico('erase')+'Nenhuma linha aparece por causa do filtro na(s) coluna(s) <b>'+esc(nm)+'</b>.</span> <button type="button" class="linkb">Limpar filtros das colunas</button></td>';tr.querySelector('button').onclick=function(){FILT[tb]={};var b2=card&&card.querySelector('.fclear');if(b2)b2.remove();sortT(tb)};tbl.tBodies[0].insertBefore(tr,tbl.tBodies[0].firstChild)}
   var lc=card&&card.querySelector('.fclear');if(ks.length&&!lc&&card){var f=card.querySelector('.foot');if(f){var b=document.createElement('button');b.type='button';b.className='btn ghost fclear';b.innerHTML=ico('erase')+'Limpar filtros das colunas';b.onclick=function(){FILT[tb]={};sortT(tb);b.remove()};f.insertBefore(b,fs&&fs.parentNode===f?fs.nextSibling:(f.children[1]||null))}}else if(!ks.length&&lc)lc.remove()}
 function openFilt(tb,ci,btn){closeFilt();var tbl=document.getElementById(tb),F=FILT[tb]||{},cur=F[ci];
   var rs=[].slice.call(tbl.tBodies[0].rows).filter(function(r){return r.cells.length>1});
@@ -1114,7 +1117,7 @@ async function readSheet(f,pick){
     all=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
   }
   /* linha de títulos: entre as primeiras 30, a que mais tem nomes de coluna conhecidos (ignora títulos/cabeçalhos de relatório acima) */
-  var KW=/^(data|data .*|origem|destino|cidade.*|uf.*|remetente|destinatario.*|peso.*|vol.*|volumes?|nf.*|n\S? .*|ct-?e.*|cte|md|minuta.*|frete.*|total frete|valor.*|transportadora|embarque|romaneio|obs.*|lacres?.*|sacas|caixas|situacao|issue date|cte number|destination station|shp\.orginstn|data frete|prazo.*)$/;
+  var KW=/^(data|data .*|origem|destino|cidade.*|uf.*|remetente|destinatario.*|peso.*|vol.*|volumes?|nf.*|n\S? .*|ct-?e.*|cte|md|minuta.*|frete.*|total frete|valor.*|transportadora|embarque|romaneio|obs.*|lacres?.*|sacas|caixas|caixas ?\(?spot\)?|situacao|issue date|cte number|destination station|shp\.orginstn|data frete|prazo.*)$/;
   var h=-1,best=0;all.slice(0,30).forEach(function(r,i){var n=r.filter(function(x){return KW.test(nh(x))}).length;if(n>best){best=n;h=i}});
   if(best<3)h=all.findIndex(function(r){return r.filter(function(x){return String(x).trim()!==''}).length>=2});if(h<0)h=0;
   var keep=[];(all[h]||[]).forEach(function(x,i){if(String(x).trim()!=='')keep.push(i)});
@@ -1126,10 +1129,10 @@ async function readSheet(f,pick){
 /* mapeadores: a partir dos títulos, transformam a linha crua nos campos usados pelo painel */
 function mapB(cols){
   var H=cols.map(nh),f1=function(re){return H.findIndex(function(x){return re.test(x)})};
-  var c={data:f1(/^data$/),origem:f1(/^origem$/),destino:f1(/^destino$|^praca$/),sacas:f1(/^sacas$/),ps:f1(/^peso sacas/),caixas:f1(/^caixas$/),pc:f1(/^peso caixas/),vol:f1(/^total vol|^volumes?$/),pt:f1(/^peso total/),obs:f1(/^obs/),tr:f1(/^transportadora$/),emb:f1(/^embarque$/),rom:f1(/^romaneio$/),sit:f1(/^situacao$/),lt:f1(/^lacres? tellerina/),lac:f1(/^lacres?$/),op:f1(/^operacao$|^tipo de operacao$/)};
+  var c={data:f1(/^data$/),origem:f1(/^origem$/),destino:f1(/^destino$|^praca$/),sacas:f1(/^sacas$/),ps:f1(/^peso sacas/),caixas:f1(/^caixas$/),cxs:f1(/^caixas\s*\(?\s*spot\s*\)?$/),pc:f1(/^peso caixas/),vol:f1(/^total vol|^volumes?$/),pt:f1(/^peso total/),obs:f1(/^obs/),tr:f1(/^transportadora$/),emb:f1(/^embarque$/),rom:f1(/^romaneio$/),sit:f1(/^situacao$/),lt:f1(/^lacres? tellerina/),lac:f1(/^lacres?$/),op:f1(/^operacao$|^tipo de operacao$/)};
   var miss=[['data','DATA'],['destino','DESTINO'],['tr','TRANSPORTADORA']].filter(function(k){return c[k[0]]<0}).map(function(k){return k[1]});
   var fn=function(r){var g=function(k){return c[k]>=0?r[c[k]]:''};var d=iso(g('data'));if(!d||!tx(g('destino')))return null;
-    return {data:d,destino:tx(g('destino')),transportadora:tx(g('tr')),romaneio:tx(g('rom')),origem:tx(g('origem')),embarque:tx(g('emb')),sacas:num(g('sacas')),peso_sacas:num(g('ps')),caixas:num(g('caixas')),peso_caixas:num(g('pc')),volumes:num(g('vol')),peso_total:num(g('pt')),obs:tx(g('obs')),lacres_tellerina:tx(g('lt')),lacres:tx(g('lac')),situacao:tx(g('sit')),operacao:tx(g('op')),raw:r.slice()}};
+    return {data:d,destino:tx(g('destino')),transportadora:tx(g('tr')),romaneio:tx(g('rom')),origem:tx(g('origem')),embarque:tx(g('emb')),sacas:num(g('sacas')),peso_sacas:num(g('ps')),caixas:(function(){var a=num(g('caixas')),b=num(g('cxs'));return a==null&&b==null?a:(+a||0)+(+b||0)})(),peso_caixas:num(g('pc')),volumes:num(g('vol')),peso_total:num(g('pt')),obs:tx(g('obs')),lacres_tellerina:tx(g('lt')),lacres:tx(g('lac')),situacao:tx(g('sit')),operacao:tx(g('op')),raw:r.slice()}};
   fn.miss=miss;return fn;
 }
 function mapF(cols){
@@ -1157,7 +1160,7 @@ function mapL(cols,date,vols){
   var miss=[['cte','CTE Number'],['o','SHP.orginstn'],['d','Destination Station']].filter(function(k){return c[k[0]]<0}).map(function(k){return k[1]});
   var fn=function(r){var g=function(k){return c[k]>=0?String(r[c[k]]==null?'':r[c[k]]).trim():''};var cte=g('cte');if(!cte||!date)return null;
     var o=g('o').toUpperCase(),d=g('d').toUpperCase(),oi=IATA[o]||[o,''],di=IATA[d]||[d,''];
-    var vv=vols&&vols[cte];return {data:date,cte:cte,mod:'Aéreo',min:(g('pre')?g('pre')+'-':'')+g('awb'),nf:g('nf').replace(/;/g,' '),rem:'',oc:oi[0],ouf:oi[1],dest:g('dest')||g('rec')||g('tom'),dc:di[0],duf:di[1],ia:d,vol:(vv===undefined||vv===null||vv==='')?null:num(vv),peso:num(g('peso')),tax:num(g('peso')),vnf:0,fr:num(g('fr')),pz:'',ult:[g('st'),g('tp')].filter(Boolean).join(' · '),dult:g('em'),raw:r.slice()}};
+    var vv=vols&&vols[cte];return {data:date,cte:cte,mod:'Aéreo',min:(g('pre')?g('pre')+'-':'')+g('awb'),nf:g('nf').replace(/;/g,' '),rem:'',oc:oi[0],ouf:oi[1],dest:g('dest')||g('rec')||g('tom'),dc:di[0],duf:di[1],ia:d,vol:(vv===undefined||vv===null||vv==='')?null:num(vv),peso:num(g('peso')),tax:num(g('peso')),vnf:0,fr:num(g('fr')),pz:'',ult:[g('st'),g('tp')].filter(Boolean).join(' · '),dult:g('em'),prod:g('prod'),raw:r.slice()}};
   fn.miss=miss;return fn;
 }
 /* modelo genérico (Concept, DFL e semelhantes): data do embarque, origem, destino, volumes, peso, valor; colunas achadas pelo nome */
@@ -1192,7 +1195,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.28',VERSAO_DATA='04/12/2026',VERSAO_MUDANCA='Filtros das colunas Origem, Destino, Operação, Transportadora e Status ligados aos filtros rápidos de mesmo nome.';
+var VERSAO='2.32',VERSAO_DATA='07/12/2026',VERSAO_MUDANCA='Correção: filtro nas colunas vale para a lista inteira (também no modo Editar); aviso quando ele esconde todas as linhas.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1503,23 +1506,28 @@ function effDest(f){var dn=slug(f.dest);var ks=Object.keys(regras);for(var i=0;i
 /* casamento em etapas: 'exato' (mesmo volume) e depois 'resto' (peso mais próximo sem volume; qualquer volume).
    st guarda hits/used entre as etapas para dar prioridade ao frete do dia seguinte com volume exato antes do casamento solto */
 /* frete marcado para ficar fora da conferência com a GSM (acomp/<oid>.semconf): aparece no Painel, mas não casa nem conta na conferência */
+/* LATAM: Commodity Description também confere o tipo do embarque GSM
+   SPOT com caixas ↔ "CARGA GERAL - ESPECIFICAR" · Malote com sacas ↔ "Documentos" ou "Malote" (outros valores ou vazio: não restringe) */
+function prodOf(id,f){if(f.prod!=null)return f.prod;var x=fretes[id];if(!x||x.fmt!=='latam'||!f.raw)return '';var ci=(x.cols||[]).map(nh).indexOf('commodity description');return ci>=0?String(f.raw[ci]==null?'':f.raw[ci]):''}
+function gsmKind(r,op){var n=nh(op||opOf(r));if(/spot/.test(n)&&(+r.caixas||0)>0)return 'cx';if(/malote/.test(n)&&(+r.sacas||0)>0)return 'doc';return ''}
+function prodOk(kind,id,f){if(!kind)return true;var x=fretes[id];if(!x||x.fmt!=='latam')return true;var p=nh(prodOf(id,f)).replace(/\s+/g,' '),lk=/^carga geral/.test(p)?'cx':/^(documentos?|malote)$/.test(p)?'doc':'';return !lk||lk===kind}
 function semConf(id,f){var a=acomp['o_'+id+'_'+slug(f.cte)];return !!(a&&a.semconf)}
 /* embarques GSM que a transportadora levou juntos num frete só (ex.: Feira de Santana vai com Salvador pela LATAM, pela regra de destino):
    antes da conferência linha a linha, os embarques do dia são agrupados por transportadora, origem, destino (já com a regra) e operação (Malote/SPOT/Multi);
    só entram grupos com pelo menos uma linha cujo destino veio de regra (ex.: Feira de Santana → Salvador);
    se a soma dos volumes do grupo bate com um frete ainda livre, o frete vale para todas as linhas do grupo (valor só na primeira). */
 function combinaDay(d,L,KB,st){var G={};L.forEach(function(r,i){if(st.hits[i])return;var did=slug(r.transportadora)+'_'+d;if(!fretes[did])return;
-    var gid='g_'+d+'_'+slug(KB[i]),op=(ops[gid]&&ops[gid].op)||opOf(r),k=did+'|'+slug(r.origem)+'|'+gsmDest(r)+'|'+op;var gg=(G[k]=G[k]||{did:did,o:slug(r.origem),de:gsmDest(r),ix:[],regra:false});gg.ix.push(i);if(nh(gsmDestNome(r)||'')!==nh(r.destino||''))gg.regra=true});
+    var gid='g_'+d+'_'+slug(KB[i]),op=(ops[gid]&&ops[gid].op)||opOf(r),k=did+'|'+slug(r.origem)+'|'+gsmDest(r)+'|'+op;var gg=(G[k]=G[k]||{did:did,o:slug(r.origem),de:gsmDest(r),kd:gsmKind(r,op),ix:[],regra:false});gg.ix.push(i);if(nh(gsmDestNome(r)||'')!==nh(r.destino||''))gg.regra=true});
   st.comb=st.comb||{};
   Object.keys(G).forEach(function(k){var g=G[k];if(g.ix.length<2||!g.regra)return;var soma=g.ix.reduce(function(a,i){return a+(+L[i].volumes||0)},0);
-    var f=fretes[g.did].linhas.filter(function(f){return slug(f.oc)===g.o&&effDest(f)===g.de&&!semConf(g.did,f)&&!st.used[f.cte]&&f.vol!=null&&(+f.vol||0)===soma})[0];if(!f)return;
+    var f=fretes[g.did].linhas.filter(function(f){return slug(f.oc)===g.o&&effDest(f)===g.de&&!semConf(g.did,f)&&prodOk(g.kd,g.did,f)&&!st.used[f.cte]&&f.vol!=null&&(+f.vol||0)===soma})[0];if(!f)return;
     g.ix.forEach(function(i,n){st.hits[i]=f;if(n)st.comb[i]=1});st.used[f.cte]=1})}
 function matchDay(d,rows,fase,st){
   st=st||{hits:new Array(rows.length),used:{}};var hits=st.hits,used=st.used;
   var cands=rows.map(function(r){
     var doc=fretes[slug(r.transportadora)+'_'+d];if(!doc)return [];
     var o=slug(r.origem),de=gsmDest(r);
-    var did=slug(r.transportadora)+'_'+d;return doc.linhas.filter(function(f){return slug(f.oc)===o&&effDest(f)===de&&!semConf(did,f)});
+    var did=slug(r.transportadora)+'_'+d,kd=gsmKind(r);return doc.linhas.filter(function(f){return slug(f.oc)===o&&effDest(f)===de&&!semConf(did,f)&&prodOk(kd,did,f)});
   });
   var pass=function(exact){rows.forEach(function(r,i){
     if(hits[i])return;
@@ -1626,15 +1634,15 @@ function buildPainel0(){
      pode ser completado por um frete de dia vizinho (até 3 dias antes ou depois) cujo volume bata com a SOMA do grupo.
      Corrige a planilha da LATAM salva com data diferente da do embarque GSM (ex.: AWB de Feira de Santana + Salvador). */
   P1.forEach(function(P){var G={};P.L.forEach(function(r,i){if(P.hits[i])return;var ck=slug(r.transportadora);if(ATRAS.indexOf(ck)<0)return;
-      var gid='g_'+P.d+'_'+slug(P.KB[i]),op=(ops[gid]&&ops[gid].op)||opOf(r),k=ck+'|'+slug(r.origem)+'|'+gsmDest(r)+'|'+op;(G[k]=G[k]||{ck:ck,o:slug(r.origem),de:gsmDest(r),ix:[]}).ix.push(i)});
+      var gid='g_'+P.d+'_'+slug(P.KB[i]),op=(ops[gid]&&ops[gid].op)||opOf(r),k=ck+'|'+slug(r.origem)+'|'+gsmDest(r)+'|'+op;(G[k]=G[k]||{ck:ck,o:slug(r.origem),de:gsmDest(r),kd:gsmKind(r,op),ix:[]}).ix.push(i)});
     Object.keys(G).forEach(function(k){var g=G[k],soma=g.ix.reduce(function(a,i){return a+(+P.L[i].volumes||0)},0);if(!soma)return;
       var ids=Object.keys(fretes).filter(function(id){if(id.split('_')[0]!==g.ck)return false;var n=dd(fretes[id].data,P.d);return n!==0&&Math.abs(n)<=3}).sort(function(a,b){return Math.abs(dd(fretes[a].data,P.d))-Math.abs(dd(fretes[b].data,P.d))});
-      ids.some(function(id){var x=fretes[id],f=x.linhas.filter(function(f){return !used[id+'|'+f.cte]&&f.vol!=null&&(+f.vol||0)===soma&&slug(f.oc)===g.o&&effDest(f)===g.de&&!semConf(id,f)})[0];if(!f)return false;
+      ids.some(function(id){var x=fretes[id],f=x.linhas.filter(function(f){return !used[id+'|'+f.cte]&&f.vol!=null&&(+f.vol||0)===soma&&slug(f.oc)===g.o&&effDest(f)===g.de&&!semConf(id,f)&&prodOk(g.kd,id,f)})[0];if(!f)return false;
         g.ix.forEach(function(i,n){P.hits[i]=f;P.fd[i]=x.data;if(n)P.comb[i]=1});used[id+'|'+f.cte]=1;moved[id+'|'+f.cte]=P.d;return true})})});
   Object.keys(fretes).sort(function(a,b){return fretes[a].data<fretes[b].data?-1:1}).forEach(function(id){var x=fretes[id],ck=id.split('_')[0];if(ATRAS.indexOf(ck)<0)return;
     x.linhas.forEach(function(f){if(used[id+'|'+f.cte]||f.vol==null||semConf(id,f))return;var v=+f.vol,de=effDest(f),o=slug(f.oc);
       PD.some(function(P){var n=dd(x.data,P.d);if(n<1||n>JAN)return false;
-        var i=P.L.findIndex(function(r,i){return !P.hits[i]&&slug(r.transportadora)===ck&&slug(r.origem)===o&&gsmDest(r)===de&&(+r.volumes||0)===v});
+        var i=P.L.findIndex(function(r,i){return !P.hits[i]&&slug(r.transportadora)===ck&&slug(r.origem)===o&&gsmDest(r)===de&&(+r.volumes||0)===v&&prodOk(gsmKind(r),id,f)});
         if(i<0)return false;P.hits[i]=f;P.fd[i]=x.data;used[id+'|'+f.cte]=1;moved[id+'|'+f.cte]=P.d;return true})})});
   /* 3º passo: o que sobrou no mesmo dia (peso mais próximo / volume diferente), sem reutilizar fretes já usados pelo dia anterior */
   P1.forEach(function(P){P.L.forEach(function(r,i){var h=P.hits[i];if(h&&!P.fd[i])P.st.used[h.cte]=1});
@@ -1721,7 +1729,7 @@ async function painelSaveAll(){
   for(var k in byDoc){var cs=byDoc[k],x0=cs[0].x,isB=x0.src.col==='dias',doc=isB?days[x0.src.id]:fretes[x0.src.id];
     var lin=doc.linhas.slice(),dc=doc.cols||(isB?DEF_B:DEF_F),H=dc.map(nh),vols=Object.assign({},doc.vols||{}),nd=Object.assign({},doc);
     cs.forEach(function(c){var row=lin[c.x.src.i],sp=peSpec(c.x),raw=rawOf(row,isB,doc.data).slice();
-      Object.keys(c.vals).forEach(function(f){var re=sp[f];if(!re||re==='ac')return;if(re==='vols'){vols[row.cte]=c.vals[f];return}var ci=H.findIndex(function(h){return re.test(h)});if(ci>=0)raw[ci]=c.vals[f]});
+      Object.keys(c.vals).forEach(function(f){var re=sp[f];if(!re||re==='ac')return;if(re==='vols'){vols[row.cte]=c.vals[f];return}var ci=H.findIndex(function(h){return re.test(h)});if(ci>=0)raw[ci]=c.vals[f];/* caixas editadas no painel = total; zera a coluna Caixas (spot) para não somar duas vezes */if(f==='cx'&&isB){var cs2=H.findIndex(function(h){return /^caixas\s*\(?\s*spot\s*\)?$/.test(h)});if(cs2>=0)raw[cs2]=''}});
       if(doc.fmt==='latam')nd.vols=vols;
       var nr=mapperFor(nd,isB)(raw);if(!nr)throw {msg:'Dados inválidos na linha de '+(row.destino||row.dc||'')+'.'};nr._ed=new Date().toISOString();lin[c.x.src.i]=nr;nRows++});
     nd.linhas=lin;nd.cols=dc;nd.editado_em=new Date().toISOString();
@@ -1775,9 +1783,9 @@ var hojeISO=function(){var n=new Date();return n.getFullYear()+'-'+String(n.getM
 function stAuto(x){var a0=acompOf(x),p=prevOf(x),h=hojeISO(),pc=ui.pe&&x.oid?pendV(x,'chegada'):null,pr=ui.pe&&x.oid?pendV(x,'retirada'):null,a={chegada:pc!=null?pc:a0.chegada,retirada:pr!=null?pr:a0.retirada};if(a.retirada)return 'Retirado';
   if(a.chegada){if(p&&a.chegada<=p&&h>p)return 'Atraso retira';return 'Disponível para retira'}
   if(p&&h>p)return 'Atrasado';return 'Aguardando embarque'}
-var STMAN=['Disponível para retira','Retirado','Em Brasília','Cancelar','Cancelado','Chegada parcial','Retira parcial','Pendente','Fiscalização','Extravio'];
+var STMAN=['Atrasado','Atraso retira','Disponível para retira','Retirado','Em Brasília','Cancelar','Cancelado','Chegada parcial','Retira parcial','Pendente','Fiscalização','Extravio'];
 function stPainel(x){var a=acompOf(x),m=a.status==='Disponível'?'Disponível para retira':a.status;return m||stAuto(x)}
-var STLIST=['Aguardando embarque','Atrasado','Atraso retira'].concat(STMAN);
+var STLIST=['Aguardando embarque'].concat(STMAN);
 var stCls=function(st){return st==='Retirado'?'':st==='Cancelar'?'xred':/^(Cancelado|Extravio)$/.test(st)?'xredt':/^(Disponível|Disponível para retira)$/.test(st)?'info':/^(Parcial|Chegada parcial|Retira parcial|Pendente|Fiscalização)$/.test(st)?'ora':/^(Aguardando embarque|Em Brasília)$/.test(st)?'warn':'pend'};
 function stCell(x){var a=acompOf(x),st=stPainel(x),rb=roboNota(x);if(!(canWrite&&ui.pe))return '<span class="tag '+stCls(st)+'">'+st+'</span>'+rb;
   var au=stAuto(x),o=a.status||'',pv=pendV(x,'status'),cur=pv!=null?pv:o;return '<select class="ast tag '+stCls(cur||au)+(pv!=null?' pend-c':'')+'" data-o="'+esc(o)+'" aria-label="Status"><option value="">'+au+(cur?' (automático)':'')+'</option>'+STMAN.map(function(m){return '<option'+(cur===m?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'+rb}
@@ -1949,7 +1957,7 @@ function openMSel(btn){var k=btn.dataset.k,M=MSO[k];if(!M)return;var was=documen
   p.querySelector('.mok').onclick=function(){apply(boxes().filter(function(b){return b.checked}).map(function(b){return b.value}))};
   setTimeout(function(){document.addEventListener('mousedown',mselOut,true)},0)}
 function pPer(d){var r=ui.pr;if(!r)return true;return (!r.de||d>=r.de)&&(!r.ate||d<=r.ate)}
-function renderPainel(){if(!ui.pl)ui.pl=PGS();
+function renderPainel(){if(!ui.pl)ui.pl=PGS();/* com filtro nas colunas, desenha todas as linhas: o filtro vale para a lista inteira, não só para a primeira página */var FT=FILT.tPainel||{};if(Object.keys(FT).some(function(k){return FT[k]}))ui.pl=1e9;
   var el=$('#body'),P=upT(buildPainel()),all=P.items,ED=!!(ui.pe&&canWrite);
   if(!all.length){el.innerHTML='<div class="card empty"><b>'+(ui.state==='loading'?'Carregando…':'Nenhuma planilha enviada ainda')+'</b></div>';return}
   var dset={},cset={},oset={},deset={};all.forEach(function(x){dset[x.d]=1;cset[x.t]=1;var ko=cidK(x.o),kd=cidK(x.de);if(ko&&!oset[ko])oset[ko]=cidL(x.o);if(kd&&!deset[kd])deset[kd]=cidL(x.de)});var os_=Object.keys(oset).sort(),des_=Object.keys(deset).sort();
@@ -2036,7 +2044,7 @@ if($('#pcols'))$('#pcols').onclick=function(){openCols(this)};
   document.querySelectorAll('[data-pq]').forEach(function(b){b.onclick=function(){ui.prq=b.dataset.pq;ui.pr=prQuick(ui.prq);ui.pl=0;renderBody()}});
   if($('#plat'))$('#plat').onclick=function(){roboLatamManual()};
   if($('#platerr'))$('#platerr').onclick=function(){roboLatamErrosTxt()};
-  if($('#pfclr'))$('#pfclr').onclick=function(){ui.pfoc='';ui.pfocn='';ui.pr=null;ui.prq='';ui.pori='';ui.pdes='';ui.pc='';ui.po='';ui.pst='';ui.pq='';ui.pl=0;renderBody()};
+  if($('#pfclr'))$('#pfclr').onclick=function(){FILT.tPainel={};ui.pfoc='';ui.pfocn='';ui.pr=null;ui.prq='';ui.pori='';ui.pdes='';ui.pc='';ui.po='';ui.pst='';ui.pq='';ui.pl=0;renderBody()};
   phType();
   /* busca: espera uma pausa curta na digitação (140 ms) e redesenha uma vez só, mantendo o cursor */
   $('#pq').oninput=function(e){ui.pq=e.target.value;ui.pl=0;clearTimeout(PQT);PQT=setTimeout(function(){var i=$('#pq'),p=i?i.selectionStart:null,f=document.activeElement===i;renderBody();var n=$('#pq');if(n&&f){n.focus();if(p!=null)n.setSelectionRange(p,p)}},140)};
