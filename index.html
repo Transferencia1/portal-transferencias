@@ -1010,7 +1010,9 @@ function applyFilt(tb){var tbl=document.getElementById(tb);if(!tbl)return;var F=
   var lc=card&&card.querySelector('.fclear');if(ks.length&&!lc&&card){var f=card.querySelector('.foot');if(f){var b=document.createElement('button');b.type='button';b.className='btn ghost fclear';b.innerHTML=ico('erase')+'Limpar filtros das colunas';b.onclick=function(){FILT[tb]={};sortT(tb);b.remove()};f.insertBefore(b,fs&&fs.parentNode===f?fs.nextSibling:(f.children[1]||null))}}else if(!ks.length&&lc)lc.remove()}
 function openFilt(tb,ci,btn){closeFilt();var tbl=document.getElementById(tb),F=FILT[tb]||{},cur=F[ci];
   var rs=[].slice.call(tbl.tBodies[0].rows).filter(function(r){return r.cells.length>1});
-  var vals={};rs.forEach(function(r){var v=ftxt(r.cells[ci]);vals[v]=(vals[v]||0)+1});
+  /* filtros dinâmicos: a lista mostra só os valores das linhas que passam nos filtros das OUTRAS colunas */
+  var oth=Object.keys(F).filter(function(k){return F[k]&&+k!==ci});
+  var vals={};rs.forEach(function(r){if(!r.classList.contains('novo')&&!oth.every(function(k){return F[k].indexOf(ftxt(r.cells[+k]))>=0}))return;var v=ftxt(r.cells[ci]);vals[v]=(vals[v]||0)+1});
   var ks=Object.keys(vals).sort(function(a,b){if(a==='')return 1;if(b==='')return -1;var na=sval({innerText:a,querySelector:function(){return null}}),nb=sval({innerText:b,querySelector:function(){return null}});if(typeof na==='number'&&typeof nb==='number')return na-nb;return a.localeCompare(b,'pt',{numeric:true})});
   var p=document.createElement('div');p.id='fpop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Filtro da coluna');
   p.innerHTML='<input type="search" class="fq" placeholder="Buscar valor" aria-label="Buscar valor"><label class="fall"><input type="checkbox" class="fa"> Selecionar tudo</label><div class="flist">'+ks.map(function(k){return '<label><input type="checkbox" value="'+esc(k)+'"'+(!cur||cur.indexOf(k)>=0?' checked':'')+'> <span>'+(k===''?'<i>(vazio)</i>':esc(k))+'</span> <small>'+vals[k]+'</small></label>'}).join('')+'</div><div class="frow"><button class="btn ghost fx">'+ico('erase')+'Limpar</button><button class="btn fok">'+ico('ok')+'Aplicar</button></div>';
@@ -1195,7 +1197,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.35',VERSAO_DATA='07/12/2026',VERSAO_MUDANCA='Planilhas GSM já salvas também passam a somar a coluna Caixas (spot).';
+var VERSAO='2.36',VERSAO_DATA='07/12/2026',VERSAO_MUDANCA='Filtros das colunas dinâmicos (Banco de dados e Embarques); regra LITORAL (GSM) = SANTOS para todas as transportadoras.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1499,7 +1501,8 @@ function alertMsg(t){ui.msg=t;ui.err=true;ui.up=true;renderHead();renderPanel()}
 function gsmDest(r){var dn=slug(r.destino),ck=slug(r.transportadora);var ks=Object.keys(regras);for(var i=0;i<ks.length;i++){var g=regras[ks[i]];if(g.tipo==='gsm'&&slug(g.gsm)===dn&&(!g.transportadora||slug(g.transportadora)===ck))return cityKey(g.destino)}return cityKey(r.destino)}
 function gsmDestNome(r){var dn=slug(r.destino),ck=slug(r.transportadora);var ks=Object.keys(regras);for(var i=0;i<ks.length;i++){var g=regras[ks[i]];if(g.tipo==='gsm'&&slug(g.gsm)===dn&&(!g.transportadora||slug(g.transportadora)===ck))return String(g.destino).toUpperCase()}return r.destino}
 /* grafias diferentes da mesma cidade */
-var CITY_ALIAS={saoluiz:'saoluis'};var cityKey=function(v){var k=slug(v);return CITY_ALIAS[k]||k};
+/* LITORAL (planilha GSM) é conferido com SANTOS nas planilhas das transportadoras */
+var CITY_ALIAS={saoluiz:'saoluis',litoral:'santos'};var cityKey=function(v){var k=slug(v);return CITY_ALIAS[k]||k};
 /* nome do destino pela regra "destinatário contém" (ou null se nenhuma regra se aplica) */
 function effDestNome(f){var dn=slug(f.dest);var ks=Object.keys(regras);for(var i=0;i<ks.length;i++){var g=regras[ks[i]];if(g.tipo==='gsm')continue;var m=slug(g.contem);if(m&&dn.indexOf(m)>=0)return g.destino}return null}
 function effDest(f){var dn=slug(f.dest);var ks=Object.keys(regras);for(var i=0;i<ks.length;i++){var g=regras[ks[i]];if(g.tipo==='gsm')continue;var m=slug(g.contem);if(m&&dn.indexOf(m)>=0)return cityKey(g.destino)}return cityKey(f.dc)}
