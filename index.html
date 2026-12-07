@@ -733,7 +733,8 @@ body{font-variant-numeric:tabular-nums}
 .mbody{grid-template-columns:minmax(250px,.85fr) minmax(320px,1.35fr) minmax(200px,230px)!important;padding:10px 22px 22px!important;gap:8px 24px!important}
 .mright{display:flex;flex-direction:column;gap:8px;min-width:0;padding-top:10px}
 .mrh{display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.mrh b{font-weight:800}.mrh .linkb{text-transform:none;letter-spacing:0;font-size:12px}
-.mdl{display:flex;flex-direction:column;gap:4px;max-height:300px;overflow:auto;padding-right:4px;margin-bottom:8px}
+.mdw{position:relative;margin-bottom:8px}.mdtog{width:100%;display:flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:5px 8px;cursor:pointer;text-align:left}.mdtog span:not(.thic){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mdtog .thic{width:22px;height:22px;margin-right:0;flex:none}.mdtog .thic svg{width:13px;height:13px}.mdtog:hover{border-color:var(--muted)}.mdtog.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:var(--red-soft)}.mdtog[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.mdl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;gap:4px;max-height:300px;overflow:auto;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.16)}
 .mdb,.mrb{display:flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:4px 8px;cursor:pointer;text-align:left}
 .mdb .thic{width:22px;height:22px;margin-right:0;flex:none}.mdb .thic svg{width:13px;height:13px}
 .mdb span:not(.thic),.mrb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mdb b,.mrb b{font-weight:800;font-size:12px;padding:1px 7px;border-radius:999px;background:var(--bg)}
@@ -741,7 +742,7 @@ body{font-variant-numeric:tabular-nums}
 .mrg{display:grid;grid-template-columns:1fr;gap:4px}.mrb{padding:7px 10px}
 .mdot.sel .c{stroke:var(--fg);stroke-width:2.6}.mtip .mtk{opacity:.7;font-size:11.5px;margin-top:4px;display:block}
 .mselc{background:var(--red-soft)!important;color:var(--red-fg);border-color:transparent!important;font-weight:700}
-@media(max-width:1100px){.mbody{grid-template-columns:1fr 1.3fr!important}.mright{grid-column:1/3;flex-direction:row;flex-wrap:wrap}.mdl{flex-direction:row;flex-wrap:wrap;max-height:none}.mrg{display:flex;flex-wrap:wrap}}
+@media(max-width:1100px){.mbody{grid-template-columns:1fr 1.3fr!important}.mright{grid-column:1/3}.mrg{display:flex;flex-wrap:wrap}}
 @media(max-width:900px){.mbody{grid-template-columns:1fr!important}.mright{grid-column:auto}}
 
 .pastas{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}
@@ -1257,7 +1258,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.42',VERSAO_DATA='07/12/2026',VERSAO_MUDANCA='Mapa: botões de destinos e regiões que filtram os embarques; Pendências no topo do Painel (só gestor).';
+var VERSAO='2.43',VERSAO_DATA='07/12/2026',VERSAO_MUDANCA='Mapa: Destinos num botão que abre a lista; destino e região com seleção única.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -2059,7 +2060,7 @@ function mapHtml(L,M){
   var ti=THI['Destino'],fic='<span class="thic c-'+ti[0]+'" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+ti[1]+'</svg></span>';
   var chips='<span><b>'+tot+'</b> em aberto</span><span><i style="background:var(--st-ag)"></i><b>'+ag+'</b> aguardando</span><span><i style="background:var(--st-di)"></i><b>'+di+'</b> disponíveis</span><span><i style="background:var(--st-at)"></i><b>'+at+'</b> atrasados</span>'+(pd.length||pg.length?'<span class="mselc">'+esc(pd.concat(pg).join(', '))+'</span>':'');
   var dl=Object.keys(dk).map(function(k){return dk[k]}).sort(function(a,b){return b.t-a.t||a.n.localeCompare(b.n)});
-  var dests='<div class="mrh"><b>Destinos</b>'+(pd.length?'<button type="button" class="linkb" id="mdclr">Limpar</button>':'')+'</div><div class="mdl">'+dl.map(function(d){var on=pd.indexOf(d.k)>=0;return '<button type="button" class="mdb'+(on?' on':'')+'" data-md="'+esc(d.k)+'" aria-pressed="'+on+'">'+fic+'<span>'+esc(mNice(d.n))+'</span><b>'+d.t+'</b></button>'}).join('')+'</div>';
+  var dests='<div class="mrh"><b>Destinos</b>'+(pd.length?'<button type="button" class="linkb" id="mdclr">Limpar</button>':'')+'</div><div class="mdw"><button type="button" class="mdtog'+(pd.length?' on':'')+'" id="mdtog" aria-expanded="'+!!ui.mdOpen+'">'+fic+'<span>'+(pd.length?esc(pd.map(mNice).join(', ')):'Todos os destinos')+'</span><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>'+(ui.mdOpen?'<div class="mdl">'+dl.map(function(d){var on=pd.indexOf(d.k)>=0;return '<button type="button" class="mdb'+(on?' on':'')+'" data-md="'+esc(d.k)+'" aria-pressed="'+on+'">'+fic+'<span>'+esc(mNice(d.n))+'</span><b>'+d.t+'</b></button>'}).join('')+'</div>':'')+'</div>';
   var regs='<div class="mrh"><b>Regiões</b>'+(pg.length?'<button type="button" class="linkb" id="mrclr">Limpar</button>':'')+'</div><div class="mrg">'+REGS.map(function(r){var on=pg.indexOf(r)>=0;return '<button type="button" class="mrb'+(on?' on':'')+'" data-mr="'+r+'" aria-pressed="'+on+'"><span>'+r+'</span><b>'+(rk[r]||0)+'</b></button>'}).join('')+'</div>';
   return '<section class="card mcard'+(ui.mmin?' min':'')+'" aria-label="Mapa de embarques em aberto"><div class="mhead"><h2>'+mi+'Mapa de embarques</h2><span class="ms">em aberto · sem os retirados</span><div class="mini">'+chips+'</div><span class="grow"></span>'+
     '<button type="button" class="mtog" id="mtog" aria-expanded="'+(!ui.mmin)+'"><span>'+(ui.mmin?'Expandir':'Minimizar')+'</span><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg></button></div>'+
@@ -2072,7 +2073,9 @@ function mapHtml(L,M){
     '<div class="mright">'+dests+regs+'</div></div>')+'</section>'}
 var MPTS=[];
 function bindMapa(){if($('#mtog'))$('#mtog').onclick=function(){ui.mmin=!ui.mmin;renderBody()};
-  var tg=function(key,v){var a=mArr(ui[key]).slice(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);ui[key]=a.length?a:'';ui.pl=0;renderBody()};
+  var tg=function(key,v){var a=mArr(ui[key]);ui[key]=(a.length===1&&a[0]===v)?'':[v];ui.mdOpen=false;ui.pl=0;renderBody()};
+  if($('#mdtog'))$('#mdtog').onclick=function(e){e.stopPropagation();ui.mdOpen=!ui.mdOpen;renderBody()};
+  if(ui.mdOpen){var cl=function(e){document.removeEventListener('mousedown',cl);if(ui.mdOpen&&!(e.target.closest&&e.target.closest('.mdw'))){ui.mdOpen=false;renderBody()}};setTimeout(function(){document.addEventListener('mousedown',cl)},0)}
   document.querySelectorAll('.mli').forEach(function(b){b.onclick=function(){var s=b.dataset.s;ui.mso=ui.mso===s?'':s;renderBody()}});
   document.querySelectorAll('.mdb').forEach(function(b){b.onclick=function(){tg('pdes',b.dataset.md)}});
   document.querySelectorAll('.mrb').forEach(function(b){b.onclick=function(){tg('preg',b.dataset.mr)}});
