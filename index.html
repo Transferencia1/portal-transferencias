@@ -1195,7 +1195,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.34',VERSAO_DATA='07/12/2026',VERSAO_MUDANCA='Botão Limpar filtros no mesmo estilo do bloco Embarques, logo após o filtro Status.';
+var VERSAO='2.35',VERSAO_DATA='07/12/2026',VERSAO_MUDANCA='Planilhas GSM já salvas também passam a somar a coluna Caixas (spot).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -2106,6 +2106,9 @@ var DEF_B=['DATA','ORIGEM','DESTINO','SACAS','PESO SACAS (KG)','CAIXAS','PESO CA
 var DEF_BK=['data','origem','destino','sacas','peso_sacas','caixas','peso_caixas','volumes','peso_total','obs','transportadora','embarque','romaneio','situacao','lacres_tellerina','lacres'];
 var DEF_F=['Data Frete','Modal do Frete','N° Minuta','N° CT-e','Notas Fiscais','Remetente','Cidade Remetente','UF Remetente','Destinatário','Cidade Destinatário','UF Destinatário','Volumes','Peso real','Peso taxado','Valor NF','Total Frete','Prazo Entrega','Última Ocorrência','Data Última Ocorrência'];
 var DEF_FK=['data','mod','min','cte','nf','rem','oc','ouf','dest','dc','duf','vol','peso','tax','vnf','fr','pz','ult','dult'];
+/* planilhas GSM já salvas: soma a coluna Caixas (spot) às Caixas, a partir da linha original (raw) */
+function cxSpot(x){var H=(x.cols||[]).map(nh),ic=H.indexOf('caixas'),is=H.findIndex(function(h){return /^caixas\s*\(?\s*spot\s*\)?$/.test(h)});if(is<0)return x;
+  x.linhas.forEach(function(r){if(!r.raw)return;var a=ic>=0?num(r.raw[ic]):0,b=num(r.raw[is]);r.caixas=(+a||0)+(+b||0)});return x}
 function rawOf(r,isB,dd){if(r.raw)return r.raw;var ks=isB?DEF_BK:DEF_FK;return ks.map(function(k){var v=r[k];if(k==='data')return br(r.data||dd);return typeof v==='number'?v.toLocaleString('pt-BR',{useGrouping:false,maximumFractionDigits:3}):String(v==null?'':v)})}
 function bancoDocs(src){
   if(src==='_nf')return [];
@@ -2597,7 +2600,7 @@ document.addEventListener('focusout',function(e){if(!ui.dirty)return;setTimeout(
   Store.collection('publico').onSnapshot(function(s){var x=null;s.docs.forEach(function(d){if(d.id==='painel')x=d.data()});PUB=x;PUBV++;if(canWrite){if(!PUBS&&x&&x.itens)PUBS=JSON.stringify(x.itens)}else{ui.state='ready';renderSoon()}},function(){});
   if(canWrite)setInterval(function(){pubSave(false)},20000);
   Store.collection('dias').onSnapshot(function(snap){
-    days={};snap.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)days[d.id]=x});
+    days={};snap.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)days[d.id]=cxSpot(x)});
     ui.state='ready';if(ui.d&&ui.d!=='mes'&&ui.d!=='mesant'&&!days[ui.d])ui.d='';
     renderHead();renderSoon();renderCad();
   },function(){ui.state='ready';renderBody()});
