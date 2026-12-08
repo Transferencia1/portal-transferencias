@@ -1199,7 +1199,7 @@ async function readSheet(f,pick){
     all=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
   }
   /* linha de títulos: entre as primeiras 30, a que mais tem nomes de coluna conhecidos (ignora títulos/cabeçalhos de relatório acima) */
-  var KW=/^(data|data .*|origem|destino|cidade.*|uf.*|remetente|destinatario.*|peso.*|vol.*|volumes?|nf.*|n\S? .*|ct-?e.*|cte|md|minuta.*|frete.*|total frete|valor.*|transportadora|embarque|romaneio|obs.*|lacres?.*|sacas|caixas|prazo.*|dias.*|lead ?time|fatura.*|vencimento.*|caixas ?\(?spot\)?|situacao|issue date|cte number|destination station|shp\.orginstn|data frete|prazo.*)$/;
+  var KW=/^(data|data .*|origem|destino|cidade.*|uf.*|remetente|destinatario.*|peso.*|vol.*|volumes?|nf.*|n\S? .*|ct-?e.*|cte|md|minuta.*|frete.*|total frete|valor.*|transportadora|embarque|romaneio|obs.*|lacres?.*|sacas|caixas|clientes?|clientes? ?\(?caixas?\)?|prazo.*|dias.*|lead ?time|fatura.*|vencimento.*|caixas ?\(?spot\)?|situacao|issue date|cte number|destination station|shp\.orginstn|data frete|prazo.*)$/;
   var h=-1,best=0;all.slice(0,30).forEach(function(r,i){var n=r.filter(function(x){return KW.test(nh(x))}).length;if(n>best){best=n;h=i}});
   if(best<3)h=all.findIndex(function(r){return r.filter(function(x){return String(x).trim()!==''}).length>=2});if(h<0)h=0;
   var keep=[];(all[h]||[]).forEach(function(x,i){if(String(x).trim()!=='')keep.push(i)});
@@ -1211,10 +1211,10 @@ async function readSheet(f,pick){
 /* mapeadores: a partir dos títulos, transformam a linha crua nos campos usados pelo painel */
 function mapB(cols){
   var H=cols.map(nh),f1=function(re){return H.findIndex(function(x){return re.test(x)})};
-  var c={data:f1(/^data$/),origem:f1(/^origem$/),destino:f1(/^destino$|^praca$/),sacas:f1(/^sacas$/),ps:f1(/^peso sacas/),caixas:f1(/^caixas$/),cxs:f1(/^caixas\s*\(?\s*spot\s*\)?$/),pc:f1(/^peso caixas/),vol:f1(/^total vol|^volumes?$/),pt:f1(/^peso total/),obs:f1(/^obs/),tr:f1(/^transportadora$/),emb:f1(/^embarque$/),rom:f1(/^romaneio$/),sit:f1(/^situacao$/),lt:f1(/^lacres? tellerina/),lac:f1(/^lacres?$/),op:f1(/^operacao$|^tipo de operacao$/)};
+  var c={data:f1(/^data$/),origem:f1(/^origem$/),destino:f1(/^destino$|^praca$/),sacas:f1(/^sacas$/),ps:f1(/^peso sacas/),caixas:f1(/^caixas$/),cxs:f1(/^caixas\s*\(?\s*spot\s*\)?$/),pc:f1(/^peso (caixas|spot)/),vol:f1(/^total vol|^volumes?$/),pt:f1(/^peso total/),obs:f1(/^obs/),tr:f1(/^transportadora$/),emb:f1(/^embarque$/),rom:f1(/^romaneio$/),sit:f1(/^situacao$/),lt:f1(/^lacres? tellerina/),lac:f1(/^lacres?$/),op:f1(/^operacao$|^tipo de operacao$/)};
   var miss=[['data','DATA'],['destino','DESTINO'],['tr','TRANSPORTADORA']].filter(function(k){return c[k[0]]<0}).map(function(k){return k[1]});
   var fn=function(r){var g=function(k){return c[k]>=0?r[c[k]]:''};var d=iso(g('data'));if(!d||!tx(g('destino')))return null;
-    return {data:d,destino:tx(g('destino')),transportadora:tx(g('tr')),romaneio:tx(g('rom')),origem:tx(g('origem')),embarque:tx(g('emb')),sacas:num(g('sacas')),peso_sacas:num(g('ps')),caixas:(function(){var a=num(g('caixas')),b=num(g('cxs'));return a==null&&b==null?a:(+a||0)+(+b||0)})(),peso_caixas:num(g('pc')),volumes:num(g('vol')),peso_total:num(g('pt')),obs:tx(g('obs')),lacres_tellerina:tx(g('lt')),lacres:tx(g('lac')),situacao:tx(g('sit')),operacao:tx(g('op')),raw:r.slice()}};
+    return {data:d,destino:tx(g('destino')),transportadora:tx(g('tr')),romaneio:tx(g('rom')),origem:tx(g('origem')),embarque:tx(g('emb')),sacas:num(g('sacas')),peso_sacas:num(g('ps')),caixas:(function(){var a=num(g('caixas')),b=num(g('cxs'));return a==null&&b==null?a:(+a||0)+(+b||0)})(),peso_caixas:num(g('pc')),volumes:num(g('vol')),peso_total:num(g('pt')),obs:obsGSM(H,r),lacres_tellerina:tx(g('lt')),lacres:tx(g('lac')),situacao:tx(g('sit')),operacao:tx(g('op')),raw:r.slice()}};
   fn.miss=miss;return fn;
 }
 function mapF(cols){
@@ -1277,7 +1277,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.51',VERSAO_DATA='07/12/2026',VERSAO_MUDANCA='Financeiro: volta a regra antiga — Multi sem peso separado é repartido pela quantidade de sacas e caixas.';
+var VERSAO='2.53',VERSAO_DATA='08/12/2026',VERSAO_MUDANCA='OBS do Painel preenchida com CLIENTE e CLIENTES (CAIXAS) da planilha GSM.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1600,12 +1600,27 @@ function semConf(id,f){var a=acomp['o_'+id+'_'+slug(f.cte)];return !!(a&&a.semco
    antes da conferência linha a linha, os embarques do dia são agrupados por transportadora, origem, destino (já com a regra) e operação (Malote/SPOT/Multi);
    só entram grupos com pelo menos uma linha cujo destino veio de regra (ex.: Feira de Santana → Salvador);
    se a soma dos volumes do grupo bate com um frete ainda livre, o frete vale para todas as linhas do grupo (valor só na primeira). */
-function combinaDay(d,L,KB,st){var G={};L.forEach(function(r,i){if(st.hits[i])return;var did=slug(r.transportadora)+'_'+d;if(!fretes[did])return;
-    var gid='g_'+d+'_'+slug(KB[i]),op=(ops[gid]&&ops[gid].op)||opOf(r),k=did+'|'+slug(r.origem)+'|'+gsmDest(r)+'|'+op;var gg=(G[k]=G[k]||{did:did,o:slug(r.origem),de:gsmDest(r),kd:gsmKind(r,op),ix:[],regra:false});gg.ix.push(i);if(nh(gsmDestNome(r)||'')!==nh(r.destino||''))gg.regra=true});
-  st.comb=st.comb||{};
-  Object.keys(G).forEach(function(k){var g=G[k];if(g.ix.length<2||!g.regra)return;var soma=g.ix.reduce(function(a,i){return a+(+L[i].volumes||0)},0);
-    var f=fretes[g.did].linhas.filter(function(f){return slug(f.oc)===g.o&&effDest(f)===g.de&&!semConf(g.did,f)&&prodOk(g.kd,g.did,f)&&!st.used[f.cte]&&f.vol!=null&&(+f.vol||0)===soma})[0];if(!f)return;
-    g.ix.forEach(function(i,n){st.hits[i]=f;if(n)st.comb[i]=1});st.used[f.cte]=1})}
+function combinaDay(d,L,KB,st){var G={};st.comb=st.comb||{};
+  /* embarques GSM de destinos ligados por regra (ex.: FEIRA DE SANTANA + SALVADOR na LATAM): junta por transportadora, origem e destino da regra;
+     procura a combinação que casa mais embarques: cada AWB/CT-e recebe 1 embarque com o mesmo volume, ou uma soma de embarques da mesma operação
+     (com pelo menos um destino da regra) que dê exatamente o volume do AWB. Cada embarque mantém os volumes da planilha GSM. */
+  L.forEach(function(r,i){if(st.hits[i])return;var did=slug(r.transportadora)+'_'+d;if(!fretes[did])return;
+    var gid='g_'+d+'_'+slug(KB[i]),op=(ops[gid]&&ops[gid].op)||opOf(r),k=did+'|'+slug(r.origem)+'|'+gsmDest(r);var gg=(G[k]=G[k]||{did:did,o:slug(r.origem),de:gsmDest(r),rows:[],regra:false});
+    var rg=nh(gsmDestNome(r)||'')!==nh(r.destino||'');gg.rows.push({i:i,v:+r.volumes||0,op:op,kd:gsmKind(r,op),rg:rg});if(rg)gg.regra=true});
+  Object.keys(G).forEach(function(k){var g=G[k];if(!g.regra||g.rows.length<2||g.rows.length>12)return;
+    var F=fretes[g.did].linhas.filter(function(f){return slug(f.oc)===g.o&&effDest(f)===g.de&&!semConf(g.did,f)&&!st.used[f.cte]&&f.vol!=null&&(+f.vol||0)>0});if(!F.length)return;
+    var R=g.rows,n=R.length,best={sc:0,nc:0,a:null};
+    /* opções de cada AWB: subconjuntos de embarques com a soma exata do volume */
+    var opts=F.map(function(f){var v=+f.vol||0,o=[];for(var m=1;m<(1<<n);m++){var s=0,op=null,ok=true,rg=false,cnt=0;for(var b=0;b<n&&ok;b++)if(m&(1<<b)){var r=R[b];cnt++;s+=r.v;if(s>v){ok=false;break}if(op===null)op=r.op;else if(op!==r.op)ok=false;if(r.rg)rg=true;if(!prodOk(r.kd,g.did,f))ok=false}
+      if(ok&&s===v&&(cnt===1||rg))o.push({m:m,c:cnt});}return o});
+    var rec=function(fi,used,sc,nc,a){var rest=0;for(var b=0;b<n;b++)if(!(used&(1<<b)))rest++;if(sc+rest<best.sc)return;
+      if(fi===F.length){if(sc>best.sc||(sc===best.sc&&sc&&nc<best.nc))best={sc:sc,nc:nc,a:a.slice()};return}
+      opts[fi].forEach(function(o){if(o.m&used)return;a.push([fi,o.m]);rec(fi+1,used|o.m,sc+o.c,nc+(o.c>1?1:0),a);a.pop()});
+      rec(fi+1,used,sc,nc,a)};
+    rec(0,0,0,0,[]);if(!best.a)return;
+    best.a.forEach(function(p){var f=F[p[0]],ix=[];for(var b=0;b<n;b++)if(p[1]&(1<<b))ix.push(R[b]);
+      /* o valor fica numa linha só: a do destino principal (ex.: SALVADOR) */ix.sort(function(x,y){return (x.rg?1:0)-(y.rg?1:0)||x.i-y.i});
+      ix.forEach(function(r,nn){st.hits[r.i]=f;if(nn)st.comb[r.i]=1});st.used[f.cte]=1})})}
 function matchDay(d,rows,fase,st){
   st=st||{hits:new Array(rows.length),used:{}};var hits=st.hits,used=st.used;
   var cands=rows.map(function(r){
@@ -1813,7 +1828,7 @@ async function painelSaveAll(){
   for(var k in byDoc){var cs=byDoc[k],x0=cs[0].x,isB=x0.src.col==='dias',doc=isB?days[x0.src.id]:fretes[x0.src.id];
     var lin=doc.linhas.slice(),dc=doc.cols||(isB?DEF_B:DEF_F),H=dc.map(nh),vols=Object.assign({},doc.vols||{}),nd=Object.assign({},doc);
     cs.forEach(function(c){var row=lin[c.x.src.i],sp=peSpec(c.x),raw=rawOf(row,isB,doc.data).slice();
-      Object.keys(c.vals).forEach(function(f){var re=sp[f];if(!re||re==='ac')return;if(re==='vols'){vols[row.cte]=c.vals[f];return}var ci=H.findIndex(function(h){return re.test(h)});if(ci>=0)raw[ci]=c.vals[f];/* caixas editadas no painel = total; zera a coluna Caixas (spot) para não somar duas vezes */if(f==='cx'&&isB){var cs2=H.findIndex(function(h){return /^caixas\s*\(?\s*spot\s*\)?$/.test(h)});if(cs2>=0)raw[cs2]=''}});
+      Object.keys(c.vals).forEach(function(f){var re=sp[f];if(!re||re==='ac')return;if(f==='obs'&&isB){var gi=function(rx){var k=H.findIndex(function(h){return rx.test(h)});return k>=0?String(raw[k]==null?'':raw[k]).replace(/\s+/g,' ').trim():''},cl=[gi(RX_CLI),gi(RX_CLC)];c.vals[f]=String(c.vals[f]||'').split(' | ').map(function(t){return t.trim()}).filter(function(t){return t&&cl.indexOf(t)<0}).join(' | ')}if(re==='vols'){vols[row.cte]=c.vals[f];return}var ci=H.findIndex(function(h){return re.test(h)});if(ci>=0)raw[ci]=c.vals[f];/* caixas editadas no painel = total; zera a coluna Caixas (spot) para não somar duas vezes */if(f==='cx'&&isB){var cs2=H.findIndex(function(h){return /^caixas\s*\(?\s*spot\s*\)?$/.test(h)});if(cs2>=0)raw[cs2]=''}});
       if(doc.fmt==='latam')nd.vols=vols;
       var nr=mapperFor(nd,isB)(raw);if(!nr)throw {msg:'Dados inválidos na linha de '+(row.destino||row.dc||'')+'.'};nr._ed=new Date().toISOString();lin[c.x.src.i]=nr;nRows++});
     nd.linhas=lin;nd.cols=dc;nd.editado_em=new Date().toISOString();
@@ -2261,7 +2276,11 @@ var DEF_BK=['data','origem','destino','sacas','peso_sacas','caixas','peso_caixas
 var DEF_F=['Data Frete','Modal do Frete','N° Minuta','N° CT-e','Notas Fiscais','Remetente','Cidade Remetente','UF Remetente','Destinatário','Cidade Destinatário','UF Destinatário','Volumes','Peso real','Peso taxado','Valor NF','Total Frete','Prazo Entrega','Última Ocorrência','Data Última Ocorrência'];
 var DEF_FK=['data','mod','min','cte','nf','rem','oc','ouf','dest','dc','duf','vol','peso','tax','vnf','fr','pz','ult','dult'];
 /* planilhas GSM já salvas: soma a coluna Caixas (spot) às Caixas, a partir da linha original (raw) */
-function cxSpot(x){var H=(x.cols||[]).map(nh),ic=H.indexOf('caixas'),is=H.findIndex(function(h){return /^caixas\s*\(?\s*spot\s*\)?$/.test(h)});if(is<0)return x;
+/* OBS do Painel: CLIENTE e CLIENTES (CAIXAS) da planilha GSM, mais a coluna OBS (se tiver), sem repetir */
+var RX_CLI=/^clientes?$/,RX_CLC=/^clientes?\s*\(?\s*caixas?\s*\)?$/;
+function obsGSM(H,r){var g=function(re){var i=H.findIndex(function(h){return re.test(h)});return i>=0?String(r[i]==null?'':r[i]).replace(/\s+/g,' ').trim():''},out=[];
+  var L=[g(RX_CLI),g(RX_CLC),g(/^obs/)].filter(Boolean);/* se um texto já está dentro de outro (ex.: CLIENTES (CAIXAS) repete o CLIENTE com os totais), fica só o mais completo */L.forEach(function(v,i){if(out.indexOf(v)>=0)return;if(L.some(function(w,j){return j!==i&&w!==v&&w.indexOf(v)>=0}))return;out.push(v)});return out.join(' | ')}
+function cxSpot(x){var H0=(x.cols||[]).map(nh);if(H0.some(function(h){return RX_CLI.test(h)||RX_CLC.test(h)}))x.linhas.forEach(function(r){if(r.raw)r.obs=obsGSM(H0,r.raw)});var ipc=H0.findIndex(function(h){return /^peso (caixas|spot)/.test(h)});if(ipc>=0)x.linhas.forEach(function(r){if(r.raw&&!(+r.peso_caixas>0))r.peso_caixas=num(r.raw[ipc])});var H=(x.cols||[]).map(nh),ic=H.indexOf('caixas'),is=H.findIndex(function(h){return /^caixas\s*\(?\s*spot\s*\)?$/.test(h)});if(is<0)return x;
   x.linhas.forEach(function(r){if(!r.raw)return;var a=ic>=0?num(r.raw[ic]):0,b=num(r.raw[is]);r.caixas=(+a||0)+(+b||0)});return x}
 function rawOf(r,isB,dd){if(r.raw)return r.raw;var ks=isB?DEF_BK:DEF_FK;return ks.map(function(k){var v=r[k];if(k==='data')return br(r.data||dd);return typeof v==='number'?v.toLocaleString('pt-BR',{useGrouping:false,maximumFractionDigits:3}):String(v==null?'':v)})}
 function bancoDocs(src){
