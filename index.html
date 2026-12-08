@@ -806,6 +806,16 @@ body{font-variant-numeric:tabular-nums}
 .mlnote{grid-column:1/3;font-size:12px;color:var(--muted);margin-top:4px}
 .mmap{position:relative}.mmap svg{width:100%;height:auto;display:block;overflow:visible;max-height:560px}
 .mmap path{fill:var(--map-fill);stroke:var(--map-stroke);stroke-width:.8}
+.mmap path.mrt{fill:none;stroke:var(--muted);stroke-width:1.1;opacity:.45;pointer-events:none}
+.mmap path.mrt.A{stroke-dasharray:3 4}
+.mmap path.mrt.R{stroke-width:1.5;opacity:.32}
+.mmap path.mrt.hl{opacity:1;stroke:var(--fg)}
+.mveh{cursor:default}
+.mmap .mveh .mvb,.mmap .mveh path.mvb{fill:inherit;stroke:var(--surface);stroke-width:1.2}
+.mmap .mveh .mvb path{fill:inherit;stroke:var(--surface);stroke-width:1.2}
+.mmap .mveh path.mvw{fill:var(--surface);stroke:none}
+.mveh .mvr{fill:var(--fg);stroke:var(--surface);stroke-width:1}
+.mveh:hover .mvb{stroke:var(--fg)}
 .mdot{cursor:pointer;transition:opacity .15s}.mdot .h{opacity:var(--halo)}.mdot .c{stroke:var(--dot-stroke);stroke-width:1.4}.mdot:hover .c{stroke-width:2.4}.mdot.fade{opacity:.1}
 .mmap text{fill:var(--fg);font-size:11.5px;font-weight:800;paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;pointer-events:none}.mmap tspan{fill:var(--muted);font-weight:600}
 .mtip{position:absolute;pointer-events:none;background:var(--tip-bg);color:var(--tip-fg);border-radius:10px;padding:9px 12px;font-size:12.5px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.2);transform:translate(-50%,calc(-100% - 14px));display:none;z-index:3}
@@ -1284,7 +1294,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.67',VERSAO_DATA='08/12/2026',VERSAO_MUDANCA='Modo Editar mostra os últimos 200 embarques; os demais só com o botão Carregar mais.';
+var VERSAO='2.68',VERSAO_DATA='08/12/2026',VERSAO_MUDANCA='Mapa com aviões e caminhões animados nas rotas dos embarques a caminho.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -2142,6 +2152,21 @@ function mapHtml(L,M){
   var tot=it.length,ag=(cnt['Aguardando embarque']||0)+(cnt['Em Brasília']||0),di=cnt['Disponível para retira']||0,at=(cnt['Atrasado']||0)+(cnt['Atraso retira']||0);
   if(so&&!Mi.some(function(x){return stPainel(x)===so}))so=ui.mso='';
   var dots='',lab='',shown=0;MPTS=pts;
+  /* aviões e caminhões: um veículo por rota (dois com 3+ embarques) só para quem ainda está em viagem; segue os filtros de destino, região e status */
+  var old=document.querySelector('#mmap svg');MTIME=old&&old.getCurrentTime?old.getCurrentTime():MTIME;
+  var MV={'Aguardando embarque':1,'Em Brasília':1,'Atrasado':1},RT={};
+  if(!ui.mmin)Mi.forEach(function(x){var s=stPainel(x);if(!MV[s]||(so&&so!==s))return;var q=mapPos(x);if(!q)return;var kd=cidK(x.de);if(pd.length&&pd.indexOf(kd)<0||pg.length&&pg.indexOf(REGUF[q.uf])<0)return;
+    var o=mapPos({de:x.o});if(!o)return;var air=/a[ée]reo/i.test(modalOf(x.t)||''),k=cityKey(cidL(x.o))+'>'+cityKey(cidL(x.de))+'|'+q.uf+'|'+(air?'A':'R');
+    var r=RT[k]=RT[k]||{o:cidL(x.o),de:cidL(x.de),uf:q.uf,m:air?'A':'R',ox:X(o.lo),oy:Y(o.la),dx:X(q.lo),dy:Y(q.la),n:0,late:0,t:{}};r.n++;if(s==='Atrasado')r.late++;if(x.t)r.t[x.t]=1});
+  var rl=Object.keys(RT).sort().map(function(k){return RT[k]}).filter(function(r){return Math.hypot(r.dx-r.ox,r.dy-r.oy)>4});MRTS=rl;
+  var rts='',vehs='';
+  rl.forEach(function(r,i){var dx=r.dx-r.ox,dy=r.dy-r.oy,len=Math.hypot(dx,dy),kk=(r.m==='A'?.2:.1)*len,mx=(r.ox+r.dx)/2+dy/len*kk,my=(r.oy+r.dy)/2-dx/len*kk;
+    rts+='<path id="mrt'+i+'" class="mrt '+r.m+'" d="M'+r.ox.toFixed(1)+' '+r.oy.toFixed(1)+' Q'+mx.toFixed(1)+' '+my.toFixed(1)+' '+r.dx.toFixed(1)+' '+r.dy.toFixed(1)+'"/>';
+    var dur=((r.m==='A'?2.2+len/55:4+len/28)*2.5).toFixed(1),c=r.late?'var(--st-at)':'var(--st-ag)',nv=r.n>=3?2:1;
+    for(var j=0;j<nv;j++){var b=-((i*3.7+j*dur/nv)%dur).toFixed(2);
+      vehs+='<g class="mveh" data-r="'+i+'" opacity="0"><g fill="'+c+'" transform="scale('+(r.m==='A'?'1.45':(r.dx<r.ox?'-1.25,1.25':'1.25'))+')">'+(r.m==='A'?MPLANE:MTRUCK)+'</g>'+
+        '<animateMotion dur="'+dur+'s" begin="'+b+'s" repeatCount="indefinite"'+(r.m==='A'?' rotate="auto"':'')+'><mpath href="#mrt'+i+'"/></animateMotion>'+
+        '<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.9;1" dur="'+dur+'s" begin="'+b+'s" repeatCount="indefinite"/></g>'}});
   pts.forEach(function(p,i){var n=so?(p.st[so]||0):p.t,on=n&&inSel(p);var top=so?so:Object.keys(p.st).sort(function(a,b){return MORD.indexOf(a)-MORD.indexOf(b)})[0];var r=3.6+Math.sqrt(n||p.t)*2.5,cx=p.x.toFixed(1),cy=p.y.toFixed(1);
     dots+='<g class="mdot'+(on?'':' fade')+(pd.indexOf(p.k)>=0?' sel':'')+'" data-i="'+i+'"><circle class="h" cx="'+cx+'" cy="'+cy+'" r="'+(r*1.9).toFixed(1)+'" style="fill:'+mCol(top)+'"/><circle class="c" cx="'+cx+'" cy="'+cy+'" r="'+r.toFixed(1)+'" style="fill:'+mCol(top)+'"/></g>';
     if(on&&shown<9){shown++;var R=p.x>500;lab+='<text x="'+(p.x+(R?-r-5:r+5)).toFixed(1)+'" y="'+(p.y+4).toFixed(1)+'"'+(R?' text-anchor="end"':'')+'>'+esc(mNice(p.n))+' <tspan>· '+n+'</tspan></text>'}});
@@ -2152,16 +2177,22 @@ function mapHtml(L,M){
   var dests='<div class="mrh"><b>Destinos</b>'+(pd.length?'<button type="button" class="linkb" id="mdclr">Limpar</button>':'')+'</div><div class="mdw"><button type="button" class="mdtog'+(pd.length?' on':'')+'" id="mdtog" aria-expanded="'+!!ui.mdOpen+'">'+fic+'<span>'+(pd.length?esc(pd.map(mNice).join(', ')):'Todos os destinos')+'</span><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>'+(ui.mdOpen?'<div class="mdl">'+dl.map(function(d){var on=pd.indexOf(d.k)>=0;return '<button type="button" class="mdb'+(on?' on':'')+'" data-md="'+esc(d.k)+'" aria-pressed="'+on+'">'+fic+'<span>'+esc(mNice(d.n))+'</span><b>'+d.t+'</b></button>'}).join('')+'</div>':'')+'</div>';
   var regs='<div class="mrh"><b>Regiões</b>'+(pg.length?'<button type="button" class="linkb" id="mrclr">Limpar</button>':'')+'</div><div class="mrg">'+REGS.map(function(r){var on=pg.indexOf(r)>=0;return '<button type="button" class="mrb'+(on?' on':'')+'" data-mr="'+r+'" aria-pressed="'+on+'"><span>'+r+'</span><b>'+(rk[r]||0)+'</b></button>'}).join('')+'</div>';
   return '<section class="card mcard'+(ui.mmin?' min':'')+'" aria-label="Mapa de embarques em aberto"><div class="mhead"><h2>'+mi+'Mapa de embarques</h2><span class="ms">em aberto · sem os retirados</span><div class="mini">'+chips+'</div><span class="grow"></span>'+
-    '<button type="button" class="mtog" id="mtog" aria-expanded="'+(!ui.mmin)+'"><span>'+(ui.mmin?'Expandir':'Minimizar')+'</span><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg></button></div>'+
+    (ui.mmin?'':'<button type="button" class="mtog" id="manim" aria-pressed="'+(!ui.mpaus)+'">'+(ui.mpaus?'<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 2.5l9 5.5-9 5.5z"/></svg><span>Animar</span>':'<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg><span>Pausar animação</span>')+'</button>')+'<button type="button" class="mtog" id="mtog" aria-expanded="'+(!ui.mmin)+'"><span>'+(ui.mmin?'Expandir':'Minimizar')+'</span><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg></button></div>'+
     (ui.mmin?'':'<div class="mbody"><div class="mleft"><div class="mbig">'+tot+'<small>embarques a caminho</small></div>'+
     '<div class="msub">Destino a <b>'+Object.keys(cid).length+(Object.keys(cid).length===1?' cidade':' cidades')+'</b> de <b>'+Object.keys(ufs).length+(Object.keys(ufs).length===1?' estado':' estados')+'</b>.</div>'+
     '<div class="mkpi"><div><b>'+ag+'</b><span><i style="background:var(--st-ag)"></i>Aguardando</span></div><div><b>'+di+'</b><span><i style="background:var(--st-di)"></i>Disponível p/ retira</span></div><div><b>'+at+'</b><span><i style="background:var(--st-at)"></i>Atrasados</span></div></div>'+
     '<div class="mleg">'+MLORD.filter(function(s){return cnt[s]||so===s}).map(function(s){return '<button type="button" class="mli'+(so&&so!==s?' off':'')+(so===s?' on':'')+'" data-s="'+esc(s)+'" aria-pressed="'+(so===s)+'"><i style="background:'+mCol(s)+'"></i><b>'+(cnt[s]||0)+'</b><span>'+esc(s)+'</span></button>'}).join('')+
     '<div class="mlnote">'+(so?'Mostrando só <b>'+esc(so)+'</b> no mapa. <button type="button" class="linkb" id="msoall">Mostrar todos</button>':'Clique num status para ver só ele no mapa.')+'</div></div></div>'+
-    '<div class="mmap" id="mmap"><svg viewBox="0 0 613 639" role="img" aria-label="Mapa do Brasil com os destinos dos embarques em aberto">'+(window.__BRP||(window.__BRP=BR_PATHS.map(function(d){return '<path d="'+d+'"/>'}).join('')))+dots+lab+'</svg><div class="mtip" id="mtip"></div></div>'+
+    '<div class="mmap" id="mmap"><svg viewBox="0 0 613 639" role="img" aria-label="Mapa do Brasil com os destinos dos embarques em aberto">'+(window.__BRP||(window.__BRP=BR_PATHS.map(function(d){return '<path d="'+d+'"/>'}).join('')))+rts+dots+vehs+lab+'</svg><div class="mtip" id="mtip"></div></div>'+
     '<div class="mright">'+dests+regs+'</div></div>')+'</section>'}
-var MPTS=[];
+var MPTS=[],MRTS=[],MTIME=0;
+/* desenhados apontando para a direita: o avião gira com a rota; o caminhão só espelha quando vai para a esquerda */
+var MPLANE='<path class="mvb" d="M9 0L4-1.3-.5-7.5h-1.9L0-1.3-5-1.2-6.8-3.6H-8L-7 0-8 3.6h1.2L-5 1.2 0 1.3-2.4 7.5h1.9L4 1.3Z"/>',
+  MTRUCK='<g class="mvb"><rect x="-9" y="-6" width="11.5" height="8" rx="1"/><path d="M3.3-3.6h3.4l2.6 3v2.6h-6z"/></g><path class="mvw" d="M4.6-2.6h1.8l1.5 1.8H4.6z"/><circle class="mvr" cx="-5.5" cy="3" r="2"/><circle class="mvr" cx="5.6" cy="3" r="2"/>';
 function bindMapa(){if($('#mtog'))$('#mtog').onclick=function(){ui.mmin=!ui.mmin;renderBody()};
+  var msv=document.querySelector('#mmap svg'),rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(msv&&msv.setCurrentTime){try{if(MTIME)msv.setCurrentTime(MTIME);else if(rm)msv.setCurrentTime(6);if(ui.mpaus||rm)msv.pauseAnimations()}catch(e){}}
+  if($('#manim'))$('#manim').onclick=function(){ui.mpaus=!ui.mpaus;renderBody()};
   var tg=function(key,v){var a=mArr(ui[key]);ui[key]=(a.length===1&&a[0]===v)?'':[v];ui.mdOpen=false;ui.pl=0;renderBody()};
   if($('#mdtog'))$('#mdtog').onclick=function(e){e.stopPropagation();ui.mdOpen=!ui.mdOpen;renderBody()};
   if(ui.mdOpen){var cl=function(e){document.removeEventListener('mousedown',cl);if(ui.mdOpen&&!(e.target.closest&&e.target.closest('.mdw'))){ui.mdOpen=false;renderBody()}};setTimeout(function(){document.addEventListener('mousedown',cl)},0)}
@@ -2175,7 +2206,10 @@ function bindMapa(){if($('#mtog'))$('#mtog').onclick=function(){ui.mmin=!ui.mmin
   m.querySelectorAll('.mdot').forEach(function(g){var p=MPTS[+g.dataset.i];
     g.onclick=function(){if(p&&p.k)tg('pdes',p.k)};
     g.onmouseenter=function(){var b=m.getBoundingClientRect(),c=g.querySelector('.c').getBoundingClientRect();tip.innerHTML='<b>'+esc(mNice(p.n))+' / '+p.uf+' · '+p.t+'</b>'+MLORD.filter(function(s){return p.st[s]}).map(function(s){return '<div><i style="background:'+mCol(s)+'"></i>'+esc(s)+'<span>'+p.st[s]+'</span></div>'}).join('')+'<div class="mtk">Clique para filtrar este destino</div>';tip.style.left=(c.left+c.width/2-b.left)+'px';tip.style.top=(c.top-b.top)+'px';tip.style.display='block'};
-    g.onmouseleave=function(){tip.style.display='none'}})}
+    g.onmouseleave=function(){tip.style.display='none'}});
+  m.querySelectorAll('.mveh').forEach(function(g){var r=MRTS[+g.dataset.r],pth=document.getElementById('mrt'+g.dataset.r);if(!r)return;
+    g.onmouseenter=function(){var b=m.getBoundingClientRect(),c=g.getBoundingClientRect();tip.innerHTML='<b>'+esc(mNice(r.o))+' → '+esc(mNice(r.de))+' / '+r.uf+'</b><div>'+(r.m==='A'?'Aéreo':'Rodoviário')+(Object.keys(r.t).length?' · '+esc(Object.keys(r.t).join(', ')):'')+'</div><div>'+r.n+(r.n>1?' embarques a caminho':' embarque a caminho')+(r.late?' · '+r.late+' atrasado'+(r.late>1?'s':''):'')+'</div>';tip.style.left=(c.left+c.width/2-b.left)+'px';tip.style.top=(c.top-b.top)+'px';tip.style.display='block';if(pth)pth.classList.add('hl')};
+    g.onmouseleave=function(){tip.style.display='none';if(pth)pth.classList.remove('hl')}})}
 function renderPainel(){if(!ui.pl)ui.pl=PGS();/* mapa: aberto por padrão; no login de gestor sempre abre minimizado */if(ui.mminFor!==canWrite){ui.mmin=!!canWrite;ui.mminFor=canWrite}/* com filtro nas colunas, desenha todas as linhas: o filtro vale para a lista inteira, não só para a primeira página */var FT=FILT.tPainel||{};if(Object.keys(FT).some(function(k){return FT[k]}))ui.pl=1e9;
   var el=$('#body'),P=upT(buildPainel()),all=P.items,ED=!!(ui.pe&&canWrite);
   if(!all.length){el.innerHTML='<div class="card empty"><b>'+(ui.state==='loading'?'Carregando…':'Nenhuma planilha enviada ainda')+'</b></div>';return}
