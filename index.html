@@ -931,8 +931,9 @@ var Store=(function(){
     for(;;){var r=await SB.from('portal_docs').select('id,data').eq('col',n).range(from,from+P-1);if(r.error)throw r.error;r.data.forEach(function(x){all[x.id]=x.data});if(r.data.length<P)break;from+=P}
     cache[n]=all;emit(n)}
   async function loadOne(n,id){var r=await SB.from('portal_docs').select('data').eq('col',n).eq('id',id).maybeSingle();if(r.error)return;cache[n]=cache[n]||{};if(r.data)cache[n][id]=r.data.data;else delete cache[n][id];emit(n)}
-  function listen(){if(ch)return;ch=SB.channel('portal').on('postgres_changes',{event:'*',schema:'public',table:'portal_docs'},function(p){
+  var MINE={};function listen(){if(ch)return;ch=SB.channel('portal').on('postgres_changes',{event:'*',schema:'public',table:'portal_docs'},function(p){
       var o=p.eventType==='DELETE'?p.old:p.new;if(!o||!o.col||!subs[o.col])return;
+      /* eco da gravação feita por este próprio portal: o dado já está na tela, não busca nem redesenha de novo */var mk=o.col+'/'+o.id;if(p.eventType!=='DELETE'&&MINE[mk]&&Math.abs(Date.parse(o.atualizado_em)-MINE[mk])<2){delete MINE[mk];return}
       if(p.eventType==='DELETE'){if(cache[o.col])delete cache[o.col][o.id];emit(o.col)}else loadOne(o.col,o.id)}).subscribe()}
   return {
     init:async function(){var C=window.PORTAL_CONFIG||{};if(!C.supabaseUrl||/COLE/.test(C.supabaseUrl))throw new Error('config');
@@ -944,7 +945,7 @@ var Store=(function(){
     doc:function(p){var i=p.indexOf('/'),n=p.slice(0,i),id=p.slice(i+1);return {
       set:async function(o){var v=JSON.parse(JSON.stringify(o)),em=new Date().toISOString(),loc=function(){cache[n]=cache[n]||{};cache[n][id]=v;emit(n)};
         if(!navigator.onLine||obGet().length){obAdd({op:'set',p:p,v:v,em:em});loc();if(navigator.onLine)obFlush();return}
-        var r;try{r=await SB.from('portal_docs').upsert({col:n,id:id,data:v,atualizado_em:em})}catch(x){r={error:{message:String(x&&x.message||x)}}}
+        var r;MINE[n+'/'+id]=Date.parse(em);try{r=await SB.from('portal_docs').upsert({col:n,id:id,data:v,atualizado_em:em})}catch(x){r={error:{message:String(x&&x.message||x)}}}
         if(r.error){if(obNetErr(r.error.message)){obAdd({op:'set',p:p,v:v,em:em});loc();return}var e=new Error(r.error.message);e.code=/row-level|permission/i.test(r.error.message)?'not_granted':'erro';throw e}loc()},
       delete:async function(){var loc=function(){if(cache[n])delete cache[n][id];emit(n)};
         if(!navigator.onLine||obGet().length){obAdd({op:'del',p:p});loc();if(navigator.onLine)obFlush();return}
@@ -1283,7 +1284,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.60',VERSAO_DATA='08/12/2026',VERSAO_MUDANCA='Voltam as regras de gravação automática de antes (painel público, códigos, robô LATAM e registros em segundo plano).';
+var VERSAO='2.61',VERSAO_DATA='08/12/2026',VERSAO_MUDANCA='Mais fluidez: gravações vão direto ao banco sem redesenhar o painel a cada uma; painel público só é remontado quando algo muda.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1546,10 +1547,10 @@ function groups(rows){
   return Object.keys(m).sort().map(function(k){return {name:k,e:m[k]}});
 }
 var PB={shown:[],setP:null};
-var rbT=0,FXQ=0,FXQT=0;function renderSoon(){pubSoon();/* gravações de fundo do próprio portal: não redesenha a cada uma (evita piscar); redesenha uma vez no fim */if(Date.now()<FXQ){clearTimeout(FXQT);FXQT=setTimeout(renderSoon,FXQ-Date.now()+50);return}/* durante a gravação feita pelo próprio Editor não redesenha a tabela: só as linhas alteradas são atualizadas */
-  if(ui.view==='painel'&&ui.pe&&Date.now()<AS.quiet)return;if(rbT)return;rbT=requestAnimationFrame(function(){rbT=0;renderBody()})}
+var rbT=0,FXQ=0,FXQT=0,RLAST=0;function renderSoon(){pubSoon();/* gravações de fundo do próprio portal: não redesenha a cada uma (evita piscar); redesenha uma vez no fim */if(Date.now()<FXQ){clearTimeout(FXQT);FXQT=setTimeout(renderSoon,FXQ-Date.now()+50);return}/* durante a gravação feita pelo próprio Editor não redesenha a tabela: só as linhas alteradas são atualizadas */
+  if(ui.view==='painel'&&ui.pe&&Date.now()<AS.quiet)return;if(rbT)return;var esp=RLAST+1500-Date.now();if(esp>0){rbT=setTimeout(function(){rbT=0;renderSoon()},esp);return}rbT=requestAnimationFrame(function(){rbT=0;renderBody()})}
 function renderBody(){var ae=document.activeElement,aid=ae&&ae.id&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=='date'?ae.id:'',s0=aid?ae.selectionStart:null,s1=aid?ae.selectionEnd:null;try{return renderBody0()}finally{if(aid&&document.activeElement!==document.getElementById(aid)){var ne=document.getElementById(aid);if(ne){try{ne.focus({preventScroll:true});if(s0!=null)ne.setSelectionRange(s0,s1)}catch(e){}}}}}
-function renderBody0(){
+function renderBody0(){RLAST=Date.now();
   if(ui.view==='painel'&&(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('pin'))){ui.dirty=true;return}
   var el=$('#body');
   if(ui.state==='nodb'){el.innerHTML='<div class="card empty"><b>Não foi possível conectar ao banco de dados</b>Confira o arquivo config.js (endereço e chave do Supabase) e a sua internet.</div>';return}
@@ -1708,7 +1709,8 @@ function pubItem(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null;
     vol:totVol(x),kg:kg||null,lac:x.lac||'',obs:x.obs||'',min:x.min||'',nf:x.nf||'',cliente:x.cliente||'',
     nota:notaOf(x),ult:ultAt(x),prev:prevOf(x)||'',che:isoD(a.chegada)?a.chegada:'',ret:isoD(a.retirada)?a.retirada:'',stm:a.status||''}}
 function pubBuild(){var P=buildPainel();return JSON.stringify(P.items.map(pubItem))}
-async function pubSave(force){if(!canWrite||!db||ui.state!=='ready')return;var s;try{s=pubBuild()}catch(e){return}
+var PUBO=null;
+async function pubSave(force){if(!canWrite||!db||ui.state!=='ready')return;var s;if(!force){var P0=buildPainel();if(P0===PUBO)return;PUBO=P0}try{s=pubBuild()}catch(e){return}
   if(!force&&s===PUBS)return;PUBS=s;try{await Store.doc('publico/painel').set({gerado_em:new Date().toISOString(),itens:JSON.parse(s)});PUBAT=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});if(force)toast('Painel público atualizado.')}catch(e){PUBS='';if(force)toast('Não foi possível atualizar o painel público.',true)}}
 function pubSoon(){if(!canWrite)return;clearTimeout(PUBT);PUBT=setTimeout(function(){pubSave(false)},4000)}
 var semUF=function(v){return v==null?v:String(v).replace(/\s*\/\s*[A-Za-z]{2}\s*$/,'')};
@@ -2748,7 +2750,7 @@ async function roboLatamManual(){if(!canWrite||RMAN)return;
     roboLatamDepois();if(ui.view==='painel')renderBody()}
   catch(e){clearInterval(tick);set('');console.error(e);toast('O robô LATAM não respondeu. Tente de novo em alguns minutos.',true)}}
 function roboLatamDepois(){if(!canWrite)return;clearTimeout(RTIM);RTIM=setTimeout(function(){roboLatamRodar().catch(function(e){console.error('robô LATAM',e)})},1500)}
-async function roboLatamRodar(){if(RBUSY||!canWrite)return;RBUSY=true;
+async function roboLatamRodar(){if(RBUSY||!canWrite)return;RBUSY=true;var nGrav=0;
   try{var P=buildPainel(),h=hojeISO(),lim=new Date(Date.now()-15*864e5).toISOString().slice(0,10),novos=[],seen={};
     for(var i=0;i<P.items.length;i++){var x=P.items[i],n=awbN(x.min);if(!x.ia||!n)continue;var r=LATR[n],a=acomp[x.oid]||{};
       /* aplicação no acompanhamento */
@@ -2760,9 +2762,9 @@ async function roboLatamRodar(){if(RBUSY||!canWrite)return;RBUSY=true;
       if(!/^(Cancelar|Cancelado|Extravio)$/.test(a.status||'')&&(!a.status||a.status===a.robo_st)){if(st)b.status=st;else delete b.status;b.robo_st=st}
       b.robo_em=r.consultado_em;b.robo_sit=r.situacao;b.atualizado_em=new Date().toISOString();
       if(!podeGrav()&&!RMAN){acomp[x.oid]=b;ROBOP[x.oid]=b;continue}
-      try{await Store.doc('acomp/'+x.oid).set(b);acomp[x.oid]=b}catch(e){console.error(e)}}
+      if(!nGrav++)FXQ=Date.now()+600000;try{await Store.doc('acomp/'+x.oid).set(b);acomp[x.oid]=b}catch(e){console.error(e)}}
     if(novos.length&&(podeGrav()||RMAN))await roboLatamPedir(novos);
-  }finally{RBUSY=false}}
+  }finally{RBUSY=false;if(nGrav){FXQ=Date.now()+1500;clearTimeout(FXQT);FXQT=setTimeout(renderSoon,1600)}}}
 /* Banco: Base Renasoft, como foi enviada (cada envio pode ser excluído) */
 function renderBancoNF(srcs){
   var el=$('#body'),q=nh(ui.bq),ups={};Object.keys(nfb).forEach(function(id){var d=nfb[id],u=ups[d.up]=ups[d.up]||{up:d.up,arquivo:d.arquivo,em:d.enviado_em,docs:[],n:0};u.docs.push(d);u.n+=d.linhas.length});
