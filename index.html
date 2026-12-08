@@ -730,6 +730,10 @@ body{font-variant-numeric:tabular-nums}
 
 /* v2.09 — coluna Total volumes: sem fundo, números em verde (divergência continua em vermelho) */
 #tPainel td.tvc:not(.dv),#tPainel td.tvc:not(.dv) .tvsum{color:#1f8f4f;font-weight:800}
+/* desempenho: linhas e cartões fora da tela não são desenhados até aparecerem */
+#tPainel tbody tr,#tBanco tbody tr,#tFinD tbody tr{content-visibility:auto;contain-intrinsic-size:auto 36px}
+.acard{content-visibility:auto;contain-intrinsic-size:auto 260px}
+.mmap svg{contain:layout paint}
 .ffil{padding:0;margin-bottom:14px}.fhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}.fhd b{font-size:15px;display:inline-flex;align-items:center;gap:8px}.fhd b svg{color:var(--red-fg)}
 .ffil .frow{display:flex;align-items:flex-end;gap:8px 10px;flex-wrap:wrap;padding:10px 16px}.ffil .frow+.frow{border-top:1px dashed var(--line)}
 .flab{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-right:2px;align-self:center}
@@ -1114,7 +1118,9 @@ function escF(e){if(e.key==='Escape')closeFilt()}
 function closeFilt(){var p=document.getElementById('fpop');if(p)p.remove();document.removeEventListener('mousedown',outF);document.removeEventListener('keydown',escF)}
 var nh=function(v){return String(v==null?'':v).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim()};
 var num=function(v){if(typeof v==='number')return v;var s=String(v==null?'':v).trim();if(!s)return 0;var n=/,/.test(s)?parseFloat(s.replace(/\./g,'').replace(',','.')):parseFloat(s);return isNaN(n)?0:n};
-var fmt=function(n){return Math.round(n).toLocaleString('pt-BR')};
+/* formatadores de número criados uma vez só (toLocaleString a cada célula deixava o portal lento) */
+var NF_0=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0}),NF_2=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}),NF_1=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}),NF_M=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}),NF_R=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+var fmt=function(n){return NF_0.format(Math.round(n))};
 var DIAS=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 /* emissões da madrugada (00:00 até 04:00) contam como embarque do dia útil anterior (só SOL Cargas).
@@ -1167,7 +1173,7 @@ function cliCurto(v){var o=[];String(v||'').split(' · ').forEach(function(n){va
 function cliOf(docs){if(!docs)return '';var M=nfMap(),R2=NFC.r||{},out=[];String(docs).split(/[\s;,]+/).filter(Boolean).forEach(function(t){var k=numK(t.split('-')[0]);if(!M[k])return;var v=R2[k];if(v&&out.indexOf(v)<0)out.push(v)});return out.join(' · ')}
 /* notas fiscais de uma linha do painel: procura cada número da coluna CT-e GSM no Nº CTRC da base */
 function nfOf(docs){if(!docs)return '';var m=nfMap(),out=[];String(docs).split(/[\s;,]+/).filter(Boolean).forEach(function(t){/* CT-e GSM pode vir com dígito (ex.: 41224-1): o dígito é ignorado e a busca usa só o número */var v=m[numK(t.split('-')[0])];if(v)String(v).split(/[\s;,\/]+/).filter(Boolean).forEach(function(n){n=n.replace(/^0+(?=\d)/,'');if(out.indexOf(n)<0)out.push(n)})});return out.join(' ')}
-var db=null,canWrite=false,days={},ui={view:'painel',ckc:true,pst:'',pchg:{},po:'',bs:'_base',bd:'',bq:'',be:null,bdel:null,bl:500,bmsg:'',berr:false,pd:'',pq:'',pc:'',pk:'',pl:0,up:false,ukind:'',tq:'',tc:'',td:'',tt:'',tl:1000,tpend:null,tname:'',tmsg:'',terr:false,tbusy:false,cad:false,m:'',d:'',t:'',q:'',pend:null,msg:'',err:false,busy:false,state:'loading'};
+var db=null,canWrite=false,days={},ui={view:'painel',ckc:true,pst:'',pchg:{},po:'',bs:'_base',bd:'',bq:'',be:null,bdel:null,bl:150,bmsg:'',berr:false,pd:'',pq:'',pc:'',pk:'',pl:0,up:false,ukind:'',tq:'',tc:'',td:'',tt:'',tl:1000,tpend:null,tname:'',tmsg:'',terr:false,tbusy:false,cad:false,m:'',d:'',t:'',q:'',pend:null,msg:'',err:false,busy:false,state:'loading'};
 
 /* ---------- planilha ---------- */
 /* leitura genérica: devolve {cols:[títulos], rows:[[células como texto]]} preservando o formato da planilha */
@@ -1277,7 +1283,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.56',VERSAO_DATA='08/12/2026',VERSAO_MUDANCA='Datas lançadas na v2.53 são juntadas ao registro principal do embarque (vale o lançamento mais recente); reserva de identificação e registro dos retirados no banco.';
+var VERSAO='2.60',VERSAO_DATA='08/12/2026',VERSAO_MUDANCA='Voltam as regras de gravação automática de antes (painel público, códigos, robô LATAM e registros em segundo plano).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1414,7 +1420,7 @@ async function onFile(e){
 }
 /* ---------- aviso de planilha salva (7 s) com "Desfazer envio" ---------- */
 var POP=0;
-function savedPop(det,prev){if(ui.up){ui.busy=false;ui.tbusy=false;closeUp()}var old=document.getElementById('spop');if(old)old.remove();clearTimeout(POP);
+function savedPop(det,prev){liberaGrav();if(ui.up){ui.busy=false;ui.tbusy=false;closeUp()}var old=document.getElementById('spop');if(old)old.remove();clearTimeout(POP);
   var o=document.createElement('div');o.id='spop';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','spopt');
   o.innerHTML='<div class="spc"><div class="spi" aria-hidden="true">✓</div><div class="spb"><b id="spopt">Planilha salva no portal.</b>'+(det?'<div class="spd">'+det+'</div>':'')+'</div><div class="spa"><button class="btn spu">'+ico('undo')+'Desfazer envio</button><button class="btn ghost spx">'+ico('x')+'Fechar</button></div></div>';
   document.body.appendChild(o);var close=function(){clearTimeout(POP);o.classList.add('out');setTimeout(function(){o.remove()},200)};
@@ -1540,9 +1546,10 @@ function groups(rows){
   return Object.keys(m).sort().map(function(k){return {name:k,e:m[k]}});
 }
 var PB={shown:[],setP:null};
-var rbT=0;function renderSoon(){pubSoon();/* durante a gravação feita pelo próprio Editor não redesenha a tabela: só as linhas alteradas são atualizadas */
+var rbT=0,FXQ=0,FXQT=0;function renderSoon(){pubSoon();/* gravações de fundo do próprio portal: não redesenha a cada uma (evita piscar); redesenha uma vez no fim */if(Date.now()<FXQ){clearTimeout(FXQT);FXQT=setTimeout(renderSoon,FXQ-Date.now()+50);return}/* durante a gravação feita pelo próprio Editor não redesenha a tabela: só as linhas alteradas são atualizadas */
   if(ui.view==='painel'&&ui.pe&&Date.now()<AS.quiet)return;if(rbT)return;rbT=requestAnimationFrame(function(){rbT=0;renderBody()})}
-function renderBody(){
+function renderBody(){var ae=document.activeElement,aid=ae&&ae.id&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=='date'?ae.id:'',s0=aid?ae.selectionStart:null,s1=aid?ae.selectionEnd:null;try{return renderBody0()}finally{if(aid&&document.activeElement!==document.getElementById(aid)){var ne=document.getElementById(aid);if(ne){try{ne.focus({preventScroll:true});if(s0!=null)ne.setSelectionRange(s0,s1)}catch(e){}}}}}
+function renderBody0(){
   if(ui.view==='painel'&&(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('pin'))){ui.dirty=true;return}
   var el=$('#body');
   if(ui.state==='nodb'){el.innerHTML='<div class="card empty"><b>Não foi possível conectar ao banco de dados</b>Confira o arquivo config.js (endereço e chave do Supabase) e a sua internet.</div>';return}
@@ -1708,16 +1715,24 @@ var semUF=function(v){return v==null?v:String(v).replace(/\s*\/\s*[A-Za-z]{2}\s*
 function pubPainel(){if(PUBP&&PUBP.v===PUBV)return PUBP.P;var L=((PUB&&PUB.itens)||[]).map(function(i,n){var x=Object.assign({},i);x._pub=true;x.oid='pub_'+n;x.o=semUF(x.o);x.de=semUF(x.de);
     if(x.gsm){x.vg=i.vol;x.pg=i.kg}else{x.vt=i.vol;x.pt=i.kg}return x});
   var P={items:L,groups:[]};PUBP={v:PUBV,P:P};return P}
+/* gravações automáticas (códigos EMB, reserva/registro dos retirados, painel público, resultados do robô LATAM)
+   só acontecem logo depois de subir planilha ou de Salvar alterações no modo Editar — nunca sozinhas */
+var GRV=0,ROBOP={};
+function liberaGrav(){GRV=Date.now()+90000;setTimeout(function(){var P=buildPainel();if(Object.keys(CODN).length)saveCodes();fixoSync(P.items);
+  Object.keys(ROBOP).forEach(function(id){var b=ROBOP[id];delete ROBOP[id];Store.doc('acomp/'+id).set(b).catch(function(){})});pubSave(false);roboLatamDepois()},300)}
+/* v2.60: voltam as regras de gravação de antes (automáticas); o portão fica sempre aberto */
+var podeGrav=function(){return true};
 var MERGE={},FIX={},FIXV=0,FXBUSY=false,FIXK=['d','o','de','t','sac','cx','vg','vt','pg','pt','psac','pcx','lac','obs','min','cte','fr','op','cli','docs','tr','gsm','manual','fdate','ia','code','codeN'];
 /* grava a foto dos embarques retirados e a identificação de reserva (k2) no acompanhamento — em segundo plano, uma vez por embarque */
-function fixoSync(L){if(!canWrite||FXBUSY||ui.state!=='ready')return;var q=[];Object.keys(MERGE).forEach(function(id){q.push({c:'acomp',id:id,d:MERGE[id]});delete MERGE[id]});
+var FXLAST={};
+function fixoSync(L){if(!canWrite||FXBUSY||ui.state!=='ready'||!podeGrav())return;var q=[],agora=Date.now(),ok=function(k){if(FXLAST[k]&&agora-FXLAST[k]<300000)return false;FXLAST[k]=agora;return true};Object.keys(MERGE).forEach(function(id){if(ok('m|'+id))q.push({c:'acomp',id:id,d:MERGE[id]});delete MERGE[id]});
   L.forEach(function(x){if(x._orf||!x.oid)return;var a=acomp[x.oid];
-    if(x.k2&&a&&!a.k2)q.push({c:'acomp',id:x.oid,d:Object.assign({},a,{k2:x.k2})});
+    if(x.k2&&a&&!a.k2&&ok('k|'+x.oid))q.push({c:'acomp',id:x.oid,d:Object.assign({},a,{k2:x.k2})});
     if(a&&a.retirada&&!FIX[x.oid]){var sn={};FIXK.forEach(function(k){if(x[k]!==undefined&&x[k]!==null)sn[k]=x[k]});var d={oid:x.oid,k2:x.k2||'',em:new Date().toISOString(),snap:sn};FIX[x.oid]=d;q.push({c:'fixo',id:x.oid,d:d})}});
-  if(!q.length)return;FIXV++;FXBUSY=true;(async function(){for(var i=0;i<q.length;i++){try{await Store.doc(q[i].c+'/'+q[i].id).set(q[i].d);if(q[i].c==='acomp')acomp[q[i].id]=q[i].d}catch(e){}}FXBUSY=false})()}
+  if(!q.length)return;FIXV++;FXBUSY=true;FXQ=Date.now()+600000;(async function(){for(var i=0;i<q.length;i++){try{await Store.doc(q[i].c+'/'+q[i].id).set(q[i].d);if(q[i].c==='acomp')acomp[q[i].id]=q[i].d}catch(e){}}FXBUSY=false;FXQ=Date.now()+2500;clearTimeout(FXQT);FXQT=setTimeout(renderSoon,2600)})()}
 function buildPainel(){if(!canWrite)return pubPainel();var k=[days,fretes,acomp,regras,ops,nfb,carr,COD,MAN,OVR,NFV,MUTV,CTXV,FIXV,hojeISO()];
   if(BPC&&BPC.k.length===k.length&&BPC.k.every(function(v,i){return v===k[i]}))return BPC.v;
-  CODN={};var v=upT(applyOvr(buildPainel0()));BPC={k:k,v:v};if(Object.keys(CODN).length)saveCodes();setTimeout(function(){fixoSync(v.items)},1500);return v}
+  CODN={};var v=upT(applyOvr(buildPainel0()));BPC={k:k,v:v};if(podeGrav()){if(Object.keys(CODN).length)saveCodes();setTimeout(function(){fixoSync(v.items)},1500)}return v}
 function buildPainel0(){
   var items=[],used={},G={};
   /* conferência por dia, transportadora, ORIGEM (bases: São Paulo e Rio de Janeiro) e destino */
@@ -1785,7 +1800,7 @@ function buildPainel0(){
   /* datas lançadas na v2.53 (identificação com os clientes na Obs): junta com o registro principal — vale o lançamento mais recente de cada campo */
   var ALT={},altOf=function(x){if(!x.src||x.src.col!=='dias')return '';var d=x.src.id;if(!ALT[d]){var L0=(days[d]&&days[d].linhas)||[];ALT[d]=keysB(L0.map(function(r){return Object.assign({},r,{obs:(r.obsv!=null&&r.obsv!=='')?r.obsv:r.obs})})).map(function(k){return 'g_'+d+'_'+slug(k)})}return ALT[d][x.src.i]||''};
   items.forEach(function(x){var al=altOf(x);if(!al||al===x.oid||!temData(acomp[al]))return;var a=acomp[x.oid]||{},b=acomp[al],nb=String(b.atualizado_em||'')>String(a.atualizado_em||'');
-    var m=nb?Object.assign({},a,b):Object.assign({},b,a);delete m.k2;if(JSON.stringify(m)===JSON.stringify(Object.assign({},a,{k2:undefined})))return;m.atualizado_em=new Date().toISOString();acomp[x.oid]=m;MERGE[x.oid]=m});
+    var m=nb?Object.assign({},a,b):Object.assign({},b,a);/* só grava se algum campo realmente mudar (comparação campo a campo, sem a data de atualização) */if(!Object.keys(m).some(function(k){return k!=='atualizado_em'&&k!=='k2'&&JSON.stringify(m[k])!==JSON.stringify(a[k])}))return;if(a.k2)m.k2=a.k2;m.atualizado_em=new Date().toISOString();acomp[x.oid]=m;MERGE[x.oid]=m});
   var usados={};
   items.forEach(function(x){
     if(x.k2){var fid=FIX[x.oid]?x.oid:FK[x.k2];
@@ -1879,6 +1894,7 @@ async function painelDoSave(auto){if(AS.busy)return;var n=pcount();if(!n){AS.t=D
   AS.busy=true;var snap=Object.assign({},ui.pchg),r;AS.quiet=Infinity;
   try{r=await painelSaveAll()}catch(e){AS.busy=false;AS.quiet=0;toast(e&&e.msg?e.msg:'Não foi possível salvar.',true);return}
   Object.keys(snap).forEach(function(k){if(ui.pchg[k]===snap[k])delete ui.pchg[k]});
+  liberaGrav();
   /* embarque retirado editado por você: a foto é refeita com os dados novos */Object.keys(snap).forEach(function(k){if(FIX[k]){delete FIX[k];FIXV++;Store.doc('fixo/'+k).delete().catch(function(){})}});
   document.querySelectorAll('#tPainel .pend-c').forEach(function(e){if(e.dataset)e.dataset.o=e.value;e.classList.remove('pend-c')});
   AS.busy=false;AS.t=Date.now()+AS_MS;ui.pe=true;pBar();
@@ -2047,7 +2063,7 @@ function acompModal(x){var a=acompOf(x),p=prevOf(x),st=stPainel(x),h=hojeISO(),l
   var nsv=o.querySelector('#amNotaSv');if(nsv)nsv.onclick=async function(){nsv.disabled=true;try{await salvaNota(x,o.querySelector('#amNota').value);toast('Anotação salva.');var n=NOTAS[x.oid];o.querySelector('#amNotaInfo').textContent=n?'Última edição'+(n.por?' por '+n.por:'')+' agora':'Anotação apagada.';renderSoon()}catch(e){toast('Não foi possível salvar a anotação.',true)}nsv.disabled=false};document.addEventListener('keydown',esc_);o.querySelector('.amx').focus()}
 /* desempenho: o Painel desenha aos poucos (Tabela 200 linhas, Editor 100, cartões 60) e carrega mais ao rolar até o fim.
    Ordenar ou filtrar uma coluna desenha todas as linhas antes, para o resultado considerar tudo. */
-function PGS(){return (ui.pe&&canWrite)?100:pViewOf()==='acomp'?60:200}
+function PGS(){return (ui.pe&&canWrite)?50:pViewOf()==='acomp'?40:100}
 var PARTIAL={},MORE_IO=null;
 function autoMore(id){if(MORE_IO)MORE_IO.disconnect();MORE_IO=null;var b=document.getElementById(id);if(!b)return;
   var card=b.closest('.card'),box=card&&card.querySelector('.tablebox');
@@ -2139,7 +2155,7 @@ function mapHtml(L,M){
     '<div class="mkpi"><div><b>'+ag+'</b><span><i style="background:var(--st-ag)"></i>Aguardando</span></div><div><b>'+di+'</b><span><i style="background:var(--st-di)"></i>Disponível p/ retira</span></div><div><b>'+at+'</b><span><i style="background:var(--st-at)"></i>Atrasados</span></div></div>'+
     '<div class="mleg">'+MLORD.filter(function(s){return cnt[s]||so===s}).map(function(s){return '<button type="button" class="mli'+(so&&so!==s?' off':'')+(so===s?' on':'')+'" data-s="'+esc(s)+'" aria-pressed="'+(so===s)+'"><i style="background:'+mCol(s)+'"></i><b>'+(cnt[s]||0)+'</b><span>'+esc(s)+'</span></button>'}).join('')+
     '<div class="mlnote">'+(so?'Mostrando só <b>'+esc(so)+'</b> no mapa. <button type="button" class="linkb" id="msoall">Mostrar todos</button>':'Clique num status para ver só ele no mapa.')+'</div></div></div>'+
-    '<div class="mmap" id="mmap"><svg viewBox="0 0 613 639" role="img" aria-label="Mapa do Brasil com os destinos dos embarques em aberto">'+BR_PATHS.map(function(d){return '<path d="'+d+'"/>'}).join('')+dots+lab+'</svg><div class="mtip" id="mtip"></div></div>'+
+    '<div class="mmap" id="mmap"><svg viewBox="0 0 613 639" role="img" aria-label="Mapa do Brasil com os destinos dos embarques em aberto">'+(window.__BRP||(window.__BRP=BR_PATHS.map(function(d){return '<path d="'+d+'"/>'}).join('')))+dots+lab+'</svg><div class="mtip" id="mtip"></div></div>'+
     '<div class="mright">'+dests+regs+'</div></div>')+'</section>'}
 var MPTS=[];
 function bindMapa(){if($('#mtog'))$('#mtog').onclick=function(){ui.mmin=!ui.mmin;renderBody()};
@@ -2253,7 +2269,7 @@ if($('#pcols'))$('#pcols').onclick=function(){openCols(this)};
   /* busca: espera uma pausa curta na digitação (140 ms) e redesenha uma vez só, mantendo o cursor */
   $('#pq').oninput=function(e){ui.pq=e.target.value;ui.pl=0;clearTimeout(PQT);PQT=setTimeout(function(){var i=$('#pq'),p=i?i.selectionStart:null,f=document.activeElement===i;renderBody();var n=$('#pq');if(n&&f){n.focus();if(p!=null)n.setSelectionRange(p,p)}},140)};
   document.querySelectorAll('.pk button').forEach(function(b){b.onclick=function(){ui.pk=b.dataset.k;ui.pl=0;renderBody()}});
-  if($('#pmore'))$('#pmore').onclick=function(){ui.pl+=PGS();renderBody()};autoMore('pmore');
+  if($('#pmore')){$('#pmore').onclick=function(){ui.pl+=PGS();renderBody()};/* carrega mais linhas sozinho ao chegar perto do fim da lista */if(window.IntersectionObserver){if(window.__pmIO)window.__pmIO.disconnect();window.__pmIO=new IntersectionObserver(function(es){if(es.some(function(e){return e.isIntersecting})){window.__pmIO.disconnect();var y=window.scrollY;ui.pl+=PGS();renderBody();window.scrollTo(0,y)}},{rootMargin:'500px'});window.__pmIO.observe($('#pmore'))}};autoMore('pmore');
   PARTIAL.tPainel=list.length>ui.pl?function(){ui.pl=1e9;renderBody()}:null;
   document.querySelectorAll('#tPainel .lplus').forEach(function(b){b.onclick=function(e){e.stopPropagation();var w=b.closest('.lacw'),o=!w.classList.contains('open');w.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o));b.textContent=o?'−':'+'+w.querySelectorAll('.lrest .lt').length}});
   document.querySelectorAll('[data-pm]').forEach(function(b){b.onclick=function(){if(b.dataset.pm==='0'&&pcount()){toast('Salve ou descarte as alterações pendentes antes de voltar para Visualização.',true);return}ui.pe=b.dataset.pm==='1';if(!ui.pe){ui.pfoc='';ui.pfocn=''}if(!ui.pe)ui.recNew={};ui.pl=0;AS.t=Date.now()+AS_MS;if(!ui.pe&&ui.up){ui.up=false;ui.pend=null;ui.tpend=null;ui.npend=null;ui.msg='';renderPanel()}renderBody()}});
@@ -2550,9 +2566,9 @@ function finPer(){var h=new Date(hojeISO()+'T12:00:00'),y=h.getFullYear(),m=h.ge
 function finStats(L){var o={n:L.length,nv:0,g:0,kg:0,nkg:0,gk:0,kgk:0,vol:0,gv:0,vv:0};
   L.forEach(function(x){var fr=+x.fr||0,kg=+(x.pg||x.pt)||0,v=+totVol(x)||0,kt=x._kgT!=null?x._kgT:kg,vt=x._volT!=null?x._volT:v;if(kg>0){o.kg+=kg;o.nkg++}o.vol+=v;if(fr>0){o.nv++;o.g+=fr;if(kt>0){o.gk+=fr;o.kgk+=kt}if(vt>0){o.gv+=fr;o.vv+=vt}}});
   o.vm=o.nv?o.g/o.nv:null;o.rkg=o.kgk?o.gk/o.kgk:null;o.pm=o.nkg?o.kg/o.nkg:null;o.rvol=o.vv?o.gv/o.vv:null;return o}
-var finMoney=function(v){return v==null||isNaN(v)?'—':'R$ '+(+v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})};
-var finMoney0=function(v){return v==null||isNaN(v)?'—':'R$ '+(+v).toLocaleString('pt-BR',{maximumFractionDigits:0})};
-var finKg=function(v){return v==null||isNaN(v)?'—':(+v).toLocaleString('pt-BR',{maximumFractionDigits:1})+' kg'};
+var finMoney=function(v){return v==null||isNaN(v)?'—':'R$ '+NF_R.format(+v)};
+var finMoney0=function(v){return v==null||isNaN(v)?'—':'R$ '+NF_0.format(+v)};
+var finKg=function(v){return v==null||isNaN(v)?'—':NF_1.format(+v)+' kg'};
 function finDelta(a,b,inv){if(a==null||b==null||!b)return '';var d=(a-b)/b*100;if(!isFinite(d))return '';var up=d>0,bad=inv?!up:up;return '<span class="fdl '+(Math.abs(d)<.5?'':bad?'bad':'good')+'">'+(up?'▲':'▼')+' '+Math.abs(d).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%</span>'}
 function renderFin(){var el=$('#body');if(!canWrite){el.innerHTML='<div class="card empty"><b>Financeiro disponível só para o gestor.</b></div>';return}
   var P=upT(buildPainel()),all=P.items.filter(function(x){return x.t&&stPainel(x)!=='Cancelado'}),R=finPer();
@@ -2728,7 +2744,7 @@ async function roboLatamManual(){if(!canWrite||RMAN)return;
     var r=await roboLatamPedir(lst,function(fe){feitasR=fe;conta()});clearInterval(tick);
     var rev=lst.filter(function(o){var x=LATR[awbN(o.awb)];return x&&x.situacao==='REVISÃO MANUAL'}).length;
     RERR={em:new Date(),total:lst.length,lst:lst.map(function(o){var n=awbN(o.awb),x=LATR[n]||null;return {awb:o.awb,destino:o.destino,x:x,antes:antes[n]}}).filter(function(e){return !e.x||(e.x.consultado_em||'')===e.antes||e.x.status!=='ok'||e.x.situacao==='REVISÃO MANUAL'})};
-    set('');toast('LATAM consultada: '+lst.length+' AWB'+(rev?' · '+rev+' para revisar (veja “Robô: revisar” no status)':'')+'. Situação e datas sendo aplicadas no Painel.');
+    set('');liberaGrav();toast('LATAM consultada: '+lst.length+' AWB'+(rev?' · '+rev+' para revisar (veja “Robô: revisar” no status)':'')+'. Situação e datas sendo aplicadas no Painel.');
     roboLatamDepois();if(ui.view==='painel')renderBody()}
   catch(e){clearInterval(tick);set('');console.error(e);toast('O robô LATAM não respondeu. Tente de novo em alguns minutos.',true)}}
 function roboLatamDepois(){if(!canWrite)return;clearTimeout(RTIM);RTIM=setTimeout(function(){roboLatamRodar().catch(function(e){console.error('robô LATAM',e)})},1500)}
@@ -2743,8 +2759,9 @@ async function roboLatamRodar(){if(RBUSY||!canWrite)return;RBUSY=true;
       var st=ST_ROBO[r.situacao]||'';if(r.situacao==='RETIRADO'&&!isoD(b.retirada))st='Retirado';if(r.situacao==='DISPONÍVEL'&&!isoD(b.chegada))st='Disponível para retira';
       if(!/^(Cancelar|Cancelado|Extravio)$/.test(a.status||'')&&(!a.status||a.status===a.robo_st)){if(st)b.status=st;else delete b.status;b.robo_st=st}
       b.robo_em=r.consultado_em;b.robo_sit=r.situacao;b.atualizado_em=new Date().toISOString();
+      if(!podeGrav()&&!RMAN){acomp[x.oid]=b;ROBOP[x.oid]=b;continue}
       try{await Store.doc('acomp/'+x.oid).set(b);acomp[x.oid]=b}catch(e){console.error(e)}}
-    if(novos.length)await roboLatamPedir(novos);
+    if(novos.length&&(podeGrav()||RMAN))await roboLatamPedir(novos);
   }finally{RBUSY=false}}
 /* Banco: Base Renasoft, como foi enviada (cada envio pode ser excluído) */
 function renderBancoNF(srcs){
@@ -2775,7 +2792,7 @@ function renderBancoXML(srcs){
   if(ui.bmsg)h+='<div class="msg'+(ui.berr?' err':'')+'">'+esc(ui.bmsg)+'</div>';
   var ids=Object.keys(CTX).sort(function(a,b){return (CTX[a].emissao||'')<(CTX[b].emissao||'')?1:-1});
   if(!ids.length){el.innerHTML=h+'<div class="card empty"><b>Nenhum CT-e da SOL recebido por XML</b>Os XML chegam pelo robô que lê a pasta da SOL no Outlook.</div>';bindBanco();return}
-  var money=function(v){return v==null?'—':'R$ '+(+v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})};
+  var money=function(v){return v==null?'—':'R$ '+NF_R.format(+v)};
   var rows=ids.map(function(id){var c=CTX[id],g=(c.ctes_gsm||[]).map(function(x){return x.numero}).join(' · '),fr=cod[numK(c.minuta)]||[],em=String(c.emissao||'');
     var cells=[em?br(em.slice(0,10))+' '+em.slice(11,16):'',c.numero||'',c.minuta||'',(c.origem||'')+' → '+(c.destino||''),c.volumes==null?'':fmt(c.volumes),c.peso_real==null?'':fmt(c.peso_real),money(c.valor_frete),g,fr.join(' · '),c.importado_em?new Date(c.importado_em).toLocaleString('pt-BR'):''];
     return {id:id,cells:cells,fr:fr}}).filter(function(r){return !q||nh(r.cells.join(' ')).indexOf(q)>=0});
@@ -2830,8 +2847,8 @@ async function bancoWrite(r,vals,cols){
 }
 
 /* ---------- tela SOL Cargas (fretes) ---------- */
-var money=function(n){return n?n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—'};
-var dec=function(n){return n?n.toLocaleString('pt-BR',{maximumFractionDigits:2}):'—'};
+var money=function(n){return n?NF_M.format(n):'—'};
+var dec=function(n){return n?NF_2.format(n):'—'};
 var clean=function(v){return tx(v).replace(/[="]/g,'').trim()};
 var isSP=function(c){return slug(c)==='saopaulo'};
 /* bases de origem da GSM conferidas no Painel */
@@ -2938,6 +2955,7 @@ document.addEventListener('focusout',function(e){if(!ui.dirty)return;setTimeout(
   Store.collection('regras').onSnapshot(function(s){regras={};s.docs.forEach(function(d){var x=d.data();if(x&&(x.contem||x.tipo==='gsm'))regras[d.id]=x});if(ui.cad)renderCad();if((ui.view==='transf'||ui.view==='painel')&&dayKeys().length)renderBody()},function(){});
   Store.collection('ops').onSnapshot(function(s){ops={};s.docs.forEach(function(d){var x=d.data();if(x&&x.op)ops[d.id]=x});if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('opsel')))renderSoon()},function(){});
   if(canWrite)Store.collection('notas').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});NOTAS=o;var ae=document.activeElement;if(ae&&(ae.tagName==='TEXTAREA'||(ae.classList&&ae.classList.contains('pin'))))return;if(ui.view==='painel')renderSoon()},function(){});
+  if(canWrite)setInterval(function(){pubSave(false)},20000);
   if(canWrite){Store.collection('fixo').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});FIX=o;FIXV++;renderSoon()},function(){});
     Store.collection('prazos').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});PRAZ=o;PRZV++;MUTV++;renderSoon()},function(){});
     Store.collection('faturas').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});FAT=o;if(ui.view!=='painel')renderSoon()},function(){})}
@@ -2951,7 +2969,7 @@ document.addEventListener('focusout',function(e){if(!ui.dirty)return;setTimeout(
   Store.collection('pendentes').onSnapshot(function(s){pend={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)pend[d.id]=x});if(ui.view==='banco')renderBody()},function(){});
   Store.collection('fretes').onSnapshot(function(s){var F={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)F[d.id]=x});fretes=dedupFr(F);renderNav();if(ui.up)renderPanel();if(ui.view!=='transf'||dayKeys().length)renderSoon()},function(){});
   Store.collection('publico').onSnapshot(function(s){var x=null;s.docs.forEach(function(d){if(d.id==='painel')x=d.data()});PUB=x;PUBV++;if(canWrite){if(!PUBS&&x&&x.itens)PUBS=JSON.stringify(x.itens)}else{ui.state='ready';renderSoon()}},function(){});
-  if(canWrite)setInterval(function(){pubSave(false)},20000);
+
   Store.collection('dias').onSnapshot(function(snap){
     days={};snap.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)days[d.id]=cxSpot(x)});
     ui.state='ready';if(ui.d&&ui.d!=='mes'&&ui.d!=='mesant'&&!days[ui.d])ui.d='';
