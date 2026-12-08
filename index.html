@@ -21,7 +21,7 @@
 /* Layout: barra superior (título, dia, subir planilha) + faixa de totais + filtros + lista de embarques da planilha */
 :root{--bg:#f3f4f6;--surface:#ffffff;--fg:#1c2027;--muted:#6b7280;--line:#e3e5ea;--red:#d52b37;--red-fg:#d52b37;--red-soft:#fbe8ea;--dark:#24282f;--dark-fg:#ffffff;--ok:#1f8f4f;--ok-bg:#e1f4e8;--ok-line:#bfe3cc;
 --m-rod:#d98a12;--m-aer:#2b7de9;--m-mar:#12a5a0;--m-fer:#8b5cf6;--m-flu:#3f9d4a;
---map-fill:#eef1f6;--map-stroke:#d3d9e3;--halo:.16;--dot-stroke:#ffffff;--tip-bg:#1c2027;--tip-fg:#fff;--st-ag:#e9a219;--st-di:#2f6fdc;--st-or:#ee7a1a;--st-at:#e5484d;--st-ar:#a8202a;--st-cx:#8b95a5;
+--map-fill:#eef1f6;--map-stroke:#d3d9e3;--halo:.16;--dot-stroke:#ffffff;--tip-bg:#1c2027;--tip-fg:#fff;--st-ag:#f5c000;--st-tr:#e9a219;--st-di:#2f6fdc;--st-or:#ee7a1a;--st-at:#e5484d;--st-ar:#a8202a;--st-cx:#8b95a5;
 --sans:'Plus Jakarta Sans',system-ui,sans-serif;--mono:'Plus Jakarta Sans',system-ui,sans-serif}
 .muted{color:var(--muted)}
 /* listas e campos seguem o tema (no escuro, as opções abertas ficam escuras e legíveis) */
@@ -40,8 +40,8 @@ select option,select optgroup{background:var(--surface);color:var(--fg)}
 :root[data-theme="dark"] ::-webkit-scrollbar-thumb,:root[data-theme="dark"] ::-webkit-scrollbar-thumb:hover{background:var(--red)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) *{scrollbar-color:var(--red) transparent}:root:not([data-theme="light"]) ::-webkit-scrollbar-thumb{background:var(--red)}}
 #ckp{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--surface:#1d2127;--fg:#eceef2;--muted:#9aa2ae;--line:#2b3038;--red-fg:#ff737d;--red-soft:#3a1c20;--dark:#2d333c;--ok:#52d388;--ok-bg:#16301f;--ok-line:#24523a;--m-rod:#f0a93a;--m-aer:#6aa7ff;--m-mar:#3cc9c3;--m-fer:#a98bff;--m-flu:#6cc577;--map-fill:#252a33;--map-stroke:#353c47;--halo:.22;--dot-stroke:#1d2127;--tip-bg:#eceef2;--tip-fg:#1c2027;--st-ag:#f0b43c;--st-di:#5b93f0;--st-or:#f6913f;--st-at:#ff6b70;--st-ar:#d8424b;--st-cx:#7d8696;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14161a;--surface:#1d2127;--fg:#eceef2;--muted:#9aa2ae;--line:#2b3038;--red-fg:#ff737d;--red-soft:#3a1c20;--dark:#2d333c;--ok:#52d388;--ok-bg:#16301f;--ok-line:#24523a;--m-rod:#f0a93a;--m-aer:#6aa7ff;--m-mar:#3cc9c3;--m-fer:#a98bff;--m-flu:#6cc577;--map-fill:#252a33;--map-stroke:#353c47;--halo:.22;--dot-stroke:#1d2127;--tip-bg:#eceef2;--tip-fg:#1c2027;--st-ag:#f0b43c;--st-di:#5b93f0;--st-or:#f6913f;--st-at:#ff6b70;--st-ar:#d8424b;--st-cx:#7d8696;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--surface:#1d2127;--fg:#eceef2;--muted:#9aa2ae;--line:#2b3038;--red-fg:#ff737d;--red-soft:#3a1c20;--dark:#2d333c;--ok:#52d388;--ok-bg:#16301f;--ok-line:#24523a;--m-rod:#f0a93a;--m-aer:#6aa7ff;--m-mar:#3cc9c3;--m-fer:#a98bff;--m-flu:#6cc577;--map-fill:#252a33;--map-stroke:#353c47;--halo:.22;--dot-stroke:#1d2127;--tip-bg:#eceef2;--tip-fg:#1c2027;--st-ag:#ffd426;--st-tr:#f0b43c;--st-di:#5b93f0;--st-or:#f6913f;--st-at:#ff6b70;--st-ar:#d8424b;--st-cx:#7d8696;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161a;--surface:#1d2127;--fg:#eceef2;--muted:#9aa2ae;--line:#2b3038;--red-fg:#ff737d;--red-soft:#3a1c20;--dark:#2d333c;--ok:#52d388;--ok-bg:#16301f;--ok-line:#24523a;--m-rod:#f0a93a;--m-aer:#6aa7ff;--m-mar:#3cc9c3;--m-fer:#a98bff;--m-flu:#6cc577;--map-fill:#252a33;--map-stroke:#353c47;--halo:.22;--dot-stroke:#1d2127;--tip-bg:#eceef2;--tip-fg:#1c2027;--st-ag:#ffd426;--st-tr:#f0b43c;--st-di:#5b93f0;--st-or:#f6913f;--st-at:#ff6b70;--st-ar:#d8424b;--st-cx:#7d8696;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
 *{box-sizing:border-box}
 .wrap{max-width:none;margin:0 auto;display:flex;flex-direction:column;gap:16px}
@@ -427,6 +427,9 @@ input.pin.bad{border-color:var(--red)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pcard.ped{border-color:#9a7a1c;--surface:#1f1c12}:root:not([data-theme="light"]) .pcard.ped tbody tr:hover td{background:#2a2614}}
 :root[data-theme="dark"] .pcard.ped{border-color:#9a7a1c;--surface:#1f1c12}:root[data-theme="dark"] .pcard.ped tbody tr:hover td{background:#2a2614}
 .tag.warn{background:#fff4dc;color:#8a5a00;border-color:#f3dca6}
+.tag.ylw{background:#fff3b0;color:#6e5200;border-color:#f3d54e}.schip.ylw b{background:#ffec8a;color:#6e5200}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag.ylw{background:#3d3204;color:#ffd84a;border-color:#6b5800}:root:not([data-theme="light"]) .schip.ylw b{background:#3d3204;color:#ffd84a}}
+:root[data-theme="dark"] .tag.ylw{background:#3d3204;color:#ffd84a;border-color:#6b5800}:root[data-theme="dark"] .schip.ylw b{background:#3d3204;color:#ffd84a}
 .tag.xred{background:var(--red);color:#fff;border-color:var(--red)}
 .tag.ora{background:#ffeddc;color:#b4520a;border-color:#f7c89b}.schip.ora b{background:#ffeddc;color:#b4520a}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag.ora{background:#3d2312;color:#ffa564;border-color:#6b3a17}:root:not([data-theme="light"]) .schip.ora b{background:#3d2312;color:#ffa564}}
@@ -793,7 +796,7 @@ body{font-variant-numeric:tabular-nums}
 .mbig small{display:block;font-size:28px;font-weight:800;color:var(--fg);margin-top:8px;letter-spacing:-.01em;line-height:1.15}
 .msub{color:var(--muted);font-size:14px;margin:12px 0 18px;max-width:440px;line-height:1.5}.msub b{color:var(--fg)}
 .msloc{display:inline-flex;margin-top:8px;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--bg);border:1px dashed var(--line);color:var(--muted);cursor:help}
-.mkpi{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:14px;margin-bottom:14px}
+.mkpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);padding-top:14px;margin-bottom:14px}
 .mkpi div{padding:0 10px 0 14px;border-right:1px solid var(--line)}.mkpi div:first-child{padding-left:0}.mkpi div:last-child{border:0}
 .mkpi b{font-size:30px;display:block;font-weight:800}.mkpi span{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}.mkpi i{width:8px;height:8px;border-radius:50%}
 .mleg{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;border-top:1px solid var(--line);padding-top:12px}
@@ -1290,7 +1293,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.69',VERSAO_DATA='08/12/2026',VERSAO_MUDANCA='Animações não são mais desligadas pela economia de energia / redução de movimento do computador.';
+var VERSAO='2.71',VERSAO_DATA='08/12/2026',VERSAO_MUDANCA='Em trânsito com a cor antiga de Aguardando; Aguardando embarque em amarelo mais forte.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1940,11 +1943,13 @@ var hojeISO=function(){var n=new Date();return n.getFullYear()+'-'+String(n.getM
 /* no modo Editar, as datas de chegada/retirada ainda não salvas já contam para o status (só na tela, até salvar) */
 function stAuto(x){var a0=acompOf(x),pp=ui.pe&&x.oid?pendV(x,'prev'):null,p=pp!=null?toIso(pp):prevOf(x),h=hojeISO(),pc=ui.pe&&x.oid?pendV(x,'chegada'):null,pr=ui.pe&&x.oid?pendV(x,'retirada'):null,a={chegada:pc!=null?pc:a0.chegada,retirada:pr!=null?pr:a0.retirada};if(a.retirada)return 'Retirado';
   if(a.chegada){/* chegada no sábado/domingo: só vira atraso de retira depois do próximo dia útil */var lim=p,w=new Date(a.chegada+'T12:00:00').getDay();if(p&&(w===0||w===6)){var nu=addUteis(a.chegada,1);if(nu>lim)lim=nu}if(p&&a.chegada<=p&&h>lim)return 'Atraso retira';return 'Disponível para retira'}
-  if(p&&h>p)return 'Atrasado';return 'Aguardando embarque'}
-var STMAN=['Atrasado','Atraso retira','Disponível para retira','Retirado','Em Brasília','Cancelar','Cancelado','Chegada parcial','Retira parcial','Pendente','Fiscalização','Extravio'];
+  if(p&&h>p)return 'Atrasado';return emTr(x)?'Em trânsito':'Aguardando embarque'}
+/* rodoviárias (menos CONCEPT e DFL) começam em "Em trânsito" */
+function emTr(x){var md=x._pub?x.mod:modalOf(x.t);return /rodovi/i.test(md||'')&&!/^(CONCEPT|DFL)\b/i.test(String(x.t||'').trim())}
+var STMAN=['Atrasado','Atraso retira','Disponível para retira','Retirado','Em trânsito','Em Brasília','Cancelar','Cancelado','Chegada parcial','Retira parcial','Pendente','Fiscalização','Extravio'];
 function stPainel(x){var a=acompOf(x),m=a.status==='Disponível'?'Disponível para retira':a.status;return m||stAuto(x)}
 var STLIST=['Aguardando embarque'].concat(STMAN);
-var stCls=function(st){return st==='Retirado'?'':st==='Cancelar'?'xred':/^(Cancelado|Extravio)$/.test(st)?'xredt':/^(Disponível|Disponível para retira)$/.test(st)?'info':/^(Parcial|Chegada parcial|Retira parcial|Pendente|Fiscalização)$/.test(st)?'ora':/^(Aguardando embarque|Em Brasília)$/.test(st)?'warn':'pend'};
+var stCls=function(st){return st==='Retirado'?'':st==='Cancelar'?'xred':/^(Cancelado|Extravio)$/.test(st)?'xredt':/^(Disponível|Disponível para retira)$/.test(st)?'info':/^(Parcial|Chegada parcial|Retira parcial|Pendente|Fiscalização)$/.test(st)?'ora':/^(Aguardando embarque|Em Brasília)$/.test(st)?'ylw':st==='Em trânsito'?'warn':'pend'};
 function stCell(x){var a=acompOf(x),st=stPainel(x),rb=roboNota(x);if(!(canWrite&&ui.pe))return '<span class="tag '+stCls(st)+'">'+st+'</span>'+rb;
   var au=stAuto(x),o=a.status||'',pv=pendV(x,'status'),cur=pv!=null?pv:o;return '<select class="ast tag '+stCls(cur||au)+(pv!=null?' pend-c':'')+'" data-o="'+esc(o)+'" aria-label="Status"><option value="">'+au+(cur?' (automático)':'')+'</option>'+STMAN.map(function(m){return '<option'+(cur===m?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'+rb}
 function prevOf(x){if(x._pub)return x.prev||'';var a=acomp[x.oid];return a&&a.previsao||prazoPrev(x)||''}
@@ -2026,7 +2031,7 @@ function novosHtml(P){var cnt={},tl=upOpts().map(function(x){return nice(x.nome)
 /* ---------- Painel: visão "Acompanhamento" (cartões por frete com linha do tempo) e resumo por status ---------- */
 /* visitante e consulta: só a visão Acompanhamento (a Tabela tem valores, SLA, conferência e CT-e GSM, que são do gestor) */
 function pViewOf(){if(ui.pe&&canWrite)return 'tab';return ui.pv||'acomp'}
-var ST_ORD=['Aguardando embarque','Atrasado','Disponível para retira','Atraso retira','Retirado'];
+var ST_ORD=['Aguardando embarque','Em trânsito','Atrasado','Disponível para retira','Atraso retira','Retirado'];
 function stResumo(L){var c={};L.forEach(function(x){var s=stPainel(x);c[s]=(c[s]||0)+1});
   var ks=ST_ORD.filter(function(s){return c[s]}).concat(Object.keys(c).filter(function(s){return ST_ORD.indexOf(s)<0}).sort());
   if(!ks.length)return '';
@@ -2127,9 +2132,9 @@ function mapCityUF(){if(MCUFV===MUTV)return MCUF;MCUFV=MUTV;var c={};Object.keys
 function mapUF(x){if(x&&x.uf)return x.uf;var m=/\/\s*([A-Za-z]{2})\s*$/.exec(String(x.de||''));if(m)return m[1].toUpperCase();var k=cityKey(cidL(x.de)),L=muniIdx()[k];if(!L)return '';var h=mapCityUF()[k];
   var p=(h&&L.filter(function(c){return c.uf===h})[0])||L.filter(function(c){return c.cap})[0]||L.slice().sort(function(a,b){return MUF_ORD.indexOf(a.uf)-MUF_ORD.indexOf(b.uf)})[0];return p?p.uf:''}
 function mapPos(x){var k=cityKey(cidL(x.de)),L=muniIdx()[k];if(!L)return null;var u=mapUF(x),p=L.filter(function(c){return c.uf===u})[0]||L[0];return {la:p.la,lo:p.lo,uf:p.uf}}
-var MST={'Aguardando embarque':'ag','Em Brasília':'ag','Disponível para retira':'di','Chegada parcial':'or','Retira parcial':'or','Pendente':'or','Fiscalização':'or','Atrasado':'at','Atraso retira':'ar'};
-var MORD=['Atrasado','Atraso retira','Fiscalização','Pendente','Chegada parcial','Retira parcial','Extravio','Cancelar','Disponível para retira','Em Brasília','Aguardando embarque','Cancelado'];
-var MLORD=['Aguardando embarque','Em Brasília','Disponível para retira','Chegada parcial','Retira parcial','Pendente','Fiscalização','Atrasado','Atraso retira','Cancelar','Cancelado','Extravio'];
+var MST={'Aguardando embarque':'ag','Em trânsito':'tr','Em Brasília':'ag','Disponível para retira':'di','Chegada parcial':'or','Retira parcial':'or','Pendente':'or','Fiscalização':'or','Atrasado':'at','Atraso retira':'ar'};
+var MORD=['Atrasado','Atraso retira','Fiscalização','Pendente','Chegada parcial','Retira parcial','Extravio','Cancelar','Disponível para retira','Em Brasília','Em trânsito','Aguardando embarque','Cancelado'];
+var MLORD=['Aguardando embarque','Em trânsito','Em Brasília','Disponível para retira','Chegada parcial','Retira parcial','Pendente','Fiscalização','Atrasado','Atraso retira','Cancelar','Cancelado','Extravio'];
 var mCol=function(s){return 'var(--st-'+(MST[s]||'cx')+')'};
 var mNice=function(s){return String(s).toLowerCase().replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toUpperCase()}).replace(/ (De|Do|Dos|Da|Das|E) /g,function(m){return m.toLowerCase()})};
 var REGUF={AC:'Norte',AP:'Norte',AM:'Norte',PA:'Norte',RO:'Norte',RR:'Norte',TO:'Norte',AL:'Nordeste',BA:'Nordeste',CE:'Nordeste',MA:'Nordeste',PB:'Nordeste',PE:'Nordeste',PI:'Nordeste',RN:'Nordeste',SE:'Nordeste',DF:'Centro-Oeste',GO:'Centro-Oeste',MT:'Centro-Oeste',MS:'Centro-Oeste',ES:'Sudeste',MG:'Sudeste',RJ:'Sudeste',SP:'Sudeste',PR:'Sul',RS:'Sul',SC:'Sul'},REGS=['Norte','Nordeste','Centro-Oeste','Sudeste','Sul'];
@@ -2137,7 +2142,7 @@ function regOf(x){return REGUF[mapUF(x)]||''}
 function regOk(x){var a=mArr(ui.preg);return !a.length||a.indexOf(regOf(x))>=0}
 /* L = embarques da seleção (números à esquerda) · M = embarques com os outros filtros, sem destino/região (pontos e botões) */
 function mapHtml(L,M){
-  var nr=function(x){return stPainel(x)!=='Retirado'},it=L.filter(nr),Mi=M.filter(nr),cnt={},ufs={},cid={},so=ui.mso||'',pd=mArr(ui.pdes),pg=mArr(ui.preg);
+  var nr=function(x){return stPainel(x)!=='Retirado'},it=L.filter(nr),Mi=M.filter(nr),cnt={},ufs={},cid={},soA=mArr(ui.pst),so=soA.length===1?soA[0]:'',selS=function(s){return !soA.length||soA.indexOf(s)>=0},pd=mArr(ui.pdes),pg=mArr(ui.preg),cl={};
   var merc=function(la){return Math.log(Math.tan(Math.PI/4+la*Math.PI/360))},m0=merc(5.27),m1=merc(-33.75),X=function(lo){return (lo+73.99)/39.2*612+.26},Y=function(la){return (m0-merc(la))/(m0-m1)*638.5+.26};
   it.forEach(function(x){var s=stPainel(x);cnt[s]=(cnt[s]||0)+1;var p=mapPos(x);if(p){ufs[p.uf]=1;cid[cityKey(cidL(x.de))+'|'+p.uf]=1}});
   var byc={},dk={},rk={};
@@ -2145,13 +2150,14 @@ function mapHtml(L,M){
     var k=cityKey(cidL(x.de))+'|'+p.uf,c=byc[k]=byc[k]||{n:cidL(x.de),k:k0,uf:p.uf,x:X(p.lo),y:Y(p.la),st:{},t:0};c.st[s]=(c.st[s]||0)+1;c.t++});
   var pts=Object.keys(byc).map(function(k){return byc[k]}).sort(function(a,b){return b.t-a.t});
   var inSel=function(p){return (!pd.length||pd.indexOf(p.k)>=0)&&(!pg.length||pg.indexOf(REGUF[p.uf])>=0)};
-  var tot=it.length,ag=(cnt['Aguardando embarque']||0)+(cnt['Em Brasília']||0),di=cnt['Disponível para retira']||0,at=(cnt['Atrasado']||0)+(cnt['Atraso retira']||0);
-  if(so&&!Mi.some(function(x){return stPainel(x)===so}))so=ui.mso='';
+  var tot=it.length,ag=(cnt['Aguardando embarque']||0)+(cnt['Em Brasília']||0),tr=cnt['Em trânsito']||0,di=cnt['Disponível para retira']||0,at=(cnt['Atrasado']||0)+(cnt['Atraso retira']||0);
+  /* contagem da legenda: mesma seleção de destino/região, sem o filtro de status (para poder trocar de status) */
+  Mi.forEach(function(x){if(pd.length&&pd.indexOf(cidK(x.de))<0||pg.length&&pg.indexOf(regOf(x))<0)return;var s=stPainel(x);cl[s]=(cl[s]||0)+1});
   var dots='',lab='',shown=0;MPTS=pts;
   /* aviões e caminhões: um veículo por rota (dois com 3+ embarques) só para quem ainda está em viagem; segue os filtros de destino, região e status */
   var old=document.querySelector('#mmap svg');MTIME=old&&old.getCurrentTime?old.getCurrentTime():MTIME;
-  var MV={'Aguardando embarque':1,'Em Brasília':1,'Atrasado':1},RT={};
-  if(!ui.mmin)Mi.forEach(function(x){var s=stPainel(x);if(!MV[s]||(so&&so!==s))return;var q=mapPos(x);if(!q)return;var kd=cidK(x.de);if(pd.length&&pd.indexOf(kd)<0||pg.length&&pg.indexOf(REGUF[q.uf])<0)return;
+  var MV={'Aguardando embarque':1,'Em trânsito':1,'Em Brasília':1,'Atrasado':1},RT={};
+  if(!ui.mmin)Mi.forEach(function(x){var s=stPainel(x);if(!MV[s]||!selS(s))return;var q=mapPos(x);if(!q)return;var kd=cidK(x.de);if(pd.length&&pd.indexOf(kd)<0||pg.length&&pg.indexOf(REGUF[q.uf])<0)return;
     var o=mapPos({de:x.o});if(!o)return;var air=/a[ée]reo/i.test(modalOf(x.t)||''),k=cityKey(cidL(x.o))+'>'+cityKey(cidL(x.de))+'|'+q.uf+'|'+(air?'A':'R');
     var r=RT[k]=RT[k]||{o:cidL(x.o),de:cidL(x.de),uf:q.uf,m:air?'A':'R',ox:X(o.lo),oy:Y(o.la),dx:X(q.lo),dy:Y(q.la),n:0,late:0,t:{}};r.n++;if(s==='Atrasado')r.late++;if(x.t)r.t[x.t]=1});
   var rl=Object.keys(RT).sort().map(function(k){return RT[k]}).filter(function(r){return Math.hypot(r.dx-r.ox,r.dy-r.oy)>4});MRTS=rl;
@@ -2163,7 +2169,7 @@ function mapHtml(L,M){
       vehs+='<g class="mveh" data-r="'+i+'" opacity="0"><g fill="'+c+'" transform="scale('+(r.m==='A'?'1.45':(r.dx<r.ox?'-1.25,1.25':'1.25'))+')">'+(r.m==='A'?MPLANE:MTRUCK)+'</g>'+
         '<animateMotion dur="'+dur+'s" begin="'+b+'s" repeatCount="indefinite"'+(r.m==='A'?' rotate="auto"':'')+'><mpath href="#mrt'+i+'"/></animateMotion>'+
         '<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.9;1" dur="'+dur+'s" begin="'+b+'s" repeatCount="indefinite"/></g>'}});
-  pts.forEach(function(p,i){var n=so?(p.st[so]||0):p.t,on=n&&inSel(p);var top=so?so:Object.keys(p.st).sort(function(a,b){return MORD.indexOf(a)-MORD.indexOf(b)})[0];var r=3.6+Math.sqrt(n||p.t)*2.5,cx=p.x.toFixed(1),cy=p.y.toFixed(1);
+  pts.forEach(function(p,i){var n=soA.length?soA.reduce(function(a,s){return a+(p.st[s]||0)},0):p.t,on=n&&inSel(p);var top=Object.keys(p.st).filter(selS).concat(Object.keys(p.st)).sort(function(a,b){return MORD.indexOf(a)-MORD.indexOf(b)})[0];var r=3.6+Math.sqrt(n||p.t)*2.5,cx=p.x.toFixed(1),cy=p.y.toFixed(1);
     dots+='<g class="mdot'+(on?'':' fade')+(pd.indexOf(p.k)>=0?' sel':'')+'" data-i="'+i+'"><circle class="h" cx="'+cx+'" cy="'+cy+'" r="'+(r*1.9).toFixed(1)+'" style="fill:'+mCol(top)+'"/><circle class="c" cx="'+cx+'" cy="'+cy+'" r="'+r.toFixed(1)+'" style="fill:'+mCol(top)+'"/></g>';
     if(on&&shown<9){shown++;var R=p.x>500;lab+='<text x="'+(p.x+(R?-r-5:r+5)).toFixed(1)+'" y="'+(p.y+4).toFixed(1)+'"'+(R?' text-anchor="end"':'')+'>'+esc(mNice(p.n))+' <tspan>· '+n+'</tspan></text>'}});
   var mi='<svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 1.5 4-1.5v10.5l-4 1.5-5-1.5-4 1.5z"/><path d="M5.5 2v10.5M10.5 3.5V14"/></svg>';
@@ -2176,9 +2182,9 @@ function mapHtml(L,M){
     (ui.mmin?'':'<button type="button" class="mtog" id="manim" aria-pressed="'+(!ui.mpaus)+'">'+(ui.mpaus?'<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 2.5l9 5.5-9 5.5z"/></svg><span>Animar</span>':'<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg><span>Pausar animação</span>')+'</button>')+'<button type="button" class="mtog" id="mtog" aria-expanded="'+(!ui.mmin)+'"><span>'+(ui.mmin?'Expandir':'Minimizar')+'</span><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg></button></div>'+
     (ui.mmin?'':'<div class="mbody"><div class="mleft"><div class="mbig">'+tot+'<small>embarques a caminho</small></div>'+
     '<div class="msub">Destino a <b>'+Object.keys(cid).length+(Object.keys(cid).length===1?' cidade':' cidades')+'</b> de <b>'+Object.keys(ufs).length+(Object.keys(ufs).length===1?' estado':' estados')+'</b>.</div>'+
-    '<div class="mkpi"><div><b>'+ag+'</b><span><i style="background:var(--st-ag)"></i>Aguardando</span></div><div><b>'+di+'</b><span><i style="background:var(--st-di)"></i>Disponível p/ retira</span></div><div><b>'+at+'</b><span><i style="background:var(--st-at)"></i>Atrasados</span></div></div>'+
-    '<div class="mleg">'+MLORD.filter(function(s){return cnt[s]||so===s}).map(function(s){return '<button type="button" class="mli'+(so&&so!==s?' off':'')+(so===s?' on':'')+'" data-s="'+esc(s)+'" aria-pressed="'+(so===s)+'"><i style="background:'+mCol(s)+'"></i><b>'+(cnt[s]||0)+'</b><span>'+esc(s)+'</span></button>'}).join('')+
-    '<div class="mlnote">'+(so?'Mostrando só <b>'+esc(so)+'</b> no mapa. <button type="button" class="linkb" id="msoall">Mostrar todos</button>':'Clique num status para ver só ele no mapa.')+'</div></div></div>'+
+    '<div class="mkpi"><div><b>'+ag+'</b><span><i style="background:var(--st-ag)"></i>Aguardando</span></div><div><b>'+tr+'</b><span><i style="background:var(--st-tr)"></i>Em trânsito</span></div><div><b>'+di+'</b><span><i style="background:var(--st-di)"></i>Disponível p/ retira</span></div><div><b>'+at+'</b><span><i style="background:var(--st-at)"></i>Atrasados</span></div></div>'+
+    '<div class="mleg">'+MLORD.filter(function(s){return cl[s]||soA.indexOf(s)>=0}).map(function(s){var on=soA.length&&soA.indexOf(s)>=0;return '<button type="button" class="mli'+(soA.length&&!on?' off':'')+(on?' on':'')+'" data-s="'+esc(s)+'" aria-pressed="'+!!on+'"><i style="background:'+mCol(s)+'"></i><b>'+(cl[s]||0)+'</b><span>'+esc(s)+'</span></button>'}).join('')+
+    '<div class="mlnote">'+(soA.length?'Mostrando só <b>'+esc(soA.join(', '))+'</b> no mapa e nos embarques. <button type="button" class="linkb" id="msoall">Mostrar todos</button>':'Clique num status para filtrar o mapa e os embarques.')+'</div></div></div>'+
     '<div class="mmap" id="mmap"><svg viewBox="0 0 613 639" role="img" aria-label="Mapa do Brasil com os destinos dos embarques em aberto">'+(window.__BRP||(window.__BRP=BR_PATHS.map(function(d){return '<path d="'+d+'"/>'}).join('')))+rts+dots+vehs+lab+'</svg><div class="mtip" id="mtip"></div></div>'+
     '<div class="mright">'+dests+regs+'</div></div>')+'</section>'}
 var MPTS=[],MRTS=[],MTIME=0;
@@ -2192,12 +2198,12 @@ function bindMapa(){if($('#mtog'))$('#mtog').onclick=function(){ui.mmin=!ui.mmin
   var tg=function(key,v){var a=mArr(ui[key]);ui[key]=(a.length===1&&a[0]===v)?'':[v];ui.mdOpen=false;ui.pl=0;renderBody()};
   if($('#mdtog'))$('#mdtog').onclick=function(e){e.stopPropagation();ui.mdOpen=!ui.mdOpen;renderBody()};
   if(ui.mdOpen){var cl=function(e){document.removeEventListener('mousedown',cl);if(ui.mdOpen&&!(e.target.closest&&e.target.closest('.mdw'))){ui.mdOpen=false;renderBody()}};setTimeout(function(){document.addEventListener('mousedown',cl)},0)}
-  document.querySelectorAll('.mli').forEach(function(b){b.onclick=function(){var s=b.dataset.s;ui.mso=ui.mso===s?'':s;renderBody()}});
+  document.querySelectorAll('.mli').forEach(function(b){b.onclick=function(){var s=b.dataset.s,a=mArr(ui.pst);ui.pst=(a.length===1&&a[0]===s)?'':[s];ui.pl=0;renderBody()}});
   document.querySelectorAll('.mdb').forEach(function(b){b.onclick=function(){tg('pdes',b.dataset.md)}});
   document.querySelectorAll('.mrb').forEach(function(b){b.onclick=function(){tg('preg',b.dataset.mr)}});
   if($('#mdclr'))$('#mdclr').onclick=function(){ui.pdes='';ui.pl=0;renderBody()};
   if($('#mrclr'))$('#mrclr').onclick=function(){ui.preg='';ui.pl=0;renderBody()};
-  if($('#msoall'))$('#msoall').onclick=function(){ui.mso='';renderBody()};
+  if($('#msoall'))$('#msoall').onclick=function(){ui.pst='';ui.pl=0;renderBody()};
   var m=$('#mmap'),tip=$('#mtip');if(!m)return;
   m.querySelectorAll('.mdot').forEach(function(g){var p=MPTS[+g.dataset.i];
     g.onclick=function(){if(p&&p.k)tg('pdes',p.k)};
@@ -2221,7 +2227,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();/* mapa: aberto por padrão; no lo
   /* "Mostrando só o embarque" (aberto pelo botão Editar do cartão) termina quando qualquer filtro muda */
   if(ui.pfoc&&ui.pfocSig!==filtSig()){ui.pfoc='';ui.pfocn=''}
   var base=ui.pfoc?all.filter(function(x){return x.oid===ui.pfoc}):all.filter(function(x){return isRN(x)||((!ui.pgk||(x.g&&gkey(x.g)===ui.pgk))&&pPer(x.d)&&mOk(ui.pc,x.t)&&mOk(ui.pori,cidK(x.o))&&mOk(ui.pdes,cidK(x.de))&&regOk(x)&&mOk(ui.po,x.op)&&mOk(ui.pst,stPainel(x))&&(!q||pTxt(x).indexOf(q)>=0))});
-  var mbase=ui.pfoc?base:all.filter(function(x){return (!ui.pgk||(x.g&&gkey(x.g)===ui.pgk))&&pPer(x.d)&&mOk(ui.pc,x.t)&&mOk(ui.pori,cidK(x.o))&&mOk(ui.po,x.op)&&mOk(ui.pst,stPainel(x))&&(!q||pTxt(x).indexOf(q)>=0)});
+  var mbase=ui.pfoc?base:all.filter(function(x){return (!ui.pgk||(x.g&&gkey(x.g)===ui.pgk))&&pPer(x.d)&&mOk(ui.pc,x.t)&&mOk(ui.pori,cidK(x.o))&&mOk(ui.po,x.op)&&(!q||pTxt(x).indexOf(q)>=0)});
   var cnt={};base.forEach(function(x){cnt[x.cat]=(cnt[x.cat]||0)+1});
   var isAl=function(c){return c==='div'||c==='sobra'||c==='semfrete'};
   var nal=base.filter(function(x){return isAl(x.cat)}).length;
