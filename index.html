@@ -21,7 +21,7 @@
 /* Layout: barra superior (título, dia, subir planilha) + faixa de totais + filtros + lista de embarques da planilha */
 :root{--bg:#f3f4f6;--surface:#ffffff;--fg:#1c2027;--muted:#6b7280;--line:#e3e5ea;--red:#d52b37;--red-fg:#d52b37;--red-soft:#fbe8ea;--dark:#24282f;--dark-fg:#ffffff;--ok:#1f8f4f;--ok-bg:#e1f4e8;--ok-line:#bfe3cc;
 --m-rod:#d98a12;--m-aer:#2b7de9;--m-mar:#12a5a0;--m-fer:#8b5cf6;--m-flu:#3f9d4a;
---map-fill:#eef1f6;--map-stroke:#d3d9e3;--halo:.16;--dot-stroke:#ffffff;--tip-bg:#1c2027;--tip-fg:#fff;--st-ag:#f5c000;--st-tr:#e9a219;--st-di:#2f6fdc;--st-or:#ee7a1a;--st-at:#e5484d;--st-ar:#a8202a;--st-cx:#8b95a5;
+--map-fill:#eef1f6;--map-stroke:#d3d9e3;--halo:.16;--dot-stroke:#ffffff;--tip-bg:#1c2027;--tip-fg:#fff;--st-ag:#ffc800;--st-tr:#e9a219;--st-di:#2f6fdc;--st-or:#ee7a1a;--st-at:#e5484d;--st-ar:#a8202a;--st-cx:#8b95a5;
 --sans:'Plus Jakarta Sans',system-ui,sans-serif;--mono:'Plus Jakarta Sans',system-ui,sans-serif}
 .muted{color:var(--muted)}
 /* listas e campos seguem o tema (no escuro, as opções abertas ficam escuras e legíveis) */
@@ -40,8 +40,8 @@ select option,select optgroup{background:var(--surface);color:var(--fg)}
 :root[data-theme="dark"] ::-webkit-scrollbar-thumb,:root[data-theme="dark"] ::-webkit-scrollbar-thumb:hover{background:var(--red)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) *{scrollbar-color:var(--red) transparent}:root:not([data-theme="light"]) ::-webkit-scrollbar-thumb{background:var(--red)}}
 #ckp{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--surface:#1d2127;--fg:#eceef2;--muted:#9aa2ae;--line:#2b3038;--red-fg:#ff737d;--red-soft:#3a1c20;--dark:#2d333c;--ok:#52d388;--ok-bg:#16301f;--ok-line:#24523a;--m-rod:#f0a93a;--m-aer:#6aa7ff;--m-mar:#3cc9c3;--m-fer:#a98bff;--m-flu:#6cc577;--map-fill:#252a33;--map-stroke:#353c47;--halo:.22;--dot-stroke:#1d2127;--tip-bg:#eceef2;--tip-fg:#1c2027;--st-ag:#ffd426;--st-tr:#f0b43c;--st-di:#5b93f0;--st-or:#f6913f;--st-at:#ff6b70;--st-ar:#d8424b;--st-cx:#7d8696;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14161a;--surface:#1d2127;--fg:#eceef2;--muted:#9aa2ae;--line:#2b3038;--red-fg:#ff737d;--red-soft:#3a1c20;--dark:#2d333c;--ok:#52d388;--ok-bg:#16301f;--ok-line:#24523a;--m-rod:#f0a93a;--m-aer:#6aa7ff;--m-mar:#3cc9c3;--m-fer:#a98bff;--m-flu:#6cc577;--map-fill:#252a33;--map-stroke:#353c47;--halo:.22;--dot-stroke:#1d2127;--tip-bg:#eceef2;--tip-fg:#1c2027;--st-ag:#ffd426;--st-tr:#f0b43c;--st-di:#5b93f0;--st-or:#f6913f;--st-at:#ff6b70;--st-ar:#d8424b;--st-cx:#7d8696;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--surface:#1d2127;--fg:#eceef2;--muted:#9aa2ae;--line:#2b3038;--red-fg:#ff737d;--red-soft:#3a1c20;--dark:#2d333c;--ok:#52d388;--ok-bg:#16301f;--ok-line:#24523a;--m-rod:#f0a93a;--m-aer:#6aa7ff;--m-mar:#3cc9c3;--m-fer:#a98bff;--m-flu:#6cc577;--map-fill:#252a33;--map-stroke:#353c47;--halo:.22;--dot-stroke:#1d2127;--tip-bg:#eceef2;--tip-fg:#1c2027;--st-ag:#ffd000;--st-tr:#f0b43c;--st-di:#5b93f0;--st-or:#f6913f;--st-at:#ff6b70;--st-ar:#d8424b;--st-cx:#7d8696;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161a;--surface:#1d2127;--fg:#eceef2;--muted:#9aa2ae;--line:#2b3038;--red-fg:#ff737d;--red-soft:#3a1c20;--dark:#2d333c;--ok:#52d388;--ok-bg:#16301f;--ok-line:#24523a;--m-rod:#f0a93a;--m-aer:#6aa7ff;--m-mar:#3cc9c3;--m-fer:#a98bff;--m-flu:#6cc577;--map-fill:#252a33;--map-stroke:#353c47;--halo:.22;--dot-stroke:#1d2127;--tip-bg:#eceef2;--tip-fg:#1c2027;--st-ag:#ffd000;--st-tr:#f0b43c;--st-di:#5b93f0;--st-or:#f6913f;--st-at:#ff6b70;--st-ar:#d8424b;--st-cx:#7d8696;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
 *{box-sizing:border-box}
 .wrap{max-width:none;margin:0 auto;display:flex;flex-direction:column;gap:16px}
@@ -427,9 +427,9 @@ input.pin.bad{border-color:var(--red)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pcard.ped{border-color:#9a7a1c;--surface:#1f1c12}:root:not([data-theme="light"]) .pcard.ped tbody tr:hover td{background:#2a2614}}
 :root[data-theme="dark"] .pcard.ped{border-color:#9a7a1c;--surface:#1f1c12}:root[data-theme="dark"] .pcard.ped tbody tr:hover td{background:#2a2614}
 .tag.warn{background:#fff4dc;color:#8a5a00;border-color:#f3dca6}
-.tag.ylw{background:#fff3b0;color:#6e5200;border-color:#f3d54e}.schip.ylw b{background:#ffec8a;color:#6e5200}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag.ylw{background:#3d3204;color:#ffd84a;border-color:#6b5800}:root:not([data-theme="light"]) .schip.ylw b{background:#3d3204;color:#ffd84a}}
-:root[data-theme="dark"] .tag.ylw{background:#3d3204;color:#ffd84a;border-color:#6b5800}:root[data-theme="dark"] .schip.ylw b{background:#3d3204;color:#ffd84a}
+.tag.ylw{background:#ffdd33;color:#3d2e00;border-color:#f0bf00}.schip.ylw b{background:#ffd60a;color:#3d2e00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag.ylw{background:#5c4a00;color:#ffe14d;border-color:#8a6f00}:root:not([data-theme="light"]) .schip.ylw b{background:#5c4a00;color:#ffe14d}}
+:root[data-theme="dark"] .tag.ylw{background:#5c4a00;color:#ffe14d;border-color:#8a6f00}:root[data-theme="dark"] .schip.ylw b{background:#5c4a00;color:#ffe14d}
 .tag.xred{background:var(--red);color:#fff;border-color:var(--red)}
 .tag.ora{background:#ffeddc;color:#b4520a;border-color:#f7c89b}.schip.ora b{background:#ffeddc;color:#b4520a}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag.ora{background:#3d2312;color:#ffa564;border-color:#6b3a17}:root:not([data-theme="light"]) .schip.ora b{background:#3d2312;color:#ffa564}}
@@ -1293,7 +1293,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.71',VERSAO_DATA='08/12/2026',VERSAO_MUDANCA='Em trânsito com a cor antiga de Aguardando; Aguardando embarque em amarelo mais forte.';
+var VERSAO='2.72',VERSAO_DATA='08/12/2026',VERSAO_MUDANCA='Aguardando embarque em amarelo ainda mais forte.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
