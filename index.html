@@ -182,7 +182,21 @@ html.amopen body{overflow:hidden}
 #amodal .msec{min-width:0}
 #amodal .amod{color:var(--fg);background:var(--bg);border:1px solid var(--line)}
 #amodal .mf{display:grid;gap:2px;min-width:0}#amodal .mf span{font-size:11px;color:var(--muted)}#amodal .mf b{font-size:14px;font-weight:700;overflow-wrap:anywhere}
-#amodal .mf.wide{grid-column:span 2}#amodal .mf.late b{color:var(--red-fg)}
+#amodal .mf.wide{grid-column:span 2}
+#amodal .mf.big b{font-size:18px;font-weight:800;white-space:nowrap;overflow-wrap:normal}
+#amodal .mf.big{grid-column:span 2}
+#amodal .msec.dtab{grid-column:1/-1}
+#amodal .dtw{overflow-x:auto}
+#amodal .dtab table{width:100%!important;min-width:0!important;table-layout:fixed;border-collapse:collapse;font-size:13px}
+#amodal .dtab th,#amodal .dtab td{min-width:0!important;max-width:none;text-transform:none;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#amodal .dtab td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
+#amodal .dtab th{text-align:left!important;position:static;background:none;font-size:11px;color:var(--muted);font-weight:600;padding:5px 8px}#amodal .dtab th.n{text-align:right!important}
+#amodal .dtab th{text-align:left;font-size:11px;color:var(--muted);font-weight:600;padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+#amodal .dtab td{padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#amodal .dtab td.c{font-weight:700}#amodal .dtab td.dcl{color:var(--muted);font-size:13px;font-weight:500}
+#amodal .dtab .n{text-align:right;white-space:nowrap}#amodal .dtab td.q{font-weight:800}
+#amodal .dtab tr.t td{border-bottom:0;border-top:2px solid var(--line);font-weight:800}
+#amodal .dcli{margin-top:10px}#amodal .mf.late b{color:var(--red-fg)}
 #amodal .asteps small{font-size:10px}
 @media (max-width:760px){#amodal .msecs{grid-template-columns:1fr}}
 @media (max-width:560px){#amodal .mgrid{grid-template-columns:repeat(2,1fr)}#amodal .amc{padding:20px 16px}}
@@ -1187,6 +1201,17 @@ function qtdOf(docs){if(!docs)return null;nfMap();var Q=NFC.q||{},t=0,tem=false,
 function nfPares(docs){if(!docs)return [];var m=nfMap(),Q=NFC.q||{},out=[],vis={};String(docs).split(/[\s;,]+/).filter(Boolean).forEach(function(c){var k=numK(c.split('-')[0]);if(!k||vis[k]||!m[k])return;vis[k]=1;
   var nf=String(m[k]).split(/[\s;,\/]+/).filter(Boolean).map(function(n){return n.replace(/^0+(?=\d)/,'')});out.push({ctrc:k,nf:nf,q:Q[k]!=null?Q[k]:null})});return out}
 function nfParHtml(P){return P.map(function(p){return '<span class="nfp"><span class="nfn">'+esc(p.nf.join(' / '))+'</span>'+(p.q!=null?'<b class="nfq">'+fmt(p.q)+' vol.</b>':'<span class="nfq">sem qtde.</span>')+'</span>'}).join('')}
+/* pop-up: uma linha por CT-e GSM com a NF, o cliente e a quantidade da Base Renasoft (sem login: só NF, cliente e quantidade) */
+function docLinhas(x){if(x._pub)return (x.nfp||[]).map(function(p){return {nf:p.nf||[],cli:p.cli||'',q:p.q}});
+  var m=nfMap(),Q=NFC.q||{},RM=NFC.r||{},vis={},out=[];String(x.docs||'').split(/[\s;,]+/).filter(Boolean).forEach(function(c){var k=numK(c.split('-')[0]);if(!k||vis[k])return;vis[k]=1;
+    var nf=m[k]?String(m[k]).split(/[\s;,\/]+/).filter(Boolean).map(function(n){return n.replace(/^0+(?=\d)/,'')}):[];out.push({cte:c.split('-')[0],nf:nf,cli:RM[k]||'',q:Q[k]!=null?Q[k]:null})});return out}
+function docTab(x){var L=docLinhas(x),ce=canWrite&&!x._pub,M='<span class="muted">—</span>';
+  var cli=x.cliente?'<div class="mf dcli"><span>Cliente</span><b title="'+esc(x.cliente)+'">'+esc(cliDois(x.cliente))+'</b></div>':'';
+  if(!L.length)return '<div class="msec dtab"><h3>Notas fiscais</h3><div class="mgrid">'+(x.nf?'<div class="mf"><span>Nota fiscal</span><b>'+esc(String(x.nf).split(/\s+/).filter(Boolean).join(' · '))+'</b></div>':'<div class="mf"><span>Nota fiscal</span><b>'+M+'</b></div>')+'</div>'+cli+'</div>';
+  var nn=0,tq=0,tem=false;L.forEach(function(r){nn+=r.nf.length;if(r.q!=null){tq+=r.q;tem=true}});
+  return '<div class="msec dtab"><h3>'+(ce?'CT-e GSM · ':'')+'Notas fiscais · Quantidade</h3><div class="dtw"><table><thead><tr>'+(ce?'<th>CT-e GSM</th>':'')+'<th>Nota fiscal</th><th>Cliente</th><th class="n">Qtde.</th></tr></thead><tbody>'+
+    L.map(function(r){return '<tr>'+(ce?'<td class="c">'+esc(r.cte)+'</td>':'')+'<td>'+(r.nf.length?esc(r.nf.join(' / ')):M)+'</td><td class="dcl" title="'+esc(r.cli)+'">'+(r.cli?esc(cliCurto(r.cli)):M)+'</td><td class="n q">'+(r.q!=null?fmt(r.q)+' vol.':M)+'</td></tr>'}).join('')+
+    (L.length>1?'<tr class="t">'+(ce?'<td>'+L.length+' CT-e</td>':'')+'<td>'+nn+(nn===1?' nota':' notas')+'</td><td></td><td class="n">'+(tem?fmt(tq)+' vol.':'—')+'</td></tr>':'')+'</tbody></table></div>'+cli+'</div>'}
 /* cliente no pop-up: só os dois primeiros nomes de cada remetente */
 function cliDois(v){var o=[];String(v||'').split(' · ').forEach(function(n){var w=String(n).trim().split(/\s+/).slice(0,2).join(' ');if(w&&o.indexOf(w)<0)o.push(w)});return o.join(' · ')}
 /* Cliente: "Remetente" da Base Renasoft, pela mesma busca do CT-e GSM (número sem dígito, sem zeros à esquerda) */
@@ -1305,7 +1330,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.80',VERSAO_DATA='09/12/2026',VERSAO_MUDANCA='Robô LATAM: data de chegada só é lançada quando o evento foi na estação de destino do embarque.';
+var VERSAO='2.81',VERSAO_DATA='09/12/2026',VERSAO_MUDANCA='Pop-up: Documentos com a Minuta e o Financeiro lado a lado; tabela CT-e GSM · NF · Cliente · Qtde.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1727,7 +1752,7 @@ function saveCodes(){clearTimeout(CODT);CODT=setTimeout(function(){if(!canWrite|
 var PUB=null,PUBV=0,PUBP=null,PUBS='',PUBT=0,PUBAT='';
 function pubItem(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null;
   return {code:x.code||'',d:x.d,o:x.o||'',de:x.de||'',uf:mapUF(x)||'',t:x.t||'',mod:modalOf(x.t)||'',op:x.op||'',gsm:!!x.gsm,sac:x.sac==null?null:x.sac,cx:x.cx==null?null:x.cx,
-    vol:totVol(x),kg:kg||null,lac:x.lac||'',obs:x.obs||'',min:x.min||'',tk:x.tk||'',nf:x.nf||'',nfq:x.nfq==null?null:x.nfq,nfp:(x.nfp||[]).map(function(p){return {nf:p.nf,q:p.q}}),cliente:x.cliente||'',
+    vol:totVol(x),kg:kg||null,lac:x.lac||'',obs:x.obs||'',min:x.min||'',tk:x.tk||'',nf:x.nf||'',nfq:x.nfq==null?null:x.nfq,nfp:(x.nfp||[]).map(function(p){return {nf:p.nf,q:p.q,cli:(NFC.r||{})[p.ctrc]||''}}),cliente:x.cliente||'',
     nota:notaOf(x),ult:ultAt(x),prev:prevOf(x)||'',che:isoD(a.chegada)?a.chegada:'',ret:isoD(a.retirada)?a.retirada:'',stm:a.status||''}}
 function pubBuild(){var P=buildPainel();return JSON.stringify(P.items.map(pubItem))}
 var PUBO=null,PUBN=null;
@@ -2080,8 +2105,9 @@ function acompModal(x){var a=acompOf(x),p=prevOf(x),st=stPainel(x),h=hojeISO(),l
     '<ol class="asteps tl-'+(stCls(st)||'ok')+'" style="grid-template-columns:repeat('+steps.length+',1fr)">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d)+'</small>':'')+'</li>'}).join('')+'</ol>'+
     '<div class="msecs"><div class="msec"><h3>Prazos</h3><div class="mgrid">'+f('Previsão',p?br(p):'',late?'late':'')+f('Data de chegada',che?br(che):'')+f('Data de retirada',ret?br(ret):'')+f('Atendimento',at?'<span class="tag'+(at==='No prazo'?'':' pend')+'">'+at+'</span>':'')+(canWrite?f('SLA',slaOf(x)):'')+'</div></div>'+
     '<div class="msec"><h3>Carga</h3><div class="mgrid">'+f('Sacas',x.sac==null?'':fmt(x.sac))+f('Caixas',x.cx==null?'':fmt(x.cx))+f('Total volumes',vol==null?'':fmt(vol))+f('Peso (kg)',kg?dec(kg):'')+f('Lacres',x.lac?esc(String(x.lac).split(/[\s;,]+/).filter(Boolean).join(' · ')):'','wide')+f('Obs',x.obs?esc(x.obs):'','wide')+'</div></div>'+
-    '<div class="msec"><h3>Documentos</h3><div class="mgrid">'+f('Minuta',x.min?esc(x.min):'')+(x.tk?f('Ticket',esc(x.tk)):'')+(!(x.nfp&&x.nfp.length)?f('Nota fiscal',x.nf?esc(String(x.nf).split(/\s+/).filter(Boolean).join(' · ')):''):f('Nota fiscal e Qtde.','<span class="nfps">'+nfParHtml(x.nfp)+'</span>','wide'))+f('Qtde. total',x.nfq!=null?fmt(x.nfq)+' vol.':'')+(canWrite?f('CT-e GSM',x.docs?esc(String(x.docs).split(/\s+/).filter(Boolean).join(' · ')):''):'')+(canWrite&&x.xml?f('CT-e SOL (XML)',esc(x.xml.sol.join(' · '))):'')+f('Cliente',x.cliente?'<span title="'+esc(x.cliente)+'">'+esc(cliDois(x.cliente))+'</span>':'','wide')+'</div></div>'+
-    (canWrite?'<div class="msec"><h3>Financeiro e conferência</h3><div class="mgrid">'+f('Valor do frete',x.fr?money(x.fr):'')+f('Valor por kg',vpk?money(vpk):'')+f('Conferência',confTag(x),'wide')+'</div></div>':'')+'</div>'+
+    '<div class="msec"><h3>Documentos</h3><div class="mgrid">'+f('Minuta',x.min?esc(x.min):'','big')+(x.tk?f('Ticket',esc(x.tk)):'')+(canWrite&&x.xml?f('CT-e SOL (XML)',esc(x.xml.sol.join(' · '))):'')+'</div></div>'+
+    (canWrite?'<div class="msec"><h3>Financeiro e conferência</h3><div class="mgrid">'+f('Valor do frete',x.fr?money(x.fr):'')+f('Valor por kg',vpk?money(vpk):'')+f('Conferência',confTag(x))+'</div></div>':'')+
+    docTab(x)+'</div>'+
     (!canWrite&&notaOf(x)?'<div class="msec mnota"><h3>'+cIc('Anotações')+'Anotações</h3><div class="mntxt">'+esc(notaOf(x))+'</div></div>':'')+(canWrite&&x.oid&&!x._pub?(function(){var n=NOTAS[x.oid]||{};return '<div class="msec mnota"><h3>'+cIc('Anotações')+'Anotações</h3><textarea id="amNota" rows="3" placeholder="Escreva uma anotação sobre este embarque (todos que acessam o portal veem)">'+esc(n.texto||'')+'</textarea><div class="mnrow"><span class="note" id="amNotaInfo">'+(n.em?'Última edição'+(n.por?' por '+esc(n.por):'')+' em '+br(n.em.slice(0,10))+' '+n.em.slice(11,16):'')+'</span><button type="button" class="btn" id="amNotaSv">'+ico('save')+'Salvar anotação</button></div></div>'})():'')+
     '</div>';
   document.body.appendChild(o);document.documentElement.classList.add('amopen');
