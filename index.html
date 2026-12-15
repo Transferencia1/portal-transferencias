@@ -1331,7 +1331,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.91',VERSAO_DATA='15/12/2026',VERSAO_MUDANCA='A API de consulta passou a ler o banco direto: o portal não grava mais a cópia e voltou a funcionar como antes.';
+var VERSAO='2.92',VERSAO_DATA='15/12/2026',VERSAO_MUDANCA='Os vínculos da conferência (NF, CT-e, minuta, lacres, valores) passam a ficar gravados no banco, embarque por embarque.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1765,8 +1765,37 @@ function pubItem(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null;
     nota:notaOf(x),ult:ultAt(x),prev:prevOf(x)||'',che:isoD(a.chegada)?a.chegada:'',ret:isoD(a.retirada)?a.retirada:'',stm:a.status||''}}
 function pubBuild(){var P=buildPainel();return JSON.stringify(P.items.map(pubItem))}
 var PUBO=null,PUBN=null;
-async function pubSave(force){if(!canWrite||!db||ui.state!=='ready')return;var s;if(!force){var P0=buildPainel();if(P0===PUBO&&NOTAS===PUBN)return;PUBO=P0;PUBN=NOTAS}try{s=pubBuild()}catch(e){return}
+async function pubSave(force){if(!canWrite||!db||ui.state!=='ready')return;var s;if(!force){var P0=buildPainel();if(P0===PUBO&&NOTAS===PUBN)return;PUBO=P0;PUBN=NOTAS}vincSave();try{s=pubBuild()}catch(e){return}
   if(force||s!==PUBS){PUBS=s;try{await Store.doc('publico/painel').set({gerado_em:new Date().toISOString(),itens:JSON.parse(s)});PUBAT=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});if(force)toast('Painel público atualizado.')}catch(e){PUBS='';if(force)toast('Não foi possível atualizar o painel público.',true)}}}
+/* ---------- Vínculos no banco (vinc/<id do embarque>): o resultado da conferência de cada embarque —
+   CT-e da transportadora, CT-e GSM, CT-e SOL, minuta/AWB, notas fiscais, lacres, quantidades e valores.
+   Grava só o que mudou, em lote. Embarque já gravado como Retirado não é reescrito. Nunca apaga. ---------- */
+var VINH=null,VINR={},VINRUN=false,VINDE=false;
+function vincHash(t){var h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+'_'+t.length}
+function vincItem(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,RM=NFC.r||{};
+  return {id:x.oid||'',codigo:x.code||'',data:x.d||'',origem:semUF(x.o)||'',destino:semUF(x.de)||'',uf:mapUF(x)||'',
+    transportadora:x.t||'',modal:modalOf(x.t)||'',operacao:x.op||'',
+    fonte:x.manual?'Manual':(x.gsm?'Planilha GSM':'Transportadora'),
+    sacas:x.sac==null?null:x.sac,caixas:x.cx==null?null:x.cx,volumes:totVol(x),peso_kg:kg==null?null:kg,
+    lacres:x.lac||'',obs:x.obs||'',cliente:x.cliente||x.cli||'',
+    cte:x.cte||'',cte_gsm:x.docs||'',cte_sol:(x.xml&&x.xml.sol||[]).join(' '),minuta:x.min||'',ticket:x.tk||'',
+    nf:x.nf||'',qtde_nf:x.nfq==null?null:x.nfq,
+    notas:(x.nfp||[]).map(function(pp){return {nf:(pp.nf||[]).join(' '),qtde:pp.q==null?null:pp.q,ctrc:pp.ctrc||'',cliente:RM[pp.ctrc]||''}}),
+    previsao:prevOf(x)||'',chegada:isoD(a.chegada)?a.chegada:'',retirada:isoD(a.retirada)?a.retirada:'',
+    status:stPainel(x),valor_frete:x.fr==null?null:x.fr,
+    conferencia:String(confTag(x)).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim(),
+    vinculado_por:x.manual?'manual':(x.gsm&&x.cte?'conferencia':(x.gsm?'planilha GSM':'planilha da transportadora'))}}
+async function vincLoad(){var m={},r0={},from=0,P=1000;
+  for(;;){var r=await SB.from('portal_docs').select('id,h:data->>h,st:data->>status').eq('col','vinc').range(from,from+P-1);if(r.error)throw r.error;
+    r.data.forEach(function(x){m[x.id]=x.h||'';if(x.st==='Retirado')r0[x.id]=1});if(r.data.length<P)break;from+=P}
+  VINH=m;VINR=r0}
+async function vincSave(){if(!canWrite||!db||ui.state!=='ready')return;if(VINRUN){VINDE=true;return}VINRUN=true;
+  try{if(!VINH)await vincLoad();var P=buildPainel(),em=new Date().toISOString(),up=[],seen={};
+    P.items.forEach(function(x){var id=x.oid;if(!id||x._pub||seen[id]||VINR[id])return;seen[id]=1;var it;try{it=vincItem(x)}catch(e){return}
+      var h=vincHash(JSON.stringify(it));if(VINH[id]===h)return;it.h=h;it.gravado_em=em;up.push({col:'vinc',id:id,data:it,atualizado_em:em})});
+    for(var i=0;i<up.length;i+=200){var lote=up.slice(i,i+200),r=await SB.from('portal_docs').upsert(lote);if(r.error)break;
+      lote.forEach(function(u){VINH[u.id]=u.data.h;if(u.data.status==='Retirado')VINR[u.id]=1})}
+  }catch(e){console.warn('vínculos',e)}finally{VINRUN=false;if(VINDE){VINDE=false;setTimeout(vincSave,2000)}}}
 function pubSoon(){if(!canWrite)return;clearTimeout(PUBT);PUBT=setTimeout(function(){pubSave(false)},4000)}
 var semUF=function(v){return v==null?v:String(v).replace(/\s*\/\s*[A-Za-z]{2}\s*$/,'')};
 function pubPainel(){if(PUBP&&PUBP.v===PUBV)return PUBP.P;var L=((PUB&&PUB.itens)||[]).map(function(i,n){var x=Object.assign({},i);x._pub=true;x.oid='pub_'+n;x.o=semUF(x.o);x.de=semUF(x.de);
