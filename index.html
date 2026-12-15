@@ -1331,7 +1331,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.88',VERSAO_DATA='15/12/2026',VERSAO_MUDANCA='Editar: a coluna Caixas volta a gravar nas planilhas novas (Caixas (spot)); aviso quando a planilha não tem a coluna editada.';
+var VERSAO='2.89',VERSAO_DATA='15/12/2026',VERSAO_MUDANCA='Cópia para a API de consulta: o portal publica os embarques com todos os campos para a função portal-api.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1764,9 +1764,31 @@ function pubItem(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null;
     vol:totVol(x),kg:kg||null,lac:x.lac||'',obs:x.obs||'',min:x.min||'',tk:x.tk||'',nf:x.nf||'',nfq:x.nfq==null?null:x.nfq,nfp:(x.nfp||[]).map(function(p){return {nf:p.nf,q:p.q,cli:(NFC.r||{})[p.ctrc]||''}}),cliente:x.cliente||'',
     nota:notaOf(x),ult:ultAt(x),prev:prevOf(x)||'',che:isoD(a.chegada)?a.chegada:'',ret:isoD(a.retirada)?a.retirada:'',stm:a.status||''}}
 function pubBuild(){var P=buildPainel();return JSON.stringify(P.items.map(pubItem))}
-var PUBO=null,PUBN=null;
-async function pubSave(force){if(!canWrite||!db||ui.state!=='ready')return;var s;if(!force){var P0=buildPainel();if(P0===PUBO&&NOTAS===PUBN)return;PUBO=P0;PUBN=NOTAS}try{s=pubBuild()}catch(e){return}
-  if(!force&&s===PUBS)return;PUBS=s;try{await Store.doc('publico/painel').set({gerado_em:new Date().toISOString(),itens:JSON.parse(s)});PUBAT=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});if(force)toast('Painel público atualizado.')}catch(e){PUBS='';if(force)toast('Não foi possível atualizar o painel público.',true)}}
+/* ---------- Cópia para a API de consulta (api/painel): TODOS os campos do Painel, inclusive valores.
+   Só o gestor grava; o banco não libera essa coleção para visitante nem para consulta.
+   Quem lê é a função portal-api do Supabase, que exige a chave de API. ---------- */
+function apiItem(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,vpk=x.fr&&kg?x.fr/kg:null,RM=NFC.r||{};
+  return {codigo:x.code||'',data:x.d||'',origem:semUF(x.o)||'',destino:semUF(x.de)||'',uf:mapUF(x)||'',
+    transportadora:x.t||'',modal:modalOf(x.t)||'',operacao:x.op||'',
+    fonte:x.manual?'Manual':(x.gsm?'Planilha GSM':'Transportadora'),
+    sacas:x.sac==null?null:x.sac,caixas:x.cx==null?null:x.cx,volumes:totVol(x),peso_kg:kg==null?null:kg,
+    lacres:x.lac||'',obs:x.obs||'',
+    minuta:x.min||'',ticket:x.tk||'',cte_gsm:x.docs||'',cte_sol:(x.xml&&x.xml.sol||[]).join(' '),
+    nota_fiscal:x.nf||'',qtde_nf:x.nfq==null?null:x.nfq,
+    notas:(x.nfp||[]).map(function(pp){return {nf:(pp.nf||[]).join(' '),qtde:pp.q==null?null:pp.q,cliente:RM[pp.ctrc]||''}}),
+    cliente:x.cliente||'',
+    previsao:prevOf(x)||'',chegada:isoD(a.chegada)?a.chegada:'',retirada:isoD(a.retirada)?a.retirada:'',
+    status:stPainel(x),status_manual:a.status||'',atendimento:atendOf(x)||'',sla:slaOf(x)||'',
+    valor_frete:x.fr==null?null:x.fr,valor_por_kg:vpk==null?null:+vpk.toFixed(4),
+    conferencia:String(confTag(x)).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim(),
+    anotacao:notaOf(x)||'',atualizado_em:ultAt(x)||''}}
+function apiBuild(){var P=buildPainel();return JSON.stringify(P.items.map(apiItem))}
+var PUBO=null,PUBN=null,APIS='';
+async function pubSave(force){if(!canWrite||!db||ui.state!=='ready')return;var s,sa;if(!force){var P0=buildPainel();if(P0===PUBO&&NOTAS===PUBN)return;PUBO=P0;PUBN=NOTAS}try{s=pubBuild()}catch(e){return}
+  if(force||s!==PUBS){PUBS=s;try{await Store.doc('publico/painel').set({gerado_em:new Date().toISOString(),itens:JSON.parse(s)});PUBAT=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});if(force)toast('Painel público atualizado.')}catch(e){PUBS='';if(force)toast('Não foi possível atualizar o painel público.',true)}}
+  /* cópia da API (valores incluídos): só muda quando algum dado do Painel muda */
+  try{sa=apiBuild()}catch(e){return}
+  if(force||sa!==APIS){APIS=sa;try{await Store.doc('api/painel').set({gerado_em:new Date().toISOString(),itens:JSON.parse(sa)})}catch(e){APIS=''}}}
 function pubSoon(){if(!canWrite)return;clearTimeout(PUBT);PUBT=setTimeout(function(){pubSave(false)},4000)}
 var semUF=function(v){return v==null?v:String(v).replace(/\s*\/\s*[A-Za-z]{2}\s*$/,'')};
 function pubPainel(){if(PUBP&&PUBP.v===PUBV)return PUBP.P;var L=((PUB&&PUB.itens)||[]).map(function(i,n){var x=Object.assign({},i);x._pub=true;x.oid='pub_'+n;x.o=semUF(x.o);x.de=semUF(x.de);
