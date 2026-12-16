@@ -905,7 +905,7 @@ th[aria-sort=descending] .sorti{opacity:1;color:var(--red-fg,#c0262d)}th[aria-so
 /* v2.24 — aviso "só o embarque" dentro do bloco Embarques */
 .pfocb{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#fff4e5;border:1px solid #f3c98b;color:#8a4b00;font-size:12.5px}
 .pfocb svg{width:14px;height:14px}.pfocb .linkb{margin-left:4px;font-size:12.5px;color:#8a4b00}
-</style>
+#toast .tclose{margin-left:14px;background:none;border:0;color:inherit;font:inherit;font-size:20px;line-height:1;cursor:pointer;opacity:.85;vertical-align:middle}#toast .tclose:hover{opacity:1}#toast.bad{display:flex;align-items:center;gap:4px}#toast.bad.show{pointer-events:auto}</style>
 <div class="wrap" id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -1331,7 +1331,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.94',VERSAO_DATA='16/12/2026',VERSAO_MUDANCA='Embarque com data de retirada passa a Retirado, mesmo que tivesse outro status escolhido antes (exceto Retira parcial e Cancelado).';
+var VERSAO='2.95',VERSAO_DATA='16/12/2026',VERSAO_MUDANCA='Campos que a planilha não tem (como Obs) passam a ficar no banco próprio do Painel; aviso de erro fica na tela até ser fechado.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1748,7 +1748,9 @@ function dtHr(iso){if(!iso)return '';var d=new Date(iso);if(isNaN(d))return '';v
 function notaOf(x){if(x&&x._pub)return x.nota||'';var n=x&&x.oid&&NOTAS[x.oid];return n&&n.texto||''}
 async function salvaNota(x,t){t=String(t||'').trim();var id=x.oid;if(!id)return;if(!t){await Store.doc('notas/'+id).delete();NOTAS=Object.assign({},NOTAS);delete NOTAS[id];pubSoon();return}var d={texto:t,por:(QUEM&&(QUEM.nome||QUEM.email))||'',em:new Date().toISOString()};await Store.doc('notas/'+id).set(d);NOTAS=Object.assign({},NOTAS);NOTAS[id]=d;pubSoon()}
 var IGN={};
-function applyOvr(P){(P.items||[]).forEach(function(x){x._lac0=x.lac;var o=x.oid&&OVR[x.oid];if(!o)return;if(o.d&&isoD(o.d))x.d=o.d;['lac','obs'].forEach(function(k){if(k in o)x[k]=o[k]});['o','de','t'].forEach(function(k){if(o[k])x[k]=o[k]});['sac','cx'].forEach(function(k){if(k in o)x[k]=o[k]===''||o[k]==null?null:+o[k]})});return P}
+function applyOvr(P){(P.items||[]).forEach(function(x){x._lac0=x.lac;var o=x.oid&&OVR[x.oid];if(!o)return;if(o.d&&isoD(o.d))x.d=o.d;['lac','obs'].forEach(function(k){if(k in o)x[k]=o[k]});['o','de','t'].forEach(function(k){if(o[k])x[k]=o[k]});['sac','cx'].forEach(function(k){if(k in o)x[k]=o[k]===''||o[k]==null?null:+o[k]});
+    ['pg','vg'].forEach(function(k){if(k in o&&o[k]!==''&&o[k]!=null){var n=+o[k];if(x.gsm)x[k]=n;else x[k==='pg'?'pt':'vt']=n}});['min','docs'].forEach(function(k){if(o[k])x[k]=o[k]});
+    if('obsx' in o){var bs=String(x.obs||'').split(' | ').map(function(t){return t.trim()}).filter(Boolean);if(o.obsx)bs.push(o.obsx);x.obs=bs.join(' | ')}});return P}
 var numBR=function(v){var t=String(v==null?'':v).replace(/R\$|\s/g,'');if(!t)return null;if(t.indexOf(',')>=0)t=t.replace(/\./g,'').replace(',','.');var n=+t;return isFinite(n)?n:NaN};
 /* nome das colunas no aviso de "a planilha não tem essa coluna" */
 var FNOME={d:'Data',o:'Origem',de:'Destino',t:'Transportadora',sac:'Sacas',cx:'Caixas',pg:'Peso',vg:'Total volumes',lac:'Lacres',obs:'Obs',min:'Minuta',docs:'CT-e'};
@@ -1933,7 +1935,7 @@ function peVal(x,k){if(k==='prev'){var p=prevOf(x);return p?br(p):''}if(k==='not
 /* aplica as alterações pendentes: agrupa por documento (uma gravação por dia/planilha) e grava as operações */
 async function painelSaveAll(){
   var P=ui.pchg,byDoc={},nOps=0,nRows=0,semCol={};
-  var acUp={},mUp={},ovUp={},ntUp={};
+  var acUp={},mUp={},ovUp={},ovUp2={},ntUp={};
   Object.keys(P).forEach(function(oid){var c=P[oid],sp=peSpec(c.x),sheet=false;if(!c.vals)return;
     Object.keys(c.vals).forEach(function(f){if(f==='chegada'||f==='retirada'||f==='status'){(acUp[oid]=acUp[oid]||{})[f]=c.vals[f];return}
       if(sp[f]==='nt'){(ntUp[oid]=ntUp[oid]||{}).t=c.vals[f];ntUp[oid].x=c.x;return}
@@ -1963,12 +1965,14 @@ async function painelSaveAll(){
   for(var k in byDoc){var cs=byDoc[k],x0=cs[0].x,isB=x0.src.col==='dias',doc=isB?days[x0.src.id]:fretes[x0.src.id];
     var lin=doc.linhas.slice(),dc=doc.cols||(isB?DEF_B:DEF_F),H=dc.map(nh),vols=Object.assign({},doc.vols||{}),nd=Object.assign({},doc);
     cs.forEach(function(c){var row=lin[c.x.src.i],sp=peSpec(c.x),raw=rawOf(row,isB,doc.data).slice();
-      Object.keys(c.vals).forEach(function(f){var re=sp[f];if(!re||re==='ac')return;if(f==='obs'&&isB){var gi=function(rx){var k=H.findIndex(function(h){return rx.test(h)});return k>=0?String(raw[k]==null?'':raw[k]).replace(/\s+/g,' ').trim():''},cl=[gi(RX_CLI),gi(RX_CLC)];c.vals[f]=String(c.vals[f]||'').split(' | ').map(function(t){return t.trim()}).filter(function(t){return t&&cl.indexOf(t)<0}).join(' | ')}if(re==='vols'){vols[row.cte]=c.vals[f];return}var ci=H.findIndex(function(h){return re.test(h)});if(ci<0){semCol[f]=1;return}raw[ci]=c.vals[f];/* caixas editadas no painel = total; zera a coluna Caixas (spot) para não somar duas vezes (a não ser que seja ela a coluna preenchida) */if(f==='cx'&&isB){var cs2=H.findIndex(function(h){return /^caixas\s*\(?\s*spot\s*\)?$/.test(h)});if(cs2>=0&&cs2!==ci)raw[cs2]=''}});
+      Object.keys(c.vals).forEach(function(f){var re=sp[f];if(!re||re==='ac')return;if(f==='obs'&&isB){var gi=function(rx){var k=H.findIndex(function(h){return rx.test(h)});return k>=0?String(raw[k]==null?'':raw[k]).replace(/\s+/g,' ').trim():''},cl=[gi(RX_CLI),gi(RX_CLC)];c.vals[f]=String(c.vals[f]||'').split(' | ').map(function(t){return t.trim()}).filter(function(t){return t&&cl.indexOf(t)<0}).join(' | ')}if(re==='vols'){vols[row.cte]=c.vals[f];return}var ci=H.findIndex(function(h){return re.test(h)});if(ci<0){/* a planilha não tem a coluna: grava no banco próprio do Painel (ovr/<id>) */var oid=c.x.oid;if(!oid){semCol[f]=1;return}var ov=c.vals[f];if(f==='sac'||f==='cx'||f==='pg'||f==='vg'){ov=numBR(ov);if(ov!=null&&isNaN(ov))throw {msg:'Número inválido em '+(FNOME[f]||f)+' (use 12 ou 12,5).'}}else if(f==='t'||f==='o'||f==='de')ov=f==='t'?nice(ov):cidUp(String(ov||''));else ov=String(ov==null?'':ov).trim();(ovUp2[oid]=ovUp2[oid]||{})[f==='obs'&&isB?'obsx':f]=ov==null?'':ov;return}raw[ci]=c.vals[f];/* caixas editadas no painel = total; zera a coluna Caixas (spot) para não somar duas vezes (a não ser que seja ela a coluna preenchida) */if(f==='cx'&&isB){var cs2=H.findIndex(function(h){return /^caixas\s*\(?\s*spot\s*\)?$/.test(h)});if(cs2>=0&&cs2!==ci)raw[cs2]=''}});
       if(doc.fmt==='latam')nd.vols=vols;
       var nr=mapperFor(nd,isB)(raw);if(!nr)throw {msg:'Dados inválidos na linha de '+(row.destino||row.dc||'')+'.'};nr._ed=new Date().toISOString();lin[c.x.src.i]=nr;nRows++});
     nd.linhas=lin;nd.cols=dc;nd.editado_em=new Date().toISOString();
     W.push(Store.doc(k).set(nd));if(isB)days[x0.src.id]=nd;else fretes[x0.src.id]=nd;MUTV++;
   }
+  /* campos sem coluna na planilha: banco próprio do Painel */
+  Object.keys(ovUp2).forEach(function(oid){var nd=Object.assign({},OVR[oid]||{},ovUp2[oid],{editado_em:new Date().toISOString()});W.push(Store.doc('ovr/'+oid).set(nd));OVR=Object.assign({},OVR);OVR[oid]=nd;nRows++});
   for(var aid in acUp){var a=Object.assign({},acomp[aid]||{});Object.keys(acUp[aid]).forEach(function(k){if(acUp[aid][k])a[k]=acUp[aid][k];else delete a[k]});a.atualizado_em=new Date().toISOString();W.push(Store.doc('acomp/'+aid).set(a));acomp[aid]=a;MUTV++;nRows++}
   for(var oid in P){if(P[oid].op){W.push(Store.doc('ops/'+oid).set({op:P[oid].op,editado_em:new Date().toISOString()}));ops[oid]={op:P[oid].op,editado_em:new Date().toISOString()};MUTV++;nOps++}}
   return {rows:nRows,ops:nOps,novos:nNew,incompletos:keepN.length,semcol:Object.keys(semCol),done:Promise.all(W)};
@@ -2008,7 +2012,9 @@ function patchRows(oids){var t=$('#tPainel');if(!t)return;var H=[].map.call(t.tH
 function pBar(){var m=pcount(),c=$('#pcnt'),sv=$('#psave'),ds=$('#pdisc');if(c)c.textContent=m?m+(m>1?' alterações pendentes':' alteração pendente'):'Nenhuma alteração pendente';if(sv){sv.disabled=!m||AS.busy;if(!AS.busy)sv.textContent='Salvar alterações'}if(ds)ds.disabled=!m||AS.busy}
 /* salvamento automático desligado (v1.92): as alterações só são gravadas em "Salvar alterações" */
 function toast(t,bad){var el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el)}
-  el.className=bad?'bad show':'show';el.textContent=t;clearTimeout(el._t);el._t=setTimeout(function(){el.className=''},3200)}
+  clearTimeout(el._t);el.className=bad?'bad show':'show';
+  if(bad){/* erro: fica na tela até fechar */el.textContent='';var sp=document.createElement('span');sp.textContent=t;var bx=document.createElement('button');bx.type='button';bx.className='tclose';bx.setAttribute('aria-label','Fechar aviso');bx.textContent='×';bx.onclick=function(){el.className=''};el.appendChild(sp);el.appendChild(bx);el.setAttribute('role','alert');return}
+  el.setAttribute('role','status');el.textContent=t;el._t=setTimeout(function(){el.className=''},3200)}
 var pcount=function(){var n=(ui.novos||[]).length;Object.keys(ui.pchg||{}).forEach(function(k){var c=ui.pchg[k];n+=(c.vals?Object.keys(c.vals).length:0)+(c.op?1:0)});return n};
 /* acompanhamento: datas de chegada/retirada lançadas pelo editor, status, atendimento e SLA */
 var acompOf=function(x){if(x._pub)return {chegada:x.che,retirada:x.ret,previsao:x.prev,status:x.stm};return acomp[x.oid]||{}};
