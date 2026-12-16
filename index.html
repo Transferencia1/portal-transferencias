@@ -1331,7 +1331,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.92',VERSAO_DATA='15/12/2026',VERSAO_MUDANCA='Os vínculos da conferência (NF, CT-e, minuta, lacres, valores) passam a ficar gravados no banco, embarque por embarque.';
+var VERSAO='2.94',VERSAO_DATA='16/12/2026',VERSAO_MUDANCA='Embarque com data de retirada passa a Retirado, mesmo que tivesse outro status escolhido antes (exceto Retira parcial e Cancelado).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -2024,11 +2024,14 @@ function stAuto(x){var a0=acompOf(x),pp=ui.pe&&x.oid?pendV(x,'prev'):null,p=pp!=
 /* rodoviárias (menos CONCEPT e DFL) começam em "Em trânsito" */
 function emTr(x){var md=x._pub?x.mod:modalOf(x.t);return /rodovi/i.test(md||'')&&!/^(CONCEPT|DFL)\b/i.test(String(x.t||'').trim())}
 var STMAN=['Atrasado','Atraso retira','Disponível para retira','Retirado','Em trânsito','Em Brasília','Cancelar','Cancelado','Chegada parcial','Retira parcial','Pendente','Fiscalização','Extravio'];
-function stPainel(x){var a=acompOf(x),m=a.status==='Disponível'?'Disponível para retira':a.status;return m||stAuto(x)}
+/* com data de retirada, o status vira Retirado — vale também quando o robô da LATAM lança a data.
+   Exceções: Retira parcial (a data é da 1ª retirada) e Cancelado. O status escolhido antes continua gravado. */
+function stOver(x){var a=acompOf(x);return !!(a.status&&isoD(a.retirada)&&!/^(Retira parcial|Cancelado)$/.test(a.status))}
+function stPainel(x){var a=acompOf(x),m=a.status==='Disponível'?'Disponível para retira':a.status;if(stOver(x))return 'Retirado';return m||stAuto(x)}
 var STLIST=['Aguardando embarque'].concat(STMAN);
 var stCls=function(st){return st==='Retirado'?'':st==='Cancelar'?'xred':/^(Cancelado|Extravio)$/.test(st)?'xredt':/^(Disponível|Disponível para retira)$/.test(st)?'info':/^(Parcial|Chegada parcial|Retira parcial|Pendente|Fiscalização)$/.test(st)?'ora':/^(Aguardando embarque|Em Brasília|Em trânsito)$/.test(st)?'warn':'pend'};
 function stCell(x){var a=acompOf(x),st=stPainel(x),rb=roboNota(x);if(!(canWrite&&ui.pe))return '<span class="tag '+stCls(st)+'">'+st+'</span>'+rb;
-  var au=stAuto(x),o=a.status||'',pv=pendV(x,'status'),cur=pv!=null?pv:o;return '<select class="ast tag '+stCls(cur||au)+(pv!=null?' pend-c':'')+'" data-o="'+esc(o)+'" aria-label="Status"><option value="">'+au+(cur?' (automático)':'')+'</option>'+STMAN.map(function(m){return '<option'+(cur===m?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'+rb}
+  var au=stAuto(x),o=a.status||'',pv=pendV(x,'status'),cur=pv!=null?pv:(stOver(x)?'':o);return '<select class="ast tag '+stCls(cur||au)+(pv!=null?' pend-c':'')+'" data-o="'+esc(o)+'" aria-label="Status"><option value="">'+au+(cur?' (automático)':'')+'</option>'+STMAN.map(function(m){return '<option'+(cur===m?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'+rb}
 function prevOf(x){if(x._pub)return x.prev||'';var a=acomp[x.oid];return a&&a.previsao||prazoPrev(x)||''}
 function atendOf(x){var p=prevOf(x),c=acompOf(x).chegada;if(!p||!c)return '';return c<=p?'No prazo':'Fora do prazo'}
 function slaOf(x){var c=acompOf(x).chegada;if(!c)return '';var n=Math.round((Date.UTC(+c.slice(0,4),+c.slice(5,7)-1,+c.slice(8,10))-Date.UTC(+x.d.slice(0,4),+x.d.slice(5,7)-1,+x.d.slice(8,10)))/864e5);return n+(n===1?' dia':' dias')}
@@ -2245,7 +2248,7 @@ function mapUF(x){if(x&&x.uf)return x.uf;var m=/\/\s*([A-Za-z]{2})\s*$/.exec(Str
 function mapPos(x){var k=cityKey(cidL(x.de)),L=muniIdx()[k];if(!L)return null;var u=mapUF(x),p=L.filter(function(c){return c.uf===u})[0]||L[0];return {la:p.la,lo:p.lo,uf:p.uf}}
 var MST={'Aguardando embarque':'ag','Em trânsito':'tr','Em Brasília':'ag','Disponível para retira':'di','Chegada parcial':'or','Retira parcial':'or','Pendente':'or','Fiscalização':'or','Atrasado':'at','Atraso retira':'ar'};
 var MORD=['Atrasado','Atraso retira','Fiscalização','Pendente','Chegada parcial','Retira parcial','Extravio','Cancelar','Disponível para retira','Em Brasília','Em trânsito','Aguardando embarque','Cancelado'];
-var MLORD=['Aguardando embarque','Em trânsito','Em Brasília','Disponível para retira','Chegada parcial','Retira parcial','Pendente','Fiscalização','Atrasado','Atraso retira','Cancelar','Cancelado','Extravio'];
+var MLORD=['Aguardando embarque','Em trânsito','Em Brasília','Disponível para retira','Chegada parcial','Retira parcial','Pendente','Fiscalização','Atrasado','Atraso retira','Cancelar','Cancelado','Extravio','Retirado'];
 var mCol=function(s){return 'var(--st-'+(MST[s]||'cx')+')'};
 var mNice=function(s){return String(s).toLowerCase().replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toUpperCase()}).replace(/ (De|Do|Dos|Da|Das|E) /g,function(m){return m.toLowerCase()})};
 var REGUF={AC:'Norte',AP:'Norte',AM:'Norte',PA:'Norte',RO:'Norte',RR:'Norte',TO:'Norte',AL:'Nordeste',BA:'Nordeste',CE:'Nordeste',MA:'Nordeste',PB:'Nordeste',PE:'Nordeste',PI:'Nordeste',RN:'Nordeste',SE:'Nordeste',DF:'Centro-Oeste',GO:'Centro-Oeste',MT:'Centro-Oeste',MS:'Centro-Oeste',ES:'Sudeste',MG:'Sudeste',RJ:'Sudeste',SP:'Sudeste',PR:'Sul',RS:'Sul',SC:'Sul'},REGS=['Norte','Nordeste','Centro-Oeste','Sudeste','Sul'];
@@ -2253,8 +2256,8 @@ function regOf(x){return REGUF[mapUF(x)]||''}
 function regOk(x){var a=mArr(ui.preg);return !a.length||a.indexOf(regOf(x))>=0}
 /* L = embarques da seleção (números à esquerda) · M = embarques com os outros filtros, sem destino/região (pontos e botões) */
 function mapHtml(L,M){
-  /* fora do mapa: retirados e cancelados */
-  var nr=function(x){var s=stPainel(x);return s!=='Retirado'&&s!=='Cancelado'},it=L.filter(nr),Mi=M.filter(nr),cnt={},ufs={},cid={},soA=mArr(ui.pst),so=soA.length===1?soA[0]:'',selS=function(s){return !soA.length||soA.indexOf(s)>=0},pd=mArr(ui.pdes),pg=mArr(ui.preg),cl={};
+  /* fora do mapa por padrão: retirados e cancelados — entram só quando esse status é escolhido (clique ou filtro) */
+  var soA=mArr(ui.pst),fin=function(s){return s==='Retirado'||s==='Cancelado'},nr=function(x){var s=stPainel(x);return !fin(s)||soA.indexOf(s)>=0},it=L.filter(nr),Mi=M.filter(nr),cnt={},ufs={},cid={},so=soA.length===1?soA[0]:'',selS=function(s){return !soA.length||soA.indexOf(s)>=0},pd=mArr(ui.pdes),pg=mArr(ui.preg),cl={};
   var merc=function(la){return Math.log(Math.tan(Math.PI/4+la*Math.PI/360))},m0=merc(5.27),m1=merc(-33.75),X=function(lo){return (lo+73.99)/39.2*612+.26},Y=function(la){return (m0-merc(la))/(m0-m1)*638.5+.26};
   it.forEach(function(x){var s=stPainel(x);cnt[s]=(cnt[s]||0)+1;var p=mapPos(x);if(p){ufs[p.uf]=1;cid[cityKey(cidL(x.de))+'|'+p.uf]=1}});
   var byc={},dk={},rk={};
@@ -2292,7 +2295,7 @@ function mapHtml(L,M){
   var regs='<div class="mrh"><b>Regiões</b>'+(pg.length?'<button type="button" class="linkb" id="mrclr">Limpar</button>':'')+'</div><div class="mrg">'+REGS.map(function(r){var on=pg.indexOf(r)>=0;return '<button type="button" class="mrb'+(on?' on':'')+'" data-mr="'+r+'" aria-pressed="'+on+'"><span>'+r+'</span><b>'+(rk[r]||0)+'</b></button>'}).join('')+'</div>';
   return '<section class="card mcard'+(ui.mmin?' min':'')+'" aria-label="Mapa de embarques em aberto"><div class="mhead"><h2>'+mi+'Mapa de embarques</h2><span class="ms">em aberto · sem os retirados e cancelados</span><div class="mini">'+chips+'</div><span class="grow"></span>'+
     (ui.mmin?'':'<button type="button" class="mtog" id="manim" aria-pressed="'+(!ui.mpaus)+'">'+(ui.mpaus?'<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 2.5l9 5.5-9 5.5z"/></svg><span>Animar</span>':'<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg><span>Pausar animação</span>')+'</button>')+'<button type="button" class="mtog" id="mtog" aria-expanded="'+(!ui.mmin)+'"><span>'+(ui.mmin?'Expandir':'Minimizar')+'</span><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg></button></div>'+
-    (ui.mmin?'':'<div class="mbody"><div class="mleft"><div class="mbig">'+tot+'<small>embarques a caminho</small></div>'+
+    (ui.mmin?'':'<div class="mbody"><div class="mleft"><div class="mbig">'+tot+'<small>'+(soA.length&&soA.every(fin)?(tot===1?'embarque ':'embarques ')+soA.map(function(s){return (s==='Retirado'?'retirado':'cancelado')+(tot===1?'':'s')}).join(' e '):'embarques a caminho')+'</small></div>'+
     '<div class="msub">Destino a <b>'+Object.keys(cid).length+(Object.keys(cid).length===1?' cidade':' cidades')+'</b> de <b>'+Object.keys(ufs).length+(Object.keys(ufs).length===1?' estado':' estados')+'</b>.</div>'+
     '<div class="mkpi"><div><b>'+ag+'</b><span><i style="background:var(--st-ag)"></i>Aguardando</span></div><div><b>'+tr+'</b><span><i style="background:var(--st-tr)"></i>Em trânsito</span></div><div><b>'+di+'</b><span><i style="background:var(--st-di)"></i>Disponível p/ retira</span></div><div><b>'+at+'</b><span><i style="background:var(--st-at)"></i>Atrasados</span></div></div>'+
     '<div class="mleg">'+MLORD.filter(function(s){return cl[s]||soA.indexOf(s)>=0}).map(function(s){var on=soA.length&&soA.indexOf(s)>=0;return '<button type="button" class="mli'+(soA.length&&!on?' off':'')+(on?' on':'')+'" data-s="'+esc(s)+'" aria-pressed="'+!!on+'"><i style="background:'+mCol(s)+'"></i><b>'+(cl[s]||0)+'</b><span>'+esc(s)+'</span></button>'}).join('')+
