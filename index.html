@@ -1104,7 +1104,7 @@ document.addEventListener('click',function(e){var t=e.target;if(t&&t.tagName==='
 /* filtros das colunas da tabela Embarques ligados aos filtros rápidos de mesmo nome */
 var PLINK={'Origem':['pori',function(x){return cidK(x.o)}],'Destino':['pdes',function(x){return cidK(x.de)}],'Operação':['po',function(x){return x.op}],'Transportadora':['pc',function(x){return x.t}],'Status':['pst',function(x){return stPainel(x)}]};
 function plinkOf(tb,th){if(tb!=='tPainel'||!th)return null;var t=th.textContent.replace(/\s+/g,' ').trim().toLowerCase();for(var k in PLINK)if(k.toLowerCase()===t)return PLINK[k];return null}
-function sortT(tb){var tbl=document.getElementById(tb);if(!tbl)return;var st=SORT[tb];var ths=tbl.querySelectorAll('thead th');var F=FILT[tb]=FILT[tb]||{};
+function sortT(tb){if(tb==='tPainel'&&EDFLUSH)EDFLUSH();var tbl=document.getElementById(tb);if(!tbl)return;var st=SORT[tb];var ths=tbl.querySelectorAll('thead th');var F=FILT[tb]=FILT[tb]||{};
   ths.forEach(function(th,i){th.classList.add('so');th.tabIndex=0;th.setAttribute('aria-sort',st&&st.c===i?(st.d>0?'ascending':'descending'):'none');
     if(!th.querySelector('.fbtn')){var b=document.createElement('button');b.type='button';b.className='fbtn';b.innerHTML='<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h12l-4.6 5.4V13l-2.8 1.2V8.4z"/></svg>';b.setAttribute('aria-label','Filtrar '+th.textContent.trim().replace('Totalvolumes','Total volumes'));var si=document.createElement('span');si.className='sorti';si.setAttribute('aria-hidden','true');th.appendChild(si);th.appendChild(b)}
     var fb=th.querySelector('.fbtn');var lk=plinkOf(tb,th);fb.classList.toggle('on',!!F[i]||!!(lk&&mArr(ui[lk[0]]).length));fb.onclick=function(e){e.stopPropagation();if(PARTIAL[tb]){var ex=PARTIAL[tb];PARTIAL[tb]=null;ex();var nt=document.getElementById(tb),nb=nt&&nt.querySelectorAll('thead th')[i];nb=nb&&nb.querySelector('.fbtn');if(nb)openFilt(tb,i,nb);return}openFilt(tb,i,fb)};
@@ -1115,7 +1115,7 @@ function sortT(tb){var tbl=document.getElementById(tb);if(!tbl)return;var st=SOR
     if(typeof x==='number'&&typeof y==='number')return (x-y)*st.d;return String(x).localeCompare(String(y),'pt',{numeric:true})*st.d});
   rs.forEach(function(r){body.appendChild(r)})}
   applyFilt(tb)}
-function applyFilt(tb){var tbl=document.getElementById(tb);if(!tbl)return;if(tb==='tPainel'&&VIRT&&VIRT.t===tbl){vOrder();return}var F=FILT[tb]||{},ks=Object.keys(F).filter(function(k){return F[k]}),rs=[].slice.call(tbl.tBodies[0].rows).filter(function(r){return r.cells.length>1}),vis=0;
+function applyFilt(tb){if(tb==='tPainel'&&EDFLUSH)EDFLUSH();var tbl=document.getElementById(tb);if(!tbl)return;if(tb==='tPainel'&&VIRT&&VIRT.t===tbl){vOrder();return}var F=FILT[tb]||{},ks=Object.keys(F).filter(function(k){return F[k]}),rs=[].slice.call(tbl.tBodies[0].rows).filter(function(r){return r.cells.length>1}),vis=0;
   var keepOk=tb!=='tPainel'||ui.recSig===filtSig();rs.forEach(function(r){var ok=r.classList.contains('novo')||(keepOk&&r.dataset.keep==='1')||ks.every(function(k){return F[k].indexOf(ftxt(r.cells[+k]))>=0});r.style.display=ok?'':'none';if(ok)vis++});
   var card=tbl.closest('.card'),fs=card&&card.querySelector('.foot span');if(fs){if(!fs.dataset.orig)fs.dataset.orig=fs.textContent;fs.textContent=ks.length?vis+' de '+rs.length+' linhas com filtro nas colunas':fs.dataset.orig}
   var em=tbl.tBodies[0].querySelector('tr.fempty');if(em)em.remove();
@@ -1331,7 +1331,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.95',VERSAO_DATA='16/12/2026',VERSAO_MUDANCA='Campos que a planilha não tem (como Obs) passam a ficar no banco próprio do Painel; aviso de erro fica na tela até ser fechado.';
+var VERSAO='2.96',VERSAO_DATA='16/12/2026',VERSAO_MUDANCA='Mais fluidez: Novo embarque instantâneo, Editor desenha as linhas aos poucos e a tabela não sai do lugar ao excluir.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1594,9 +1594,15 @@ function groups(rows){
   return Object.keys(m).sort().map(function(k){return {name:k,e:m[k]}});
 }
 var PB={shown:[],setP:null};
-var rbT=0,FXQ=0,FXQT=0,RLAST=0;function renderSoon(){pubSoon();/* gravações de fundo do próprio portal: não redesenha a cada uma (evita piscar); redesenha uma vez no fim */if(Date.now()<FXQ){clearTimeout(FXQT);FXQT=setTimeout(renderSoon,FXQ-Date.now()+50);return}/* durante a gravação feita pelo próprio Editor não redesenha a tabela: só as linhas alteradas são atualizadas */
+var rbT=0,FXQ=0,FXQT=0,RLAST=0,KEEPSC=false;function renderSoon(){pubSoon();/* gravações de fundo do próprio portal: não redesenha a cada uma (evita piscar); redesenha uma vez no fim */if(Date.now()<FXQ){clearTimeout(FXQT);FXQT=setTimeout(renderSoon,FXQ-Date.now()+50);return}/* durante a gravação feita pelo próprio Editor não redesenha a tabela: só as linhas alteradas são atualizadas */
   if(ui.view==='painel'&&ui.pe&&Date.now()<AS.quiet)return;if(rbT)return;var esp=RLAST+1500-Date.now();if(esp>0){rbT=setTimeout(function(){rbT=0;renderSoon()},esp);return}rbT=requestAnimationFrame(function(){rbT=0;renderBody()})}
-function renderBody(){var ae=document.activeElement,aid=ae&&ae.id&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=='date'?ae.id:'',s0=aid?ae.selectionStart:null,s1=aid?ae.selectionEnd:null,tb0=document.getElementById('tPainel'),bx0=tb0&&tb0.closest('.tablebox'),st0=bx0?[bx0.scrollTop,bx0.scrollLeft]:null;try{return renderBody0()}finally{/* a tabela continua no mesmo ponto da rolagem depois de redesenhar */if(st0&&(st0[0]||st0[1])){var tb1=document.getElementById('tPainel'),bx1=tb1&&tb1.closest('.tablebox');if(bx1&&bx1!==bx0){bx1.scrollTop=st0[0];bx1.scrollLeft=st0[1];if(VIRT)vDraw()}}if(aid&&document.activeElement!==document.getElementById(aid)){var ne=document.getElementById(aid);if(ne){try{ne.focus({preventScroll:true});if(s0!=null)ne.setSelectionRange(s0,s1)}catch(e){}}}}}
+function renderBody(){var ae=document.activeElement,aid=ae&&ae.id&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=='date'?ae.id:'',s0=aid?ae.selectionStart:null,s1=aid?ae.selectionEnd:null,tb0=document.getElementById('tPainel'),bx0=tb0&&tb0.closest('.tablebox'),st0=bx0?[bx0.scrollTop,bx0.scrollLeft]:null;
+  /* rolagem da página e de cada tabela (Painel e Banco de dados): volta para o mesmo ponto depois de redesenhar */
+  var wy=window.scrollY,wx=window.scrollX,SB0={};document.querySelectorAll('.tablebox').forEach(function(b){var t=b.querySelector('table[id]');if(t&&(b.scrollTop||b.scrollLeft))SB0[t.id]=[b.scrollTop,b.scrollLeft,b]});
+  KEEPSC=!!(st0&&st0[0]>0);
+  try{return renderBody0()}finally{KEEPSC=false;if(st0&&(st0[0]||st0[1])){var tb1=document.getElementById('tPainel'),bx1=tb1&&tb1.closest('.tablebox');if(bx1&&bx1!==bx0){bx1.scrollTop=st0[0];bx1.scrollLeft=st0[1];if(VIRT)vDraw()}}
+    Object.keys(SB0).forEach(function(id){if(id==='tPainel')return;var t=document.getElementById(id),b=t&&t.closest('.tablebox');if(b&&b!==SB0[id][2]){b.scrollTop=SB0[id][0];b.scrollLeft=SB0[id][1]}});
+    if(window.scrollY!==wy||window.scrollX!==wx)window.scrollTo(wx,wy);if(aid&&document.activeElement!==document.getElementById(aid)){var ne=document.getElementById(aid);if(ne){try{ne.focus({preventScroll:true});if(s0!=null)ne.setSelectionRange(s0,s1)}catch(e){}}}}}
 function renderBody0(){RLAST=Date.now();
   if(ui.view==='painel'&&(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('pin'))){ui.dirty=true;return}
   var el=$('#body');
@@ -2037,7 +2043,13 @@ function stPainel(x){var a=acompOf(x),m=a.status==='Disponível'?'Disponível pa
 var STLIST=['Aguardando embarque'].concat(STMAN);
 var stCls=function(st){return st==='Retirado'?'':st==='Cancelar'?'xred':/^(Cancelado|Extravio)$/.test(st)?'xredt':/^(Disponível|Disponível para retira)$/.test(st)?'info':/^(Parcial|Chegada parcial|Retira parcial|Pendente|Fiscalização)$/.test(st)?'ora':/^(Aguardando embarque|Em Brasília|Em trânsito)$/.test(st)?'warn':'pend'};
 function stCell(x){var a=acompOf(x),st=stPainel(x),rb=roboNota(x);if(!(canWrite&&ui.pe))return '<span class="tag '+stCls(st)+'">'+st+'</span>'+rb;
-  var au=stAuto(x),o=a.status||'',pv=pendV(x,'status'),cur=pv!=null?pv:(stOver(x)?'':o);return '<select class="ast tag '+stCls(cur||au)+(pv!=null?' pend-c':'')+'" data-o="'+esc(o)+'" aria-label="Status"><option value="">'+au+(cur?' (automático)':'')+'</option>'+STMAN.map(function(m){return '<option'+(cur===m?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'+rb}
+  var au=stAuto(x),o=a.status||'',pv=pendV(x,'status'),cur=pv!=null?pv:(stOver(x)?'':o);return '<select class="ast tag '+stCls(cur||au)+(pv!=null?' pend-c':'')+'" data-lz="st" data-au="'+esc(au)+'" data-o="'+esc(o)+'" aria-label="Status">'+lzOne(stOpts(au,cur))+'</select>'+rb}
+function stOpts(au,cur){return '<option value="">'+au+(cur?' (automático)':'')+'</option>'+STMAN.map(function(m){return '<option'+(cur===m?' selected':'')+'>'+m+'</option>'}).join('')}
+/* listas do Editor (transportadora e status): a página leva só a opção escolhida; a lista completa entra quando a pessoa abre o campo (bem mais leve com 200 linhas) */
+function lzOne(h){var m=/<option[^>]*\bselected\b[^>]*>[\s\S]*?<\/option>/.exec(h);if(m)return m[0];var f=/<option[\s\S]*?<\/option>/.exec(h);return f?f[0]:''}
+function lzFill(sl){if(!sl||!sl.dataset||!sl.dataset.lz)return;var v=sl.value,k=sl.dataset.lz;delete sl.dataset.lz;
+  sl.innerHTML=k==='tr'?trOpts(v):stOpts(sl.dataset.au||'',v);sl.value=v}
+['mousedown','focusin','keydown','touchstart'].forEach(function(ev){document.addEventListener(ev,function(e){var t=e.target;if(t&&t.tagName==='SELECT'&&t.dataset&&t.dataset.lz)lzFill(t)},true)});
 function prevOf(x){if(x._pub)return x.prev||'';var a=acomp[x.oid];return a&&a.previsao||prazoPrev(x)||''}
 function atendOf(x){var p=prevOf(x),c=acompOf(x).chegada;if(!p||!c)return '';return c<=p?'No prazo':'Fora do prazo'}
 function slaOf(x){var c=acompOf(x).chegada;if(!c)return '';var n=Math.round((Date.UTC(+c.slice(0,4),+c.slice(5,7)-1,+c.slice(8,10))-Date.UTC(+x.d.slice(0,4),+x.d.slice(5,7)-1,+x.d.slice(8,10)))/864e5);return n+(n===1?' dia':' dias')}
@@ -2166,7 +2178,8 @@ function acompModal(x){var a=acompOf(x),p=prevOf(x),st=stPainel(x),h=hojeISO(),l
 /* desempenho: o Painel desenha aos poucos (Tabela 200 linhas, Editor 100, cartões 60) e carrega mais ao rolar até o fim.
    Ordenar ou filtrar uma coluna desenha todas as linhas antes, para o resultado considerar tudo. */
 function PGS(){return (ui.pe&&canWrite)?200:pViewOf()==='acomp'?50:2000}
-var ROWF=null,RNOW=0,RFULL=0,RFIX=60,VOK=false,VIRT=null,VSIG=null;
+var ROWF=null,RNOW=0,RFULL=0,RFIX=60,VOK=false,VIRT=null,VSIG=null,EDTOK=0,EDT=0,EDFLUSH=null;
+function edLazyOk(){var F=FILT.tPainel||{};return !KEEPSC&&!SORT.tPainel&&!Object.keys(F).some(function(k){return F[k]})}
 /* cliques nas linhas da tabela (copiar código, abrir lacres): um só ouvinte, vale também para as linhas que aparecem ao rolar */
 document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;
   var b=t.closest('#tPainel .rcode');if(b){e.stopPropagation();var c=b.dataset.code;
@@ -2392,7 +2405,7 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();/* mapa: aberto por padrão; no lo
   '<div class="pff pfq"><span>'+ico('bolt')+'Período rápido</span><div class="pfseg" role="group" aria-label="Período rápido">'+[['hoje','Hoje'],['ontem','Ontem'],['7d','7 dias'],['mes','Este mês'],['mesant','Mês passado'],['','Tudo']].map(function(q){return '<button type="button" data-pq="'+q[0]+'" aria-pressed="'+((ui.prq||'')===q[0])+'">'+q[1]+'</button>'}).join('')+'</div></div>'+
   '<div class="pff"><span>'+ico('pin')+'Origem</span>'+mSel('pori','Todas as origens',dynOpts('pori',os_.map(function(c){return [c,oset[c]]})))+'</div>'+'<div class="pff"><span>'+ico('flag')+'Destino</span>'+mSel('pdes','Todos os destinos',dynOpts('pdes',des_.map(function(c){return [c,deset[c]]})))+'</div>'+'<div class="pff"><span>'+ico('box')+'Operação</span>'+mSel('po','Todas',dynOpts('po',['Malote','SPOT','Multi'].map(function(o){return [o,o]})))+'</div>'+'<div class="pff"><span>'+ico('truck')+'Transportadora</span>'+mSel('pc','Todas',dynOpts('pc',cs.map(function(c){return [c,c]})))+'</div>'+'<div class="pff"><span>'+ico('tag')+'Status</span>'+mSel('pst','Todos',dynOpts('pst',STLIST.map(function(o){return [o,o]})))+'</div>'+((ui.pr||ui.pc||ui.po||ui.pst||ui.pq||ui.pori||ui.pdes||ui.preg)?'<button type="button" class="btn ghost pstclr pfclr" id="pfclr">'+ico('erase')+'Limpar filtros</button>':'')+'</div></div>'+
   '@@PCARD@@'+(ED?'<datalist id="dlCid">'+Object.keys(oset).concat(Object.keys(deset)).filter(function(k,i,a){return a.indexOf(k)===i}).sort().map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist>':'')+'<div class="card pcard'+(ED?' ped':'')+'"><div class="foot ptop"><b class="ptit">'+ico('table')+'Embarques</b><span class="pcount">'+Math.min(list.length,ui.pl)+' de '+list.length+' embarques</span>'+(ED?'<button class="btn nfbtn pnewb" id="pnew"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Novo embarque</button>':'')+(ui.pst?'<button type="button" class="btn ghost pstclr" data-st="">'+ico('erase')+'Limpar status</button>':'')+(ui.pfoc?'<span class="pfocb">'+ico('eye')+'Só o embarque <b>'+esc(ui.pfocn)+'</b><button type="button" class="linkb" id="pfocx">Mostrar todos</button></span>':'')+'<span class="grow"></span><div class="pzoom" role="group" aria-label="Zoom da tabela"><button type="button" id="pzmn" title="Diminuir zoom da tabela" aria-label="Diminuir zoom da tabela">−</button><button type="button" id="pzv" title="Voltar para 100%">100%</button><button type="button" id="pzmp" title="Aumentar zoom da tabela" aria-label="Aumentar zoom da tabela">+</button></div></div><div class="tablebox"><table id="tPainel"><thead><tr>'+thI('Embarque','fcol')+thI('Data','th2')+thI('Origem')+thI('Destino')+thI('Sacas','n')+thI('Caixas','n')+thI('Peso','n')+thI('Total volumes','n tvol')+thI('Lacres')+thI('Obs')+thI('Operação','th2')+thI('Transportadora')+thI('Modal','th2')+thI('Minuta')+thI('Previsão','th2')+thI('Data de chegada','th2')+thI('Status')+thI('Data de retira')+thI('Ticket')+thI('Atendimento')+(canWrite?thI('SLA')+thI('Valor','n')+thI('Valor por kg','n')+thI('Conferência')+thI('CT-e GSM'):'')+thI('Nota Fiscal - NF')+thI('Qtde. NF','n')+thI('Cliente')+thI('Anotações','anot')+thI('Última atualização','ultc')+'</tr></thead><tbody>'+(ED?novosHtml(P):'')+
-  ((PLIST=list,RFULL=Math.min(ui.pl,list.length),RNOW=(!ED&&RFULL>RFIX)?RFIX:RFULL,VOK=!ED&&RFULL>300,ROWF=function(x,xi){var dv=x.cat==='div',ek=ED,sp=ek?peSpec(x):{},pc=ui.pchg[x.oid]||{},fi=function(k,disp){var pv=pc.vals&&pc.vals[k]!=null;if(k==='prev'&&ek&&sp[k]){var po=prevOf(x);po=isoD(po)?po:'';var pcv=pv?toIso(pc.vals[k]):po;return '<input type="date" class="dt pin'+(pv&&pcv!==po?' pend-c':'')+'" data-k="prev" data-o="'+esc(po)+'" value="'+esc(pcv)+'" aria-label="Previsão">'}if(k==='lac'&&ek&&lacTrava(x))return '<span class="lklock">'+disp+'</span>';if(k==='t'&&ek&&sp[k]){var cv=pv?pc.vals[k]:peVal(x,k);return '<select class="tsel etsel'+(pv?' pend-c':'')+'" data-o="'+esc(peVal(x,k))+'" aria-label="Transportadora">'+trOpts(cv)+'</select>'}return ek&&sp[k]?'<input class="bin pin'+(pv?' pend-c':'')+'" data-k="'+k+'" data-o="'+esc(peVal(x,k))+'" value="'+esc(pv?pc.vals[k]:peVal(x,k))+'"'+(k==='o'||k==='de'?' list="dlCid" autocomplete="off"':'')+' aria-label="'+k+'">':disp};
+  ((PLIST=list,RFULL=Math.min(ui.pl,list.length),RNOW=(!ED&&RFULL>RFIX)?RFIX:RFULL,VOK=!ED&&RFULL>300,ROWF=function(x,xi){var dv=x.cat==='div',ek=ED,sp=ek?peSpec(x):{},pc=ui.pchg[x.oid]||{},fi=function(k,disp){var pv=pc.vals&&pc.vals[k]!=null;if(k==='prev'&&ek&&sp[k]){var po=prevOf(x);po=isoD(po)?po:'';var pcv=pv?toIso(pc.vals[k]):po;return '<input type="date" class="dt pin'+(pv&&pcv!==po?' pend-c':'')+'" data-k="prev" data-o="'+esc(po)+'" value="'+esc(pcv)+'" aria-label="Previsão">'}if(k==='lac'&&ek&&lacTrava(x))return '<span class="lklock">'+disp+'</span>';if(k==='t'&&ek&&sp[k]){var cv=pv?pc.vals[k]:peVal(x,k);return '<select class="tsel etsel'+(pv?' pend-c':'')+'" data-lz="tr" data-o="'+esc(peVal(x,k))+'" aria-label="Transportadora">'+lzOne(trOpts(cv))+'</select>'}return ek&&sp[k]?'<input class="bin pin'+(pv?' pend-c':'')+'" data-k="'+k+'" data-o="'+esc(peVal(x,k))+'" value="'+esc(pv?pc.vals[k]:peVal(x,k))+'"'+(k==='o'||k==='de'?' list="dlCid" autocomplete="off"':'')+' aria-label="'+k+'">':disp};
     var M='<span class="muted">—</span>',st=stPainel(x),at=atendOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,vpk=x.fr&&kg?x.fr/kg:null;
     var opc=x.oid&&ED?(function(){var cur=pc.op||x.op;return '<select class="opsel op op-'+cur.toLowerCase()+(pc.op?' pend-c':'')+'" data-oid="'+esc(x.oid)+'" data-o="'+esc(x.op)+'" aria-label="Operação">'+['Malote','SPOT','Multi'].map(function(o){return '<option'+(o===cur?' selected':'')+'>'+o+'</option>'}).join('')+'</select>'})():x.op?'<span class="op op-'+x.op.toLowerCase()+'">'+esc(x.op)+'</span>':M;
     return '<tr data-x="'+xi+'" data-oid="'+esc(x.oid||'')+'"'+(isRN(x)?' data-keep="1" class="rnew"':'')+'><td class="fcol"><button type="button" class="rcode" data-code="'+x.code+'" aria-label="Código '+x.code+'. Clique para copiar">'+x.code+'<span class="rtip" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M3.5 10.5h-.2A1.3 1.3 0 0 1 2 9.2V3.3A1.3 1.3 0 0 1 3.3 2h5.9a1.3 1.3 0 0 1 1.3 1.3v.2"/></svg><span>Clique para copiar</span></span></button>'+(ED&&!x.manual?'<button type="button" class="mdel xdel" data-x="'+xi+'" title="Excluir este embarque" aria-label="Excluir embarque '+x.code+'">'+ico('trash')+'</button>':'')+(ED&&x.manual?'<button type="button" class="mdel" data-mid="'+esc(x.src.id)+'" title="Excluir este embarque manual" aria-label="Excluir embarque '+x.code+'"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.6a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.6-8.6"/></svg></button>':'')+'</td><td class="mono">'+(ED&&sp.d?(function(){var pv=pc.vals&&pc.vals.d!=null;return '<input type="date" class="dt pin'+(pv?' pend-c':'')+'" data-k="d" data-o="'+esc(x.d)+'" value="'+esc(pv?pc.vals.d:x.d)+'" aria-label="Data do embarque">'})():br(x.d))+'</td><td>'+fi('o',esc(x.o))+'</td><td class="pr">'+fi('de',esc(x.de))+'</td>'+
@@ -2407,7 +2420,11 @@ function renderPainel(){if(!ui.pl)ui.pl=PGS();/* mapa: aberto por padrão; no lo
   el.innerHTML=h;
   /* tabela grande (Visualização): desenha as primeiras linhas, mede as colunas, trava as larguras (layout fixo, muito mais leve) e só então põe o resto */
   VIRT=null;if(ROWF&&RNOW<RFULL){var tbx=document.getElementById('tPainel');if(tbx&&tbx.tBodies[0]){fixCols(tbx);
-    if(VOK)vStart(tbx);else tbx.tBodies[0].insertAdjacentHTML('beforeend',PLIST.slice(RNOW,RFULL).map(function(x,i){return ROWF(x,RNOW+i)}).join(''))}}
+    if(VOK)vStart(tbx);
+    else if(ED){/* Editor: o resto das linhas entra em lotes, sem travar a tela; cada lote recebe os mesmos controles */var rf=ROWF,L0=PLIST,a0=RNOW,b0=RFULL,tok=++EDTOK,tbd=tbx.tBodies[0];
+      var lote=function(fim){if(tok!==EDTOK||!document.body.contains(tbd))return;var e=fim?b0:Math.min(b0,a0+40);if(e>a0){tbd.insertAdjacentHTML('beforeend',L0.slice(a0,e).map(function(x,i){return rf(x,a0+i)}).join(''));a0=e;if(typeof bindLinhas==='function')bindLinhas()}if(a0<b0)EDT=setTimeout(function(){lote(false)},16);else{EDFLUSH=null;if(window.SHS&&SHS.on)shPaint()}};
+      EDFLUSH=function(){clearTimeout(EDT);lote(true)};EDT=setTimeout(function(){lote(false)},30)}
+    else tbx.tBodies[0].insertAdjacentHTML('beforeend',PLIST.slice(RNOW,RFULL).map(function(x,i){return ROWF(x,RNOW+i)}).join(''))}}
   ROWF=null;bindMapa();
   /* filtros do bloco com valor aplicado: preenchidos em vermelho e com o símbolo de filtro */
   document.querySelectorAll('.pfrow .pff').forEach(function(l){var c=l.querySelector('select,input[type=date],.msel'),sp=l.querySelector(':scope>span');if(c&&(c.classList.contains('msel')?c.dataset.on==='1':c.value)&&sp){l.classList.add('fon');sp.insertAdjacentHTML('beforeend','<svg class="fonic" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-label="filtro aplicado"><path d="M2 3h12l-4.6 5.4V13l-2.8 1.2V8.4z"/></svg>')}});
@@ -2442,6 +2459,7 @@ if($('#pcols'))$('#pcols').onclick=function(){openCols(this)};
   var upd=function(){var n=pcount(),c=$('#pcnt');if(c)c.textContent=n?n+(n>1?' alterações pendentes':' alteração pendente'):'Nenhuma alteração pendente';if($('#psave'))$('#psave').disabled=!n;if($('#pdisc'))$('#pdisc').disabled=!n};
   var setP=function(x,k,v,orig){var c=ui.pchg[x.oid]=ui.pchg[x.oid]||{x:x};if(k==='op'){if(v===orig)delete c.op;else c.op=v}else{c.vals=c.vals||{};if(v===orig)delete c.vals[k];else c.vals[k]=v}if(!c.op&&!(c.vals&&Object.keys(c.vals).length))delete ui.pchg[x.oid];upd()};
   PB={shown:shown,setP:setP};
+  var bindLinhas=function(){
   document.querySelectorAll('#tPainel input.pin:not(.nin)').forEach(function(inp){
     inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();inp.blur()}if(e.key==='Escape'){inp.value=inp.dataset.o;inp.dispatchEvent(new Event('input'))}};
     inp.oninput=function(){var x=shown[+inp.closest('tr').dataset.x],v=inp.value.trim();setP(x,inp.dataset.k,v,inp.dataset.o);inp.classList.toggle('pend-c',v!==inp.dataset.o);if(inp.dataset.k==='sac'||inp.dataset.k==='cx')opLive(inp.closest('tr'),x);
@@ -2456,21 +2474,28 @@ if($('#pcols'))$('#pcols').onclick=function(){openCols(this)};
   document.querySelectorAll('select.opsel').forEach(function(sl){sl.onchange=function(){var x=shown[+sl.closest('tr').dataset.x];setP(x,'op',sl.value,sl.dataset.o);sl.className='opsel op op-'+sl.value.toLowerCase()+(sl.value!==sl.dataset.o?' pend-c':'')}});
   document.querySelectorAll('#tPainel select.etsel').forEach(function(sl){sl.onchange=function(){var x=shown[+sl.closest('tr').dataset.x];setP(x,'t',sl.value,sl.dataset.o);sl.classList.toggle('pend-c',sl.value!==sl.dataset.o);var td=sl.closest('td').nextElementSibling;if(td)td.innerHTML=modalTag(sl.value)}});
   document.querySelectorAll('#tPainel select.ast').forEach(function(sl){sl.onchange=function(){var x=shown[+sl.closest('tr').dataset.x];setP(x,'status',sl.value,sl.dataset.o);sl.className='ast tag '+stCls(sl.value||stAuto(x))+(sl.value!==sl.dataset.o?' pend-c':'')}});
-  if($('#psave'))$('#psave').onclick=function(){painelDoSave(false)};
-  /* frete novo: rascunho no topo da tabela, preenchido como as outras linhas */
-  /* subir planilha: só no modo Editor; o quadro de envio abre no topo da página */
-  if($('#pup'))$('#pup').onclick=function(){ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel();this.setAttribute('aria-expanded','true')};
-  if($('#pnew'))$('#pnew').onclick=function(){ui.novos=(ui.novos||[]);ui.novos.unshift({v:{}});renderBody();var f=document.querySelector('#tPainel tr.novo input[data-k="d"]');if(f){f.focus();f.closest('.tablebox').scrollLeft=0}};
   document.querySelectorAll('#tPainel input.nin').forEach(function(inp){inp.oninput=function(){var r=ui.novos[+inp.dataset.n];if(!r)return;r.v[inp.dataset.k]=inp.value;inp.classList.remove('req');
       var tr=inp.closest('tr'),v=r.v,sac=numBR(v.sac)||0,cx=numBR(v.cx)||0,vg=numBR(v.vg),kg=numBR(v.pg),fr=numBR(v.fr),vpk=fr&&kg?fr/kg:null;
       tr.querySelector('.ntv').textContent=fmt(vg!=null&&!isNaN(vg)?vg:sac+cx);if(inp.dataset.k==='sac'||inp.dataset.k==='cx'){var osl=tr.querySelector('select.nsel[data-k=op]'),aop=sac>0&&cx>0?'Multi':sac>0?'Malote':cx>0?'SPOT':'';if(osl){osl.value=aop;r.v.op=aop;osl.classList.remove('op-malote','op-spot','op-multi');if(aop)osl.classList.add('op','op-'+aop.toLowerCase())}}tr.querySelector('.nvpk').textContent=vpk?money(vpk):'';if(inp.dataset.k==='t')tr.querySelector('.nmod').innerHTML=v.t?modalTag(v.t):'';
       if(inp.dataset.k==='d'){var c=tr.querySelector('.novo-c');if(c){var P2=buildPainel(),ex=0;ui.novos.forEach(function(o,j){if(j>+inp.dataset.n&&o.v.d===v.d)ex++});c.textContent=nextCode(P2,v.d,ex)}}upd()};
     inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();inp.blur()}}});
   document.querySelectorAll('#tPainel select.nsel').forEach(function(sl){sl.onchange=function(){var r=ui.novos[+sl.dataset.n];if(!r)return;r.v[sl.dataset.k]=sl.value;sl.classList.remove('req');if(sl.dataset.k==='t'){var td=sl.closest('tr').querySelector('.nmod');if(td)td.innerHTML=sl.value?modalTag(sl.value):''}}});
-  document.querySelectorAll('#tPainel .ndel').forEach(function(b){b.onclick=function(){ui.novos.splice(+b.dataset.n,1);renderBody();upd()}});
+  document.querySelectorAll('#tPainel .ndel').forEach(function(b){b.onclick=function(){ui.novos.splice(+b.dataset.n,1);if(window.novosRedraw)novosRedraw();else{renderBody();upd()}}});
   document.querySelectorAll('#tPainel .xdel').forEach(function(b){b.onclick=function(e){e.stopPropagation();var x=shown[+b.dataset.x];if(x)excluiFrete(x)}});
   document.querySelectorAll('#tPainel .mdel[data-mid]').forEach(function(b){b.onclick=async function(e){e.stopPropagation();if(b.dataset.ok!=='1'){b.dataset.ok='1';b.classList.add('arm');b.title='Clique de novo para excluir';toast('Clique de novo na lixeira para excluir este embarque manual.');setTimeout(function(){b.dataset.ok='';b.classList.remove('arm')},4000);return}
     var id=b.dataset.mid;b.disabled=true;try{await Store.doc('manuais/'+id).delete();if(acomp['m_'+id])await Store.doc('acomp/m_'+id).delete();MAN=Object.assign({},MAN);delete MAN[id];MUTV++;AS.quiet=0;renderBody();toast('Embarque manual excluído.')}catch(x){b.disabled=false;toast('Não foi possível excluir.',true)}}});
+  };
+  window.bindLinhas=bindLinhas;bindLinhas();
+  if($('#psave'))$('#psave').onclick=function(){painelDoSave(false)};
+  /* frete novo: rascunho no topo da tabela, preenchido como as outras linhas */
+  /* subir planilha: só no modo Editor; o quadro de envio abre no topo da página */
+  if($('#pup'))$('#pup').onclick=function(){ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel();this.setAttribute('aria-expanded','true')};
+  /* rascunhos (Novo embarque): troca só as linhas novas no topo da tabela, sem redesenhar o resto */
+  var novosRedraw=function(){var t=document.getElementById('tPainel'),tb=t&&t.tBodies[0];if(!tb||VIRT){renderBody();return}
+    tb.querySelectorAll('tr.novo').forEach(function(r){r.remove()});var vz=tb.querySelector('tr > td.empty');if(vz&&(ui.novos||[]).length)vz.parentNode.remove();
+    tb.insertAdjacentHTML('afterbegin',novosHtml(buildPainel()));bindLinhas();upd()};
+  window.novosRedraw=novosRedraw;
+  if($('#pnew'))$('#pnew').onclick=function(){ui.novos=(ui.novos||[]);ui.novos.unshift({v:{}});novosRedraw();var f=document.querySelector('#tPainel tr.novo input[data-k="d"]');if(f){var bx=f.closest('.tablebox');if(bx){bx.scrollLeft=0;bx.scrollTop=0}f.focus({preventScroll:true})}};
   if($('#pdisc'))$('#pdisc').onclick=function(){ui.novos=[];ui.pchg={};AS.t=Date.now()+AS_MS;renderBody();toast('Alterações descartadas.')};
   upd();
   document.querySelectorAll('#tConf tbody tr[data-d],#tPeso tbody tr[data-d]').forEach(function(tr){tr.onclick=function(){if(tr.dataset.g){var off=ui.pgk===tr.dataset.g;ui.pgk=off?'':tr.dataset.g;ui.pgn=off?'':tr.dataset.n;ui.pk='';renderBody();if(off)return}else{ui.pr={de:tr.dataset.d,ate:tr.dataset.d};ui.prq='x';ui.pc=tr.dataset.t;ui.pq=tr.dataset.q;ui.pk='';renderBody()}var t=$('#tPainel');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}});
@@ -2982,14 +3007,17 @@ function bindBanco(rows,cols){
   if($('#bmore'))$('#bmore').onclick=function(){ui.bl+=500;renderBody()};autoMore('bmore');PARTIAL.tBanco=rows&&rows.length>ui.bl?function(){ui.bl=1e9;renderBody()}:null;
   if(!rows)return;
   var byK={};rows.forEach(function(r){byK[r.k]=r});
-  document.querySelectorAll('#tBanco [data-a]').forEach(function(b){b.onclick=function(){var k=b.closest('tr').dataset.k,r=byK[k],a=b.dataset.a;
+  var bAct=function(b){b.onclick=function(){var k=b.closest('tr').dataset.k,r=byK[k],a=b.dataset.a,td=b.closest('td');
     if(a==='ed'){ui.be=k;ui.bdel=null;ui.bmsg='';return renderBody()}
-    if(a==='del'){ui.bdel=k;ui.be=null;return renderBody()}
-    if(a==='no'){ui.be=null;ui.bdel=null;return renderBody()}
+    /* excluir/cancelar: troca só os botões desta linha (a tabela não sai do lugar) */
+    if(a==='del'){if(ui.bdel&&ui.bdel!==k){var o=document.querySelector('#tBanco tr[data-k="'+(window.CSS&&CSS.escape?CSS.escape(ui.bdel):ui.bdel)+'"] td.act');if(o){o.innerHTML='<button class="linkb" data-a="ed">Editar</button> <button class="linkb" data-a="del">Excluir</button>';o.querySelectorAll('[data-a]').forEach(bAct)}}
+      ui.bdel=k;ui.be=null;td.innerHTML='<button class="btn" data-a="delok">'+ico('trash')+'Confirmar exclusão</button> <button class="btn ghost" data-a="no">'+ico('x')+'Cancelar</button>';td.querySelectorAll('[data-a]').forEach(bAct);return}
+    if(a==='no'){if(ui.be){ui.be=null;ui.bdel=null;return renderBody()}ui.bdel=null;td.innerHTML='<button class="linkb" data-a="ed">Editar</button> <button class="linkb" data-a="del">Excluir</button>';td.querySelectorAll('[data-a]').forEach(bAct);return}
     if(a==='delok')return bancoWrite(r,null,cols);
     if(a==='ok'){var vals=[].map.call(b.closest('tr').querySelectorAll('input.bin'),function(i){return i.value.trim()});return bancoWrite(r,vals,cols)}
-  }});
-  var first=document.querySelector('#tBanco input.bin');if(first)first.focus();
+  }};
+  document.querySelectorAll('#tBanco [data-a]').forEach(bAct);
+  var first=document.querySelector('#tBanco input.bin');if(first)first.focus({preventScroll:true});
 }
 /* grava a edição (vals) ou exclusão (vals=null) de uma linha; se a data mudar, a linha vai para o documento do novo dia */
 async function bancoWrite(r,vals,cols){
