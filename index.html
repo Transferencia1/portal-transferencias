@@ -961,7 +961,13 @@ var Store=(function(){
   var MINE={};function listen(){if(ch)return;ch=SB.channel('portal').on('postgres_changes',{event:'*',schema:'public',table:'portal_docs'},function(p){
       var o=p.eventType==='DELETE'?p.old:p.new;if(!o||!o.col||!subs[o.col])return;
       /* eco da gravação feita por este próprio portal: o dado já está na tela, não busca nem redesenha de novo */var mk=o.col+'/'+o.id;if(p.eventType!=='DELETE'&&MINE[mk]&&Math.abs(Date.parse(o.atualizado_em)-MINE[mk])<2){delete MINE[mk];return}
-      if(p.eventType==='DELETE'){if(cache[o.col])delete cache[o.col][o.id];emit(o.col)}else loadOne(o.col,o.id)}).subscribe()}
+      if(p.eventType==='DELETE'){if(cache[o.col])delete cache[o.col][o.id];emit(o.col)}else loadOne(o.col,o.id)}).subscribe(function(st){
+      /* a conexão em tempo real caiu e voltou (internet, computador em repouso): o que mudou nesse meio-tempo não chega sozinho, então recarrega tudo do banco */
+      if(st==='SUBSCRIBED'){if(ch&&ch.__ok)refreshAll();if(ch)ch.__ok=true}})}
+  var RFT=0;function refreshAll(){clearTimeout(RFT);RFT=setTimeout(function(){Object.keys(subs).forEach(function(n){loadAll(n).catch(function(){})})},800)}
+  /* aba que ficou mais de 3 minutos em segundo plano: confere o banco ao voltar */
+  var HID=0;document.addEventListener('visibilitychange',function(){if(document.hidden){HID=Date.now();return}if(HID&&Date.now()-HID>180000)refreshAll();HID=0});
+  window.addEventListener('online',function(){refreshAll()});
   return {
     init:async function(){var C=window.PORTAL_CONFIG||{};if(!C.supabaseUrl||/COLE/.test(C.supabaseUrl))throw new Error('config');
       var U=String(C.supabaseUrl).trim().replace(/^(https?:\/\/[^\/]+).*$/,'$1');SB=supabase.createClient(U,String(C.supabaseAnonKey).trim());
@@ -1331,7 +1337,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.98',VERSAO_DATA='16/12/2026',VERSAO_MUDANCA='Excluir um embarque apaga também a foto do retirado e os ajustes ligados a ele, para a linha não voltar.';
+var VERSAO='2.99',VERSAO_DATA='17/12/2026',VERSAO_MUDANCA='O portal confere o banco de novo quando a internet volta ou a aba fica um tempo em segundo plano, para não mostrar dados que já foram apagados.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
