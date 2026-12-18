@@ -1337,7 +1337,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='2.99',VERSAO_DATA='17/12/2026',VERSAO_MUDANCA='O portal confere o banco de novo quando a internet volta ou a aba fica um tempo em segundo plano, para não mostrar dados que já foram apagados.';
+var VERSAO='3.00',VERSAO_DATA='18/12/2026',VERSAO_MUDANCA='Robô LATAM: liberação da fiscalização só vira chegada e Disponível para retira se também houver Recebido do voo no destino.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -2961,7 +2961,7 @@ async function roboLatamRodar(){if(RBUSY||!canWrite)return;RBUSY=true;var nGrav=
       var chOk=r.chegada&&(!r.destino_latam||r.destino_latam===x.ia)&&noDest(r.evento_chegada);
       if(chOk&&!isoD(a.chegada))b.chegada=r.chegada;
       if(r.retirada&&!isoD(a.retirada)&&(!b.chegada||b.chegada<=r.retirada))b.retirada=r.retirada;
-      var st=ST_ROBO[r.situacao]||'';if(r.situacao==='RETIRADO'&&!isoD(b.retirada))st='Retirado';if(r.situacao==='DISPONÍVEL'&&!isoD(b.chegada))st='Disponível para retira';
+      var st=ST_ROBO[r.situacao]||'';if(r.situacao==='RETIRADO'&&!isoD(b.retirada))st='Retirado';/* Disponível para retira só vem pela data de chegada (Recebido do voo no destino); sem chegada o status fica no automático */
       if(!/^(Cancelar|Cancelado|Extravio)$/.test(a.status||'')&&(!a.status||a.status===a.robo_st)){if(st)b.status=st;else delete b.status;b.robo_st=st}
       b.robo_em=r.consultado_em;b.robo_sit=r.situacao;b.atualizado_em=new Date().toISOString();
       if(!podeGrav()&&!RMAN){acomp[x.oid]=b;ROBOP[x.oid]=b;continue}
