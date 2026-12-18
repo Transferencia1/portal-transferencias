@@ -1344,7 +1344,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.04',VERSAO_DATA='18/12/2026',VERSAO_MUDANCA='Corrige datas que passavam de um embarque para outro igual do mesmo dia (mesma rota e transportadora) e voltavam depois de apagadas.';
+var VERSAO='3.05',VERSAO_DATA='18/12/2026',VERSAO_MUDANCA='Trava: um embarque nunca puxa datas, status ou foto de outro embarque; apagar uma data não traz ela de volta.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1908,22 +1908,27 @@ function buildPainel0(){
   var ALT={},altOf=function(x){if(!x.src||x.src.col!=='dias')return '';var d=x.src.id;if(!ALT[d]){var L0=(days[d]&&days[d].linhas)||[];ALT[d]=keysB(L0.map(function(r){return Object.assign({},r,{obs:(r.obsv!=null&&r.obsv!=='')?r.obsv:r.obs})})).map(function(k){return 'g_'+d+'_'+slug(k)})}return ALT[d][x.src.i]||''};
   /* o id antigo (de antes da v2.54) só vale se não for o id de OUTRO embarque da lista: em embarques iguais no mesmo dia (mesma origem, destino, transportadora e nº de embarque),
      o id antigo de um pode ser o id atual do vizinho — e aí as datas de um iam parar no outro */
+  /* REGRA: um embarque nunca usa datas, status ou foto de outro embarque.
+     Só pode "herdar" um registro antigo se: (1) ele mesmo ainda não tem registro próprio; (2) o registro antigo não pertence a nenhum embarque da lista;
+     (3) a identificação de reserva (dia, origem, destino, transportadora, sacas, caixas, volumes) é única — embarques iguais no mesmo dia nunca trocam dados entre si. */
   var OIDS={};items.forEach(function(x){if(x.oid)OIDS[x.oid]=(OIDS[x.oid]||0)+1});
-  items.forEach(function(x){var al=altOf(x);if(!al||al===x.oid||OIDS[al]||!temData(acomp[al]))return;var a=acomp[x.oid]||{},b=acomp[al],nb=String(b.atualizado_em||'')>String(a.atualizado_em||'');
+  var kBase=function(k){return String(k||'').split('#')[0]},KBN={};items.forEach(function(x){if(x.k2){var b=kBase(x.k2);KBN[b]=(KBN[b]||0)+1}});
+  var ADOT={},podeAdotar=function(x,id){return !!id&&id!==x.oid&&!OIDS[id]&&!ADOT[id]&&!acomp[x.oid]&&!FIX[x.oid]&&KBN[kBase(x.k2)]===1};
+  items.forEach(function(x){var al=altOf(x);if(!al||al===x.oid||OIDS[al]||ADOT[al]||acomp[x.oid]||!temData(acomp[al]))return;ADOT[al]=1;var a=acomp[x.oid]||{},b=acomp[al],nb=String(b.atualizado_em||'')>String(a.atualizado_em||'');
     var m=nb?Object.assign({},a,b):Object.assign({},b,a);/* só grava se algum campo realmente mudar (comparação campo a campo, sem a data de atualização) */if(!Object.keys(m).some(function(k){return k!=='atualizado_em'&&k!=='k2'&&JSON.stringify(m[k])!==JSON.stringify(a[k])}))return;if(a.k2)m.k2=a.k2;m.atualizado_em=new Date().toISOString();acomp[x.oid]=m;MERGE[x.oid]=m});
   var usados={};
   items.forEach(function(x){
-    if(x.k2){var fid=FIX[x.oid]?x.oid:FK[x.k2];
-      if(!fid&&!temData(acomp[x.oid])&&ACK[x.k2]&&ACK[x.k2]!==x.oid&&temData(acomp[ACK[x.k2]]))x.oid=ACK[x.k2];
-      else if(fid&&fid!==x.oid)x.oid=fid;
+    if(x.k2){var fid=FIX[x.oid]?x.oid:(podeAdotar(x,FK[x.k2])?FK[x.k2]:'');
+      if(!fid&&podeAdotar(x,ACK[x.k2])&&temData(acomp[ACK[x.k2]])){ADOT[ACK[x.k2]]=1;x.oid=ACK[x.k2]}
+      else if(fid&&fid!==x.oid){ADOT[fid]=1;x.oid=fid}
       if(ops[x.oid]&&ops[x.oid].op)x.op=ops[x.oid].op}
     var F=FIX[x.oid];if(F&&F.snap){FIXK.forEach(function(k){if(k in F.snap)x[k]=F.snap[k]});x._fixo=1}
     usados[x.oid]=1;if(x.cte)usados['cte|'+x.t+'|'+x.cte]=1});
   /* foto de embarque retirado que não aparece mais em nenhuma linha: volta como está, só leitura */
   /* identificação e volumes mudaram juntos: liga a foto à linha do mesmo dia, origem, destino e transportadora que ainda não tem datas */
   var k3=function(k){return String(k||'').split('#')[0].split('|').slice(0,5).join('|')};
-  Object.keys(FIX).forEach(function(id){var F=FIX[id];if(!F||!F.snap||usados[id]||!F.k2)return;var c=items.filter(function(x){return x.k2&&!x._fixo&&k3(x.k2)===k3(F.k2)&&!temData(acomp[x.oid])});
-    if(c.length>1)c=c.filter(function(x){return (+x.sac||0)===(+F.snap.sac||0)&&(+x.cx||0)===(+F.snap.cx||0)});if(c.length!==1)return;var x=c[0];x.oid=id;FIXK.forEach(function(k){if(k in F.snap)x[k]=F.snap[k]});x._fixo=1;usados[id]=1});
+  Object.keys(FIX).forEach(function(id){var F=FIX[id];if(!F||!F.snap||usados[id]||!F.k2||OIDS[id]||ADOT[id])return;var b=kBase(F.k2);if(KBN[b]!==1)return;var c=items.filter(function(x){return x.k2&&!x._fixo&&kBase(x.k2)===b&&!acomp[x.oid]&&!usados['_'+x.oid]});
+    if(c.length!==1)return;var x=c[0];ADOT[id]=1;usados['_'+x.oid]=1;x.oid=id;FIXK.forEach(function(k){if(k in F.snap)x[k]=F.snap[k]});x._fixo=1;usados[id]=1});
   Object.keys(FIX).forEach(function(id){var F=FIX[id];if(!F||!F.snap||usados[id])return;if(F.snap.cte&&usados['cte|'+F.snap.t+'|'+F.snap.cte])return;if(F.k2&&items.some(function(x){return x.k2===F.k2}))return;
     var x=Object.assign({},F.snap,{oid:id,src:{col:'fixo',id:id,i:0},g:null,_fixo:1,_orf:1});items.push(x)});
   var byD={};items.forEach(function(x){(byD[x.d]=byD[x.d]||[]).push(x)});
