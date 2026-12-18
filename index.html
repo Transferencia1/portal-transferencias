@@ -733,7 +733,12 @@ body{font-variant-numeric:tabular-nums}
 #amodal .mnota .thic{width:22px;height:22px;border-radius:6px;margin:0}
 #amodal .mnota textarea{width:100%;box-sizing:border-box;min-height:76px;resize:vertical;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font:inherit;font-size:14px}
 #amodal .mnota textarea:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(213,43,55,.15)}
-#amodal .mnrow{display:flex;align-items:center;gap:10px;margin-top:8px}#amodal .mnrow .btn{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+#amodal .mnrow{display:flex;align-items:center;gap:10px;margin-top:8px}
+.mtkn{display:grid;grid-template-columns:minmax(160px,220px) 1fr;gap:16px;align-items:start}
+.mtkn h3{display:flex;align-items:center;gap:8px}
+.mtk input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font:inherit;font-size:14px}
+.mtk input:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(213,43,55,.15)}
+@media (max-width:640px){.mtkn{grid-template-columns:1fr}}#amodal .mnrow .btn{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
 #tPainel td.anot{max-width:240px;min-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tPainel td.anot input.pin{width:220px!important}
 
@@ -1337,7 +1342,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.01',VERSAO_DATA='18/12/2026',VERSAO_MUDANCA='Total de volumes passa a ser sempre a soma de sacas e caixas, sem edição, e muda na hora quando Sacas ou Caixas mudam.';
+var VERSAO='3.02',VERSAO_DATA='18/12/2026',VERSAO_MUDANCA='Pop-up do embarque: Ticket editável ao lado das Anotações.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -2172,15 +2177,22 @@ function acompModal(x){var a=acompOf(x),p=prevOf(x),st=stPainel(x),h=hojeISO(),l
     '<ol class="asteps tl-'+(stCls(st)||'ok')+'" style="grid-template-columns:repeat('+steps.length+',1fr)">'+steps.map(function(s,i){return '<li class="'+(s.ok?'ok':'')+(i===cur?' cur'+(late?' late':''):'')+'"><i></i><span>'+s.n+'</span>'+(s.d?'<small>'+br(s.d)+'</small>':'')+'</li>'}).join('')+'</ol>'+
     '<div class="msecs"><div class="msec"><h3>Prazos</h3><div class="mgrid">'+f('Previsão',p?br(p):'',late?'late':'')+f('Data de chegada',che?br(che):'')+f('Data de retirada',ret?br(ret):'')+f('Atendimento',at?'<span class="tag'+(at==='No prazo'?'':' pend')+'">'+at+'</span>':'')+(canWrite?f('SLA',slaOf(x)):'')+'</div></div>'+
     '<div class="msec"><h3>Carga</h3><div class="mgrid">'+f('Sacas',x.sac==null?'':fmt(x.sac))+f('Caixas',x.cx==null?'':fmt(x.cx))+f('Total volumes',vol==null?'':fmt(vol))+f('Peso (kg)',kg?dec(kg):'')+f('Lacres',x.lac?esc(String(x.lac).split(/[\s;,]+/).filter(Boolean).join(' · ')):'','wide')+f('Obs',x.obs?esc(x.obs):'','wide')+'</div></div>'+
-    '<div class="msec"><h3>Documentos</h3><div class="mgrid">'+f('Minuta',x.min?esc(x.min):'','big')+(x.tk?f('Ticket',esc(x.tk)):'')+(canWrite&&x.xml?f('CT-e SOL (XML)',esc(x.xml.sol.join(' · '))):'')+'</div></div>'+
+    '<div class="msec"><h3>Documentos</h3><div class="mgrid">'+f('Minuta',x.min?esc(x.min):'','big')+(x.tk&&!(canWrite&&x.oid&&!x._pub)?f('Ticket',esc(x.tk)):'')+(canWrite&&x.xml?f('CT-e SOL (XML)',esc(x.xml.sol.join(' · '))):'')+'</div></div>'+
     (canWrite?'<div class="msec"><h3>Financeiro e conferência</h3><div class="mgrid">'+f('Valor do frete',x.fr?money(x.fr):'')+f('Valor por kg',vpk?money(vpk):'')+f('Conferência',confTag(x))+'</div></div>':'')+
     docTab(x)+'</div>'+
-    (!canWrite&&notaOf(x)?'<div class="msec mnota"><h3>'+cIc('Anotações')+'Anotações</h3><div class="mntxt">'+esc(notaOf(x))+'</div></div>':'')+(canWrite&&x.oid&&!x._pub?(function(){var n=NOTAS[x.oid]||{};return '<div class="msec mnota"><h3>'+cIc('Anotações')+'Anotações</h3><textarea id="amNota" rows="3" placeholder="Escreva uma anotação sobre este embarque (todos que acessam o portal veem)">'+esc(n.texto||'')+'</textarea><div class="mnrow"><span class="note" id="amNotaInfo">'+(n.em?'Última edição'+(n.por?' por '+esc(n.por):'')+' em '+br(n.em.slice(0,10))+' '+n.em.slice(11,16):'')+'</span><button type="button" class="btn" id="amNotaSv">'+ico('save')+'Salvar anotação</button></div></div>'})():'')+
+    (!canWrite&&notaOf(x)?'<div class="msec mnota"><h3>'+cIc('Anotações')+'Anotações</h3><div class="mntxt">'+esc(notaOf(x))+'</div></div>':'')+(canWrite&&x.oid&&!x._pub?(function(){var n=NOTAS[x.oid]||{};return '<div class="msec mnota"><div class="mtkn"><div class="mtk"><h3>'+cIc('Ticket')+'Ticket</h3><input id="amTk" type="text" autocomplete="off" placeholder="Nº do ticket" value="'+esc(x.tk||'')+'" aria-label="Ticket"></div>'+
+      '<div class="mnt"><h3>'+cIc('Anotações')+'Anotações</h3><textarea id="amNota" rows="3" placeholder="Escreva uma anotação sobre este embarque (todos que acessam o portal veem)">'+esc(n.texto||'')+'</textarea></div></div>'+
+      '<div class="mnrow"><span class="note" id="amNotaInfo">'+(n.em?'Anotação: última edição'+(n.por?' por '+esc(n.por):'')+' em '+br(n.em.slice(0,10))+' '+n.em.slice(11,16):'')+'</span><button type="button" class="btn" id="amNotaSv">'+ico('save')+'Salvar</button></div></div>'})():'')+
     '</div>';
   document.body.appendChild(o);document.documentElement.classList.add('amopen');
   var fechar=function(){o.remove();document.documentElement.classList.remove('amopen');document.removeEventListener('keydown',esc_)},esc_=function(e){if(e.key==='Escape')fechar()};
   o.querySelector('.amx').onclick=fechar;o.onclick=function(e){if(e.target===o)fechar()};
-  var nsv=o.querySelector('#amNotaSv');if(nsv)nsv.onclick=async function(){nsv.disabled=true;try{await salvaNota(x,o.querySelector('#amNota').value);toast('Anotação salva.');var n=NOTAS[x.oid];o.querySelector('#amNotaInfo').textContent=n?'Última edição'+(n.por?' por '+n.por:'')+' agora':'Anotação apagada.';renderSoon()}catch(e){toast('Não foi possível salvar a anotação.',true)}nsv.disabled=false};document.addEventListener('keydown',esc_);o.querySelector('.amx').focus()}
+  /* Salvar: grava o ticket (acompanhamento) e a anotação, só o que mudou; datas e status do embarque ficam como estão */
+  var nsv=o.querySelector('#amNotaSv');if(nsv)nsv.onclick=async function(){nsv.disabled=true;var feito=[];
+    try{var tk=String(o.querySelector('#amTk').value||'').trim();if(tk!==(x.tk||'')){var a=Object.assign({},acomp[x.oid]||{});if(tk)a.ticket=tk;else delete a.ticket;a.atualizado_em=new Date().toISOString();await Store.doc('acomp/'+x.oid).set(a);acomp[x.oid]=a;x.tk=tk;MUTV++;feito.push(tk?'ticket':'ticket apagado')}
+      var nt=o.querySelector('#amNota').value,n0=(NOTAS[x.oid]||{}).texto||'';if(String(nt).trim()!==String(n0).trim()){await salvaNota(x,nt);var n=NOTAS[x.oid];o.querySelector('#amNotaInfo').textContent=n?'Anotação: última edição'+(n.por?' por '+n.por:'')+' agora':'Anotação apagada.';feito.push(n?'anotação':'anotação apagada')}
+      toast(feito.length?'Salvo: '+feito.join(' e ')+'.':'Nada mudou para salvar.');if(feito.length)renderSoon()}catch(e){toast('Não foi possível salvar.',true)}nsv.disabled=false};
+  var tki=o.querySelector('#amTk');if(tki)tki.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();nsv.click()}};document.addEventListener('keydown',esc_);o.querySelector('.amx').focus()}
 /* desempenho: o Painel desenha aos poucos (Tabela 200 linhas, Editor 100, cartões 60) e carrega mais ao rolar até o fim.
    Ordenar ou filtrar uma coluna desenha todas as linhas antes, para o resultado considerar tudo. */
 function PGS(){return (ui.pe&&canWrite)?200:pViewOf()==='acomp'?50:2000}
