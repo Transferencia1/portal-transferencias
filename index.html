@@ -1344,7 +1344,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.03',VERSAO_DATA='18/12/2026',VERSAO_MUDANCA='Pop-up do embarque: etiqueta da conferência não passa mais da borda.';
+var VERSAO='3.04',VERSAO_DATA='18/12/2026',VERSAO_MUDANCA='Corrige datas que passavam de um embarque para outro igual do mesmo dia (mesma rota e transportadora) e voltavam depois de apagadas.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1906,7 +1906,10 @@ function buildPainel0(){
   var FK={};Object.keys(FIX).forEach(function(id){var f=FIX[id];if(f&&f.k2)FK[f.k2]=id});
   /* datas lançadas na v2.53 (identificação com os clientes na Obs): junta com o registro principal — vale o lançamento mais recente de cada campo */
   var ALT={},altOf=function(x){if(!x.src||x.src.col!=='dias')return '';var d=x.src.id;if(!ALT[d]){var L0=(days[d]&&days[d].linhas)||[];ALT[d]=keysB(L0.map(function(r){return Object.assign({},r,{obs:(r.obsv!=null&&r.obsv!=='')?r.obsv:r.obs})})).map(function(k){return 'g_'+d+'_'+slug(k)})}return ALT[d][x.src.i]||''};
-  items.forEach(function(x){var al=altOf(x);if(!al||al===x.oid||!temData(acomp[al]))return;var a=acomp[x.oid]||{},b=acomp[al],nb=String(b.atualizado_em||'')>String(a.atualizado_em||'');
+  /* o id antigo (de antes da v2.54) só vale se não for o id de OUTRO embarque da lista: em embarques iguais no mesmo dia (mesma origem, destino, transportadora e nº de embarque),
+     o id antigo de um pode ser o id atual do vizinho — e aí as datas de um iam parar no outro */
+  var OIDS={};items.forEach(function(x){if(x.oid)OIDS[x.oid]=(OIDS[x.oid]||0)+1});
+  items.forEach(function(x){var al=altOf(x);if(!al||al===x.oid||OIDS[al]||!temData(acomp[al]))return;var a=acomp[x.oid]||{},b=acomp[al],nb=String(b.atualizado_em||'')>String(a.atualizado_em||'');
     var m=nb?Object.assign({},a,b):Object.assign({},b,a);/* só grava se algum campo realmente mudar (comparação campo a campo, sem a data de atualização) */if(!Object.keys(m).some(function(k){return k!=='atualizado_em'&&k!=='k2'&&JSON.stringify(m[k])!==JSON.stringify(a[k])}))return;if(a.k2)m.k2=a.k2;m.atualizado_em=new Date().toISOString();acomp[x.oid]=m;MERGE[x.oid]=m});
   var usados={};
   items.forEach(function(x){
