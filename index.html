@@ -1344,7 +1344,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.06',VERSAO_DATA='21/12/2026',VERSAO_MUDANCA='Total de volumes sempre igual a sacas + caixas, também com alterações ainda não salvas, ao colar valores e depois de salvar.';
+var VERSAO='3.07',VERSAO_DATA='21/12/2026',VERSAO_MUDANCA='Total de volumes = sacas + caixas também nos embarques vindos só da transportadora: ao alterar só as caixas, as sacas mostradas na tela são gravadas junto.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1968,6 +1968,8 @@ async function painelSaveAll(){
       if(sp[f]==='nt'){(ntUp[oid]=ntUp[oid]||{}).t=c.vals[f];ntUp[oid].x=c.x;return}
       if(sp[f]==='ov'){var ov=c.vals[f];if(f==='d'){if(!isoD(ov))throw {msg:'Data do embarque inválida.'}}else if(f==='sac'||f==='cx'){ov=numBR(ov);if(ov!=null&&isNaN(ov))throw {msg:'Número inválido em '+(f==='sac'?'Sacas':'Caixas')+' (use 12 ou 12,5).'}}else if(f==='t'||f==='o'||f==='de')ov=f==='t'?nice(ov):cidUp(String(ov||''));(ovUp[oid]=ovUp[oid]||{})[f]=ov==null?'':ov;return}
       if(sp[f]==='mf'){var mv=c.vals[f];if(f==='d'&&!isoD(mv))throw {msg:'Data do embarque inválida.'};if(MFN[f]){mv=numBR(mv);if(mv!=null&&isNaN(mv))throw {msg:'Número inválido em '+f+' (use 12 ou 12,5).'}}(mUp[c.x.src.id]=mUp[c.x.src.id]||{})[MF[f]]=mv==null?'':mv;return}if(sp[f]==='ac'){var v=c.vals[f];if(f==='prev'){v=toIso(v);var m=/^\d{4}-\d{2}-\d{2}$/.test(v)?[0,v.slice(8,10),v.slice(5,7),v.slice(0,4)]:/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(v);if(v&&!m)throw {msg:'Previsão inválida: use dd/mm/aaaa.'};v=m?(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''}if(f==='fr'){var t=String(v).replace(/R\$|\s/g,'');if(t.indexOf(',')>=0)t=t.replace(/\./g,'').replace(',','.');if(t&&!isFinite(+t))throw {msg:'Valor inválido: use números, ex. 513,02.'};v=t?+t:''}if(f==='tk')v=String(v||'').trim();(acUp[oid]=acUp[oid]||{})[f==='prev'?'previsao':f==='fr'?'valor':f==='tk'?'ticket':'minuta']=v}else sheet=true});
+    /* v3.07: ao gravar só caixas (ou só sacas), grava também o outro campo com o número que estava na tela, para o total ficar sacas + caixas */
+    var ou=ovUp[oid];if(ou&&!c.x.gsm&&!c.x.manual){if(('cx' in ou)&&!('sac' in ou)&&sp.sac==='ov'&&(c.x.sac==null||c.x.sac==='')&&c.x.vt!=null&&c.x.vt!=='')ou.sac=+c.x.vt;if(('sac' in ou)&&!('cx' in ou)&&sp.cx==='ov'&&(c.x.cx==null||c.x.cx===''))ou.cx=0}
     if(sheet){var k=c.x.src.col+'/'+c.x.src.id;(byDoc[k]=byDoc[k]||[]).push(c)}
     /* lançar data de chegada/retirada volta o status ao automático, a menos que o status também tenha sido escolhido agora */
     var u=acUp[oid];if(u&&(('chegada' in u)||('retirada' in u))&&!('status' in u))u.status=''});
@@ -2261,7 +2263,7 @@ function cidL(v){return String(v||'').split('/')[0].trim().toUpperCase()}
 function filtSig(){return JSON.stringify([ui.pr||null,ui.prq||'',ui.pori||'',ui.pdes||'',ui.preg||'',ui.po||'',ui.pc||'',ui.pst||'',ui.pq||'',ui.pk||'',ui.pgk||'',FILT.tPainel||{}])}
 /* Total de volumes: planilha GSM mantém o número que veio dela (se vier vazio, soma); demais = sacas + caixas (sem sacas/caixas, fica o volume da planilha da transportadora) */
 /* Total de volumes = sacas + caixas (em todas as linhas). Sem sacas e caixas, fica o volume que veio da planilha. Não é editável: muda quando Sacas ou Caixas mudam. */
-function totVol(x){var s=x.sac,c=x.cx,has=(s!=null&&s!=='')||(c!=null&&c!==''),sum=(+s||0)+(+c||0);if(has)return sum;if(x.gsm||x.manual)return x.vg!=null&&x.vg!==''?x.vg:null;return x.vt!=null&&x.vt!==''?x.vt:null}
+function totVol(x){var s=x.sac,c=x.cx;/* v3.07: sacas vazias em embarque da transportadora aparecem na tela com o volume dela; a soma usa o mesmo número */if((s==null||s==='')&&c!=null&&c!==''&&!x.gsm&&!x.manual&&x.vt!=null&&x.vt!=='')s=x.vt;var has=(s!=null&&s!=='')||(c!=null&&c!==''),sum=(+s||0)+(+c||0);if(has)return sum;if(x.gsm||x.manual)return x.vg!=null&&x.vg!==''?x.vg:null;return x.vt!=null&&x.vt!==''?x.vt:null}
 function tvSumRow(x){return true}
 /* total de volumes da linha considerando sacas/caixas digitadas e ainda não salvas */
 function totVolP(x){var ps=pendV(x,'sac'),pc=pendV(x,'cx');if(ps==null&&pc==null)return totVol(x);var sv=ps!=null?numBR(ps):x.sac,cv=pc!=null?numBR(pc):x.cx;return totVol(Object.assign({},x,{sac:sv==null||isNaN(sv)?null:sv,cx:cv==null||isNaN(cv)?null:cv}))}
