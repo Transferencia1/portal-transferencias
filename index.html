@@ -1344,7 +1344,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.11',VERSAO_DATA='21/12/2026',VERSAO_MUDANCA='Mapa usa a cor do status do embarque: Retirado em verde; Cancelado, Cancelar e Extravio em vermelho; os demais na cor do status. Mantém a contagem sem Retirado, Cancelado e Cancelar (3.10).';
+var VERSAO='3.12',VERSAO_DATA='21/12/2026',VERSAO_MUDANCA='Ctrl+clique num status (legenda do mapa ou resumo de status) soma ou tira esse status do filtro, para ver vários ao mesmo tempo. A legenda do mapa passa a listar também Retirado, Cancelado e Cancelar (apagados até serem escolhidos). Mantém as cores do mapa pelo status (3.11).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -2320,6 +2320,7 @@ function mapPos(x){var k=cityKey(cidL(x.de)),L=muniIdx()[k];if(!L)return null;va
 var MST={'Aguardando embarque':'ag','Em trânsito':'tr','Em Brasília':'ag','Disponível para retira':'di','Chegada parcial':'or','Retira parcial':'or','Pendente':'or','Fiscalização':'or','Atrasado':'at','Atraso retira':'ar'};
 var MORD=['Atrasado','Atraso retira','Fiscalização','Pendente','Chegada parcial','Retira parcial','Extravio','Cancelar','Disponível para retira','Em Brasília','Em trânsito','Aguardando embarque','Cancelado'];
 var MLORD=['Aguardando embarque','Em trânsito','Em Brasília','Disponível para retira','Chegada parcial','Retira parcial','Pendente','Fiscalização','Atrasado','Atraso retira','Cancelar','Cancelado','Extravio','Retirado'];
+/* Ctrl (ou Cmd) + clique em um status: soma ou tira da seleção; clique simples: só aquele status (clicar de novo, sozinho, limpa) */function stTog(a,v,e){if(e&&(e.ctrlKey||e.metaKey)){var n=a.slice(),i=n.indexOf(v);if(i>=0)n.splice(i,1);else n.push(v);return n.length?n:''}return (a.length===1&&a[0]===v)?'':[v]}
 /* cor do mapa = cor do status do embarque: Retirado verde; Cancelado, Cancelar e Extravio vermelho; os demais pela cor do status */var mCol=function(s){if(s==='Retirado')return 'var(--ok)';if(/^(Cancelado|Cancelar|Extravio)$/.test(s))return 'var(--red)';return 'var(--st-'+(MST[s]||'cx')+')'};
 var mNice=function(s){return String(s).toLowerCase().replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toUpperCase()}).replace(/ (De|Do|Dos|Da|Das|E) /g,function(m){return m.toLowerCase()})};
 var REGUF={AC:'Norte',AP:'Norte',AM:'Norte',PA:'Norte',RO:'Norte',RR:'Norte',TO:'Norte',AL:'Nordeste',BA:'Nordeste',CE:'Nordeste',MA:'Nordeste',PB:'Nordeste',PE:'Nordeste',PI:'Nordeste',RN:'Nordeste',SE:'Nordeste',DF:'Centro-Oeste',GO:'Centro-Oeste',MT:'Centro-Oeste',MS:'Centro-Oeste',ES:'Sudeste',MG:'Sudeste',RJ:'Sudeste',SP:'Sudeste',PR:'Sul',RS:'Sul',SC:'Sul'},REGS=['Norte','Nordeste','Centro-Oeste','Sudeste','Sul'];
@@ -2338,7 +2339,7 @@ function mapHtml(L,M){
   var inSel=function(p){return (!pd.length||pd.indexOf(p.k)>=0)&&(!pg.length||pg.indexOf(REGUF[p.uf])>=0)};
   var tot=it.length,ag=(cnt['Aguardando embarque']||0)+(cnt['Em Brasília']||0),tr=cnt['Em trânsito']||0,di=cnt['Disponível para retira']||0,at=(cnt['Atrasado']||0)+(cnt['Atraso retira']||0);
   /* contagem da legenda: mesma seleção de destino/região, sem o filtro de status (para poder trocar de status) */
-  Mi.forEach(function(x){if(pd.length&&pd.indexOf(cidK(x.de))<0||pg.length&&pg.indexOf(regOf(x))<0)return;var s=stPainel(x);cl[s]=(cl[s]||0)+1});
+  /* legenda lista todos os status (inclusive Retirado, Cancelado e Cancelar), para poder escolher com clique ou Ctrl+clique */M.forEach(function(x){if(pd.length&&pd.indexOf(cidK(x.de))<0||pg.length&&pg.indexOf(regOf(x))<0)return;var s=stPainel(x);cl[s]=(cl[s]||0)+1});
   var dots='',lab='',shown=0;MPTS=pts;
   /* aviões e caminhões: um veículo por rota (dois com 3+ embarques) só para quem ainda está em viagem; segue os filtros de destino, região e status */
   var old=document.querySelector('#mmap svg');MTIME=old&&old.getCurrentTime?old.getCurrentTime():MTIME;
@@ -2369,8 +2370,8 @@ function mapHtml(L,M){
     (ui.mmin?'':'<div class="mbody"><div class="mleft"><div class="mbig">'+tot+'<small>'+(soA.length&&soA.every(fin)?(tot===1?'embarque ':'embarques ')+soA.map(function(s){return (s==='Retirado'?'retirado':s==='Cancelar'?'a cancelar':'cancelado')+(tot===1?'':'s')}).join(' e '):'embarques a caminho')+'</small></div>'+
     '<div class="msub">Destino a <b>'+Object.keys(cid).length+(Object.keys(cid).length===1?' cidade':' cidades')+'</b> de <b>'+Object.keys(ufs).length+(Object.keys(ufs).length===1?' estado':' estados')+'</b>.</div>'+
     '<div class="mkpi"><div><b>'+ag+'</b><span><i style="background:var(--st-ag)"></i>Aguardando</span></div><div><b>'+tr+'</b><span><i style="background:var(--st-tr)"></i>Em trânsito</span></div><div><b>'+di+'</b><span><i style="background:var(--st-di)"></i>Disponível p/ retira</span></div><div><b>'+at+'</b><span><i style="background:var(--st-at)"></i>Atrasados</span></div></div>'+
-    '<div class="mleg">'+MLORD.filter(function(s){return cl[s]||soA.indexOf(s)>=0}).map(function(s){var on=soA.length&&soA.indexOf(s)>=0;return '<button type="button" class="mli'+(soA.length&&!on?' off':'')+(on?' on':'')+'" data-s="'+esc(s)+'" aria-pressed="'+!!on+'"><i style="background:'+mCol(s)+'"></i><b>'+(cl[s]||0)+'</b><span>'+esc(s)+'</span></button>'}).join('')+
-    '<div class="mlnote">'+(soA.length?'Mostrando só <b>'+esc(soA.join(', '))+'</b> no mapa e nos embarques. <button type="button" class="linkb" id="msoall">Mostrar todos</button>':'Clique num status para filtrar o mapa e os embarques.')+'</div></div></div>'+
+    '<div class="mleg">'+MLORD.filter(function(s){return cl[s]||soA.indexOf(s)>=0}).map(function(s){var on=soA.length&&soA.indexOf(s)>=0;return '<button type="button" class="mli'+((soA.length&&!on)||(!soA.length&&fin(s))?' off':'')+(on?' on':'')+'" data-s="'+esc(s)+'" aria-pressed="'+!!on+'"><i style="background:'+mCol(s)+'"></i><b>'+(cl[s]||0)+'</b><span>'+esc(s)+'</span></button>'}).join('')+
+    '<div class="mlnote">'+(soA.length?'Mostrando só <b>'+esc(soA.join(', '))+'</b> no mapa e nos embarques. '+(soA.length===1?'Ctrl+clique soma outro status. ':'')+'<button type="button" class="linkb" id="msoall">Mostrar todos</button>':'Clique num status para filtrar o mapa e os embarques. Segure Ctrl ao clicar para escolher mais de um.')+'</div></div></div>'+
     '<div class="mmap" id="mmap"><svg viewBox="0 0 613 639" role="img" aria-label="Mapa do Brasil com os destinos dos embarques em aberto">'+(window.__BRP||(window.__BRP=BR_PATHS.map(function(d){return '<path d="'+d+'"/>'}).join('')))+rts+dots+vehs+lab+'</svg><div class="mtip" id="mtip"></div></div>'+
     '<div class="mright">'+dests+regs+'</div></div>')+'</section>'}
 var MPTS=[],MRTS=[],MTIME=0;
@@ -2384,7 +2385,7 @@ function bindMapa(){if($('#mtog'))$('#mtog').onclick=function(){ui.mmin=!ui.mmin
   var tg=function(key,v){var a=mArr(ui[key]);ui[key]=(a.length===1&&a[0]===v)?'':[v];ui.mdOpen=false;ui.pl=0;renderBody()};
   if($('#mdtog'))$('#mdtog').onclick=function(e){e.stopPropagation();ui.mdOpen=!ui.mdOpen;renderBody()};
   if(ui.mdOpen){var cl=function(e){document.removeEventListener('mousedown',cl);if(ui.mdOpen&&!(e.target.closest&&e.target.closest('.mdw'))){ui.mdOpen=false;renderBody()}};setTimeout(function(){document.addEventListener('mousedown',cl)},0)}
-  document.querySelectorAll('.mli').forEach(function(b){b.onclick=function(){var s=b.dataset.s,a=mArr(ui.pst);ui.pst=(a.length===1&&a[0]===s)?'':[s];ui.pl=0;renderBody()}});
+  document.querySelectorAll('.mli').forEach(function(b){b.onclick=function(e){var s=b.dataset.s,a=mArr(ui.pst);ui.pst=stTog(a,s,e);ui.pl=0;renderBody()}});
   document.querySelectorAll('.mdb').forEach(function(b){b.onclick=function(){tg('pdes',b.dataset.md)}});
   document.querySelectorAll('.mrb').forEach(function(b){b.onclick=function(){tg('preg',b.dataset.mr)}});
   if($('#mdclr'))$('#mdclr').onclick=function(){ui.pdes='';ui.pl=0;renderBody()};
@@ -2489,7 +2490,7 @@ if($('#pcols'))$('#pcols').onclick=function(){openCols(this)};
     ui.pv='tab';ui.pe=true;ui.pfoc=x.oid;ui.pfocn=x.code||'';ui.pfocSig=filtSig();ui.pl=0;renderBody();
     setTimeout(function(){var tr=document.querySelector('#tPainel tr[data-oid="'+(window.CSS&&CSS.escape?CSS.escape(x.oid||''):x.oid)+'"]');if(!tr)return;tr.scrollIntoView({behavior:'smooth',block:'center'});tr.classList.add('aflash');setTimeout(function(){tr.classList.remove('aflash')},2200);var f=tr.querySelector('input.pin,select');if(f)f.focus({preventScroll:true})},60)};b.onkeydown=function(e){e.stopPropagation()}});
   document.querySelectorAll('.acard[data-ai]').forEach(function(c){var op=function(){var x=ACL[+c.dataset.ai];if(x)acompModal(x)};c.onclick=op;c.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();op()}}});
-  document.querySelectorAll('.sres [data-st],.pstclr').forEach(function(b){b.onclick=function(){var v=b.dataset.st,a=mArr(ui.pst);/* clique no resumo: mostra só aquele status; clicar de novo no mesmo (sozinho) limpa */ui.pst=!v||(a.length===1&&a[0]===v)?'':v;ui.pl=0;renderBody()}});
+  document.querySelectorAll('.sres [data-st],.pstclr').forEach(function(b){b.onclick=function(e){var v=b.dataset.st,a=mArr(ui.pst);/* clique no resumo: mostra só aquele status; Ctrl+clique soma ou tira o status da seleção */ui.pst=v?stTog(a,v,e):'';ui.pl=0;renderBody()}});
   var setPr=function(){var de=$('#pfde').value,at=$('#pfate').value;ui.prq='x';ui.pr=(de||at)?{de:de,ate:at}:null;if(!ui.pr)ui.prq='';ui.pl=0;renderBody()};
   $('#pfde').onchange=setPr;$('#pfate').onchange=setPr;
   document.querySelectorAll('.msel').forEach(function(b){b.onclick=function(e){e.stopPropagation();openMSel(b)}});
