@@ -913,6 +913,19 @@ th[aria-sort=descending] .sorti{opacity:1;color:var(--red-fg,#c0262d)}th[aria-so
 .pfocb{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#fff4e5;border:1px solid #f3c98b;color:#8a4b00;font-size:12.5px}
 .pfocb svg{width:14px;height:14px}.pfocb .linkb{margin-left:4px;font-size:12.5px;color:#8a4b00}
 #toast .tclose{margin-left:14px;background:none;border:0;color:inherit;font:inherit;font-size:20px;line-height:1;cursor:pointer;opacity:.85;vertical-align:middle}#toast .tclose:hover{opacity:1}#toast.bad{display:flex;align-items:center;gap:4px}#toast.bad.show{pointer-events:auto}.lnkp{max-width:620px}.lnkl{display:grid;gap:8px;max-height:46vh;overflow:auto;margin:12px 0}.lnki{display:grid;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font:inherit;cursor:pointer}.lnki:hover,.lnki:focus{border-color:var(--red);outline:none;box-shadow:0 0 0 3px rgba(213,43,55,.12)}.lnki span{font-size:12px;color:var(--muted)}.mdel.xlnk:hover{background:#2563eb;color:#fff}.mdel.xunl:hover{background:#b45309;color:#fff}</style>
+<div id="splash" role="status" aria-live="polite" aria-label="Carregando o Portal de Transferências"><img class="splogo" src="icone-192.png" alt="GSM" width="64" height="64" onerror="this.style.visibility='hidden'"><div class="spbar"><i id="splashbar"></i></div></div>
+<style>#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:var(--bg,#f3f4f6);transition:opacity .35s ease,visibility .35s}
+#splash.out{opacity:0;visibility:hidden;pointer-events:none}
+#splash .splogo{width:64px;height:64px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.12);animation:splin .4s ease}
+#splash .spbar{width:148px;height:3px;border-radius:3px;background:var(--line,#e3e5ea);overflow:hidden}
+#splash .spbar i{display:block;height:100%;width:8%;border-radius:3px;background:var(--red,#d52b37);transition:width .35s ease}
+@keyframes splin{from{opacity:0;transform:scale(.92)}}
+html.splashon body{overflow:hidden}</style>
+<script>/* tela de entrada: logo + barra que avança enquanto o portal carrega os dados */(function(){var p=8,t=0,bar=function(){return document.getElementById('splashbar')};document.documentElement.classList.add('splashon');
+window.SPL=function(v){if(v>p){p=Math.min(v,100);var b=bar();if(b)b.style.width=p+'%'}};
+t=setInterval(function(){if(p<88)SPL(p+Math.max(.5,(88-p)*.05))},150);
+window.SPLDONE=function(){if(window.__splOk)return;window.__splOk=1;clearInterval(t);SPL(100);setTimeout(function(){var e=document.getElementById('splash');if(e){e.classList.add('out');setTimeout(function(){e.remove()},400)}document.documentElement.classList.remove('splashon')},300)};
+setTimeout(function(){window.SPLDONE()},20000)})();</script>
 <div class="wrap" id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -1344,7 +1357,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.12',VERSAO_DATA='21/12/2026',VERSAO_MUDANCA='Ctrl+clique num status (legenda do mapa ou resumo de status) soma ou tira esse status do filtro, para ver vários ao mesmo tempo. A legenda do mapa passa a listar também Retirado, Cancelado e Cancelar (apagados até serem escolhidos). Mantém as cores do mapa pelo status (3.11).';
+var VERSAO='3.13',VERSAO_DATA='21/12/2026',VERSAO_MUDANCA='Tela de entrada: logo da GSM com barra de carregamento enquanto o portal busca os dados. Mantém o Ctrl+clique para vários status (3.12).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -3221,9 +3234,9 @@ shell();renderNav();renderHead();renderBody();
 document.addEventListener('focusout',function(e){if(!ui.dirty)return;setTimeout(function(){var a=document.activeElement;if(a&&a.classList&&a.classList.contains('pin'))return;ui.dirty=false;renderBody()},0)});
 (async function(){
   try{
-    var a=await Store.init();db=a.ok?Store:null;canWrite=a.canWrite;initImg();if(!SESS&&!isVisitante())loginScreen();
+    SPL(20);var a=await Store.init();db=a.ok?Store:null;canWrite=a.canWrite;initImg();SPL(40);if(!SESS&&!isVisitante()){loginScreen();SPLDONE()}
   }catch(e){db=null}
-  if(!db){ui.state='nodb';canWrite=false;renderHead();renderBody();return}
+  if(!db){ui.state='nodb';canWrite=false;renderHead();renderBody();SPLDONE();return}
   renderHead();
   Store.collection('transportadoras').onSnapshot(function(s){carr={};s.docs.forEach(function(d){var x=d.data();if(x&&x.nome)carr[d.id]=x});renderCad();if(ui.up)renderPanel();if(dayKeys().length)renderBody()},function(){});
   if(canWrite)Store.collection('latam').onSnapshot(function(s){LATR={};s.docs.forEach(function(d){LATR[d.id]=d.data()||{}});roboLatamDepois();
@@ -3246,13 +3259,13 @@ document.addEventListener('focusout',function(e){if(!ui.dirty)return;setTimeout(
   Store.collection('checklist').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});CKL=o;if(ui.view==='banco')renderBody()},function(){});
   Store.collection('pendentes').onSnapshot(function(s){pend={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)pend[d.id]=x});if(ui.view==='banco')renderBody()},function(){});
   Store.collection('fretes').onSnapshot(function(s){var F={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)F[d.id]=x});fretes=dedupFr(F);renderNav();if(ui.up)renderPanel();if(ui.view!=='transf'||dayKeys().length)renderSoon()},function(){});
-  Store.collection('publico').onSnapshot(function(s){var x=null;s.docs.forEach(function(d){if(d.id==='painel')x=d.data()});PUB=x;PUBV++;if(canWrite){if(!PUBS&&x&&x.itens)PUBS=JSON.stringify(x.itens)}else{ui.state='ready';renderSoon()}},function(){});
+  Store.collection('publico').onSnapshot(function(s){var x=null;s.docs.forEach(function(d){if(d.id==='painel')x=d.data()});PUB=x;PUBV++;if(canWrite){if(!PUBS&&x&&x.itens)PUBS=JSON.stringify(x.itens)}else{ui.state='ready';renderSoon();setTimeout(SPLDONE,250)}},function(){});
 
   Store.collection('dias').onSnapshot(function(snap){
     days={};snap.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)days[d.id]=cxSpot(x)});
-    ui.state='ready';if(ui.d&&ui.d!=='mes'&&ui.d!=='mesant'&&!days[ui.d])ui.d='';
+    ui.state='ready';setTimeout(SPLDONE,250);if(ui.d&&ui.d!=='mes'&&ui.d!=='mesant'&&!days[ui.d])ui.d='';
     renderHead();renderSoon();renderCad();
-  },function(){ui.state='ready';renderBody()});
+  },function(){ui.state='ready';renderBody();SPLDONE()});
 })();
 })();
 </script>
