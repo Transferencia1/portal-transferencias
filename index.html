@@ -1344,7 +1344,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.10',VERSAO_DATA='21/12/2026',VERSAO_MUDANCA='Mapa de embarques conta tudo que não é Retirado, Cancelado ou Cancelar (status Cancelar também fica fora por padrão, como os retirados e cancelados).';
+var VERSAO='3.11',VERSAO_DATA='21/12/2026',VERSAO_MUDANCA='Mapa usa a cor do status do embarque: Retirado em verde; Cancelado, Cancelar e Extravio em vermelho; os demais na cor do status. Mantém a contagem sem Retirado, Cancelado e Cancelar (3.10).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -2320,7 +2320,7 @@ function mapPos(x){var k=cityKey(cidL(x.de)),L=muniIdx()[k];if(!L)return null;va
 var MST={'Aguardando embarque':'ag','Em trânsito':'tr','Em Brasília':'ag','Disponível para retira':'di','Chegada parcial':'or','Retira parcial':'or','Pendente':'or','Fiscalização':'or','Atrasado':'at','Atraso retira':'ar'};
 var MORD=['Atrasado','Atraso retira','Fiscalização','Pendente','Chegada parcial','Retira parcial','Extravio','Cancelar','Disponível para retira','Em Brasília','Em trânsito','Aguardando embarque','Cancelado'];
 var MLORD=['Aguardando embarque','Em trânsito','Em Brasília','Disponível para retira','Chegada parcial','Retira parcial','Pendente','Fiscalização','Atrasado','Atraso retira','Cancelar','Cancelado','Extravio','Retirado'];
-var mCol=function(s){return 'var(--st-'+(MST[s]||'cx')+')'};
+/* cor do mapa = cor do status do embarque: Retirado verde; Cancelado, Cancelar e Extravio vermelho; os demais pela cor do status */var mCol=function(s){if(s==='Retirado')return 'var(--ok)';if(/^(Cancelado|Cancelar|Extravio)$/.test(s))return 'var(--red)';return 'var(--st-'+(MST[s]||'cx')+')'};
 var mNice=function(s){return String(s).toLowerCase().replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toUpperCase()}).replace(/ (De|Do|Dos|Da|Das|E) /g,function(m){return m.toLowerCase()})};
 var REGUF={AC:'Norte',AP:'Norte',AM:'Norte',PA:'Norte',RO:'Norte',RR:'Norte',TO:'Norte',AL:'Nordeste',BA:'Nordeste',CE:'Nordeste',MA:'Nordeste',PB:'Nordeste',PE:'Nordeste',PI:'Nordeste',RN:'Nordeste',SE:'Nordeste',DF:'Centro-Oeste',GO:'Centro-Oeste',MT:'Centro-Oeste',MS:'Centro-Oeste',ES:'Sudeste',MG:'Sudeste',RJ:'Sudeste',SP:'Sudeste',PR:'Sul',RS:'Sul',SC:'Sul'},REGS=['Norte','Nordeste','Centro-Oeste','Sudeste','Sul'];
 function regOf(x){return REGUF[mapUF(x)]||''}
@@ -2355,7 +2355,7 @@ function mapHtml(L,M){
       vehs+='<g class="mveh" data-r="'+i+'" opacity="0"><g fill="'+c+'" transform="scale('+(r.m==='A'?'1.45':(r.dx<r.ox?'-1.25,1.25':'1.25'))+')">'+(r.m==='A'?MPLANE:MTRUCK)+'</g>'+
         '<animateMotion dur="'+dur+'s" begin="'+b+'s" repeatCount="indefinite"'+(r.m==='A'?' rotate="auto"':'')+'><mpath href="#mrt'+i+'"/></animateMotion>'+
         '<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.9;1" dur="'+dur+'s" begin="'+b+'s" repeatCount="indefinite"/></g>'}});
-  pts.forEach(function(p,i){var n=soA.length?soA.reduce(function(a,s){return a+(p.st[s]||0)},0):p.t,on=n&&inSel(p);var top=Object.keys(p.st).filter(selS).concat(Object.keys(p.st)).sort(function(a,b){return MORD.indexOf(a)-MORD.indexOf(b)})[0];var r=3.6+Math.sqrt(n||p.t)*2.5,cx=p.x.toFixed(1),cy=p.y.toFixed(1);
+  pts.forEach(function(p,i){var n=soA.length?soA.reduce(function(a,s){return a+(p.st[s]||0)},0):p.t,on=n&&inSel(p);var mo=function(a,b){var i=MORD.indexOf(a),j=MORD.indexOf(b);return (i<0?99:i)-(j<0?99:j)},sl=Object.keys(p.st).filter(selS).sort(mo),top=(sl.length?sl:Object.keys(p.st).sort(mo))[0];var r=3.6+Math.sqrt(n||p.t)*2.5,cx=p.x.toFixed(1),cy=p.y.toFixed(1);
     dots+='<g class="mdot'+(on?'':' fade')+(pd.indexOf(p.k)>=0?' sel':'')+'" data-i="'+i+'"><circle class="h" cx="'+cx+'" cy="'+cy+'" r="'+(r*1.9).toFixed(1)+'" style="fill:'+mCol(top)+'"/><circle class="c" cx="'+cx+'" cy="'+cy+'" r="'+r.toFixed(1)+'" style="fill:'+mCol(top)+'"/></g>';
     if(on&&shown<9){shown++;var R=p.x>500;lab+='<text x="'+(p.x+(R?-r-5:r+5)).toFixed(1)+'" y="'+(p.y+4).toFixed(1)+'"'+(R?' text-anchor="end"':'')+'>'+esc(mNice(p.n))+' <tspan>· '+n+'</tspan></text>'}});
   var mi='<svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 1.5 4-1.5v10.5l-4 1.5-5-1.5-4 1.5z"/><path d="M5.5 2v10.5M10.5 3.5V14"/></svg>';
