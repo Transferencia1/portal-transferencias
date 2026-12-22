@@ -1352,7 +1352,9 @@ function mapR(cols){var H=cols.map(nh),f1=function(re){return H.findIndex(functi
   var fn=function(r){var g=function(k){return c[k]>=0?r[c[k]]:''};var d=iso(g('data'));if(!d||!tx(g('praca')))return null;
     return {data:d,origem:tx(g('praca')),tipo:tx(g('tipo')),sacas:num(g('sac')),caixas:num(g('cx')),total:c.tot>=0&&tx(g('tot'))!==''?num(g('tot')):null,peso:num(g('peso')),hora:tx(g('hora')),obs:tx(g('obs')),transportadora:tx(g('tr')),situacao:tx(g('sit')),conferente:tx(g('conf')),raw:r.slice()}};
   fn.miss=miss;return fn}
-var recOk=function(r){return /^recebid/.test(nh(r&&r.situacao))};
+/* por enquanto, os recebimentos da LATAM ficam fora do Painel (continuam guardados no Banco) */
+var REC_FORA=['latam'];
+var recOk=function(r){return /^recebid/.test(nh(r&&r.situacao))&&REC_FORA.indexOf(slug(r&&r.transportadora))<0};
 async function readRec(f){var S=await readSheet(f,'detalhe'),fn=mapR(S.cols);
   if(fn.miss.length)throw new Error('Não encontrei as colunas '+fn.miss.join(', ')+'. Use a aba DETALHE da planilha Recebimento GSM.');
   var by=byDate(S.rows,fn);if(!by)throw new Error('Nenhuma linha encontrada na planilha.');Object.defineProperty(by,'_cols',{value:S.cols,enumerable:false});return by}
@@ -1361,7 +1363,7 @@ async function saveRec(){var rp=ui.rpend;ui.busy=true;ui.msg='Salvando…';ui.er
     for(var i=0;i<ks.length;i++){var d=ks[i],L=rp.by[d];setProg(100*i/ks.length,'Salvando no portal… '+i+' de '+ks.length);
       await Store.doc('receb/'+d).set({data:d,arquivo:rp.file,enviado_em:new Date().toISOString(),cols:rp.by._cols,linhas:L,fmt:'receb'});
       var ok=L.filter(recOk),dv=ok.filter(function(r){return r.total!=null&&(+r.sacas||0)+(+r.caixas||0)!==+r.total});
-      det.push(br(d)+': '+ok.length+(ok.length===1?' recebida':' recebidas')+' no Painel · '+(L.length-ok.length)+' desconsiderada'+(L.length-ok.length===1?'':'s')+(dv.length?' · <b>'+dv.length+' com total diferente de sacas + caixas</b> (veja Pendências)':''))}
+      var nLa=L.filter(function(r){return /^recebid/.test(nh(r.situacao))&&REC_FORA.indexOf(slug(r.transportadora))>=0}).length;det.push(br(d)+': '+ok.length+(ok.length===1?' recebida':' recebidas')+' no Painel · '+(L.length-ok.length)+' desconsiderada'+(L.length-ok.length===1?'':'s')+(nLa?' ('+nLa+' recebida'+(nLa>1?'s':'')+' da LATAM, fora do Painel por enquanto)':'')+(dv.length?' · <b>'+dv.length+' com total diferente de sacas + caixas</b> (veja Pendências)':''))}
     ui.rpend=null;PROG={p:100,t:'Planilha salva no portal.'};ui.err=false;ui.msg='Recebimento salvo.';
     savedPop('GSM · Recebimento · '+esc(rp.file)+'<br>'+det.join('<br>'),prev)}
   catch(x){PROG={p:100,t:'Não foi possível salvar.',err:true};ui.err=true;ui.msg=(x&&x.code==='not_granted')?'Você não tem permissão para subir planilhas.':'Não foi possível salvar'+(x&&x.code?' ('+x.code+')':'')+'.'}
@@ -1377,7 +1379,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.14',VERSAO_DATA='22/12/2026',VERSAO_MUDANCA='Nova planilha Recebimento GSM: linhas RECEBIDO entram no Painel (praça como origem, São Paulo como destino), com sacas, caixas e transportadora da planilha; total diferente de sacas + caixas vai para Pendências; nova coluna no checklist diário e aba no Banco de dados.';
+var VERSAO='3.15',VERSAO_DATA='22/12/2026',VERSAO_MUDANCA='Recebimento GSM: por enquanto, as linhas da LATAM não entram no Painel (ficam guardadas no Banco); só as das outras transportadoras. Os recebidos entram com chegada na data da planilha e status Disponível para retira. Mantém a planilha Recebimento GSM (3.14).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -2104,7 +2106,7 @@ function toast(t,bad){var el=document.getElementById('toast');if(!el){el=documen
   el.setAttribute('role','status');el.textContent=t;el._t=setTimeout(function(){el.className=''},3200)}
 var pcount=function(){var n=(ui.novos||[]).length;Object.keys(ui.pchg||{}).forEach(function(k){var c=ui.pchg[k];n+=(c.vals?Object.keys(c.vals).length:0)+(c.op?1:0)});return n};
 /* acompanhamento: datas de chegada/retirada lançadas pelo editor, status, atendimento e SLA */
-var acompOf=function(x){if(x._pub)return {chegada:x.che,retirada:x.ret,previsao:x.prev,status:x.stm};var a=acomp[x.oid]||{};if(x.rec){/* Recebimento GSM: a carga já foi recebida na GSM; chegada e retirada = data da planilha, se o gestor não lançou outra */var o=Object.assign({},a);if(!isoD(o.chegada))o.chegada=x.d;if(!isoD(o.retirada))o.retirada=x.d;return o}return a};
+var acompOf=function(x){if(x._pub)return {chegada:x.che,retirada:x.ret,previsao:x.prev,status:x.stm};var a=acomp[x.oid]||{};if(x.rec){/* Recebimento GSM: a carga chegou na GSM; chegada = data da planilha (se o gestor não lançou outra) e o status fica Disponível para retira até lançarem a retirada */var o=Object.assign({},a);if(!isoD(o.chegada))o.chegada=x.d;return o}return a};
 /* status: automático pelas datas (dinâmico) ou escolhido à mão pelo editor; lançar uma data de chegada/retirada volta ao automático.
    Automático: Retirado (tem retirada) · Atraso retira (chegou até a previsão, sem retirada e a previsão já passou) · Disponível para retira (tem chegada) ·
    Atrasado (sem chegada e a previsão já passou) · Aguardando embarque */
