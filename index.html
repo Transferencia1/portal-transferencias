@@ -1385,7 +1385,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.28',VERSAO_DATA='23/12/2026',VERSAO_MUDANCA='Faturas: a primeira coluna passou a se chamar N° da Fatura, e o pop-up do envio pede esse número.';
+var VERSAO='3.29',VERSAO_DATA='23/12/2026',VERSAO_MUDANCA='Faturas da DFL: o portal lê o relatório deles, confere MD e valor, e já traz o N° da Fatura e o vencimento da própria planilha.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -2871,20 +2871,27 @@ async function przSubir(ck,f){try{var S=await readSheet(f);setProg(null);var L=p
    fatLer procura, em todas as abas, a que tem a coluna da minuta/AWB e a do valor total (na fatura da LATAM é a segunda);
    ignora subtotais e totais e guarda o nome do grupo na coluna Produto. */
 var FATV=0;
-function fatCols(cols){var H=(cols||[]).map(nh),f=function(re){return H.findIndex(function(h){return re.test(h)})},t=f(/^(vlr|valor) total$|^total( do| de)? ?frete$|^valor cobrado$|^total$/);
-  return {min:f(/^(n\S{0,3} ?)?(d[aeo] )?(documento|minuta|awb|md|conhecimento)$/),cte:f(/^numero fiscal$|^(n\S{0,3} ?)?(d[aeo] )?ct-?e$/),tot:t>=0?t:f(/^(vlr|valor)( do| de)? ?frete$|^frete$|^valor$/),data:f(/^data/),o:f(/^origem/),de:f(/^destino/),peso:f(/^peso taxado|^peso/)}}
+function fatCols(cols){var H=(cols||[]).map(nh),f=function(re){return H.findIndex(function(h){return re.test(h)})},t=f(/^(vlr|valor) total$|^total( do| de)? ?frete$|^frete total$|^valor cobrado$|^total$/);
+  return {min:f(/^(n\S{0,3} ?)?(d[aeo] )?(documento|minuta|awb|md|conhecimento)$/),cte:f(/^numero fiscal$|^(n\S{0,3} ?)?(d[aeo] )?ct-?e$/),tot:t>=0?t:f(/^(vlr|valor)( do| de)? ?frete$|^frete$|^valor$/),data:f(/^data|^(dt\.? ?)?emissao$/),fat:f(/^(n\S{0,3} ?(da )?)?fatura$/),venc:f(/^vencimento$/),o:f(/^origem/),de:f(/^destino/),peso:f(/^peso taxado|^peso/)}}
 function fatTxt(v){if(v instanceof Date&&!isNaN(v)){var d=new Date(+v+43200000);d=new Date(d.getFullYear(),d.getMonth(),d.getDate());return cellTxt(d)}if(typeof v==='number')return String(Math.round(v*100)/100).replace('.',',');return cellTxt(v)}
+/* títulos repetidos (ex.: CIDADE do remetente e do destinatário) ganham o nome do bloco */
+function fatUni(L){var v={},b='';return L.map(function(c){var k=nh(c);if(/^(remetente|destinatario)$/.test(k))b=c;var n=c;if(v[k])n=c+' '+(b||v[k]+1);v[k]=(v[k]||0)+1;return n})}
 async function fatLer(f){
   if(/\.csv$/i.test(f.name))return null;
-  var wb=XLSX.read(await readBuf(f),{type:'array',cellDates:true}),out=null,meta={};
-  wb.SheetNames.forEach(function(n){var A=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}),h=-1,c=null;
+  var buf=await readBuf(f),out=null,meta={},abas,ini=new TextDecoder('utf-8').decode(buf.slice(0,400));
+  if(/^[\s\uFEFF]*<(!doctype|html|table|meta)/i.test(ini)){/* .xls que na verdade é uma página HTML (ex.: relatório da DFL): lê o texto das células como está, para não trocar vírgula decimal nem dia com mês */
+    var tx=new TextDecoder('utf-8').decode(buf);if(tx.indexOf('\uFFFD')>=0)tx=new TextDecoder('windows-1252').decode(buf);
+    var dc=new DOMParser().parseFromString(tx,'text/html');dc.querySelectorAll('br').forEach(function(b){b.replaceWith(' ')});
+    abas=[].map.call(dc.querySelectorAll('table'),function(t){return [].map.call(t.rows,function(r){return [].map.call(r.cells,function(d){return d.textContent.replace(/\s+/g,' ').trim()})})})}
+  else{var wb=XLSX.read(buf,{type:'array',cellDates:true});abas=wb.SheetNames.map(function(n){return XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})})}
+  abas.forEach(function(A){var h=-1,c=null;
     A.forEach(function(r){var k=nh(r[0]).replace(/:$/,''),v=fatTxt(r[1]);if(!v)return;if(k==='vencimento'&&!meta.vencimento)meta.vencimento=v;else if(/^periodo/.test(k)&&!meta.periodo)meta.periodo=v.replace(/\s+/g,' ').replace(/(\d{2})-([A-Za-z]{3})-(\d{4})/g,function(t,d,m,y){var i='janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m.toLowerCase());return i<0?t:d+'/'+String(i/3+1).padStart(2,'0')+'/'+y}).replace(' to ',' a ')});
     for(var i=0;i<Math.min(A.length,40)&&h<0;i++){c=fatCols(A[i].map(function(x){return String(x)}));if(c.min>=0&&c.tot>=0)h=i}
     if(h<0||out)return;var keep=[];A[h].forEach(function(x,i){if(String(x).trim()!=='')keep.push(i)});var prod='',L=[];
     A.slice(h+1).forEach(function(r){var m=String(r[c.min]==null?'':r[c.min]).trim();
       if(!/\d{4}/.test(m)){var t=keep.map(function(i){return fatTxt(r[i])}).filter(Boolean);if(t.length===1&&!/^(sub ?)?total|^copyright/.test(nh(t[0])))prod=t[0];return}
       L.push(keep.map(function(i){return fatTxt(r[i])}).concat([prod]))});
-    var temP=L.some(function(r){return r[r.length-1]});if(L.length)out={cols:keep.map(function(i){return String(A[h][i]).trim()}).concat(temP?['Produto']:[]),rows:temP?L:L.map(function(r){return r.slice(0,-1)})}});
+    var temP=L.some(function(r){return r[r.length-1]});if(L.length)out={cols:fatUni(keep.map(function(i){return String(A[h][i]).trim()})).concat(temP?['Produto']:[]),rows:temP?L:L.map(function(r){return r.slice(0,-1)})}});
   if(out)out.meta=meta;return out}
 /* chave da minuta: na LATAM, os 8 dígitos da AWB; nas outras, só os números sem zeros à esquerda */
 function fatKey(ck,v){if(ck==='latam')return awbN(v)||'';return String(v==null?'':v).replace(/\D/g,'').replace(/^0+/,'')}
@@ -2922,8 +2929,12 @@ async function fatRenomear(ck,id){var d=FAT[id];if(!d)return;var n=await fatPede
 async function fatSubir(ck,f){try{var S=await fatLer(f);if(!S)S=await readSheet(f);setProg(null);if(!S.rows.length)throw {msg:'A planilha não tem linhas.'};var id=ck+'_'+Date.now(),mt=S.meta||{},c=fatCols(S.cols);
     if(c.min>=0){var ks=S.rows.map(function(r){return fatKey(ck,r[c.min])}).filter(Boolean).sort().join(),rep=fatDocs(ck).filter(function(x){var c2=fatCols(x.d.cols);return c2.min>=0&&(x.d.linhas||[]).map(function(r){return fatKey(ck,r[c2.min])}).filter(Boolean).sort().join()===ks})[0];
       if(rep)throw {msg:'Esta fatura já foi enviada ('+fatNome(rep.d)+'). Para trocar, exclua a anterior primeiro.'}}
+    /* N° da fatura, vencimento e período quando vêm em colunas da própria planilha */
+    var un=function(k){var o={};if(k>=0)S.rows.forEach(function(r){var v=String(r[k]==null?'':r[k]).trim();if(v)o[v]=1});return Object.keys(o)},nf=un(c.fat),vc=un(c.venc);
+    if(!mt.vencimento&&vc.length===1)mt.vencimento=vc[0];
+    if(!mt.periodo&&c.fat>=0&&c.data>=0){var dd=un(c.data).map(iso).filter(Boolean).sort();if(dd.length)mt.periodo=br(dd[0])+(dd.length>1?' a '+br(dd[dd.length-1]):'')}
     var tt=c.tot>=0?S.rows.reduce(function(a,r){return a+num(r[c.tot])},0):0;
-    var nome=await fatPede(ck,{novo:1,id:id,nome:'',info:['Arquivo: '+esc(f.name),'<b>'+fmt(S.rows.length)+'</b> cobranças'+(tt?' · total <b>'+money(tt)+'</b>':'')].concat(mt.periodo?['Período: '+esc(mt.periodo)]:[]).concat(mt.vencimento?['Vencimento: '+esc(mt.vencimento)]:[])});
+    var nome=await fatPede(ck,{novo:1,id:id,nome:nf.length===1?nf[0]:'',info:['Arquivo: '+esc(f.name),'<b>'+fmt(S.rows.length)+'</b> cobranças'+(tt?' · total <b>'+money(tt)+'</b>':'')].concat(mt.periodo?['Período: '+esc(mt.periodo)]:[]).concat(mt.vencimento?['Vencimento: '+esc(mt.vencimento)]:[]).concat(nf.length>1?['Atenção: a planilha tem '+nf.length+' faturas ('+esc(nf.join(', '))+')']:[])});
     if(nome==null){toast('Envio cancelado. Nada foi salvo.');return}
     var doc={nome:nome,transportadora:nice(upName(ck)),arquivo:f.name,enviado_em:new Date().toISOString(),cols:S.cols,linhas:S.rows};if(mt.vencimento)doc.vencimento=mt.vencimento;if(mt.periodo)doc.periodo=mt.periodo;
     await Store.doc('faturas/'+id).set(doc);FAT=Object.assign({},FAT);FAT[id]=doc;FATV++;ui.fst='';
@@ -2947,7 +2958,7 @@ function renderPasta(h,ck){var el=$('#body'),k=ui.bf;
   if(ui.fst&&!FT[ui.fst])ui.fst='';
   D.forEach(function(x){var ix=cols.map(function(c){return (x.d.cols||[]).indexOf(c)});(x.d.linhas||[]).forEach(function(r,i){var v=FV[x.id+'#'+i],cells=ix.map(function(k){return k>=0?(r[k]==null?'':r[k]):''});if(ui.fst&&(!v||v.st!==ui.fst))return;if(q2&&nh(fatNome(x.d)+' '+cells.join(' ')+' '+(v?v.L.map(function(y){return y.code}).join(' '):'')).indexOf(q2)<0)return;rows.push({a:fatNome(x.d),cells:cells,v:v})})});
   var FO={};FST.forEach(function(z,i){FO[z[0]]=z[0]==='ok'?90:z[0]==='ant'?80:i});if(temV)rows.sort(function(a,b){return (a.v?FO[a.v.st]:99)-(b.v?FO[b.v.st]:99)});
-  var fNum=cols.map(function(c){return /^(vlr|valor|peso|outras taxas|total|frete)/.test(nh(c))});
+  var fNum=cols.map(function(c){return /^(vlr|valor|peso|outras taxas|total|frete|tx|volumes?$|gris|pedagio|advalorem|icms|trt$|tas$|tde$|set\/|outros|% nf)/.test(nh(c))});
   h+='<div class="card pbox"><div class="phd"><div><b>Faturas de '+esc(nice(upName(ck)))+'</b><span class="note">'+(D.length?D.length+(D.length>1?' planilhas enviadas':' planilha enviada'):'Nenhuma planilha de faturas enviada')+'.</span></div>'+(canWrite?'<div class="pact"><label class="btn">'+UPSVG+'Subir planilha de faturas<input type="file" id="fatf" accept=".xlsx,.xls,.csv" hidden></label></div>':'')+'</div>'+
     (D.length?'<div class="fatarq">'+D.map(function(x){return '<span class="fchip">'+ico('table')+'<b title="Arquivo: '+esc(x.d.arquivo||'—')+'">'+esc(fatNome(x.d))+'</b><small>'+(x.d.enviado_em?new Date(x.d.enviado_em).toLocaleDateString('pt-BR'):'')+' · '+(x.d.linhas||[]).length+' linhas'+(x.d.periodo?' · '+esc(x.d.periodo):'')+(x.d.vencimento?' · vence '+esc(x.d.vencimento):'')+'</small>'+(canWrite?(ui.fatDel===x.id?'<button class="linkb" data-fdok="'+esc(x.id)+'">Confirmar exclusão</button><button class="linkb" data-fdno="1">Cancelar</button>':'<button class="linkb" data-fdre="'+esc(x.id)+'">Alterar N°</button><button class="linkb" data-fdel="'+esc(x.id)+'" aria-label="Excluir '+esc(x.d.arquivo||'')+'">Excluir</button>'):'')+'</span>'}).join('')+'</div>':'')+
     (temV?'<div class="fatres"><div class="note"><b>Validação com o portal</b> · cada minuta cobrada é comparada com o Painel (se existe, se não foi cancelada, se não foi cobrada duas vezes e se o valor é igual). Clique para filtrar.</div><div class="fatchs"><button type="button" class="fst'+(ui.fst?'':' on')+'" data-fst=""><b>'+fmt(Object.keys(FV).length)+'</b> Todas<small>'+money(Object.keys(FV).reduce(function(a,k){return a+(FV[k].tot||0)},0))+'</small></button>'+FST.filter(function(z){return FT[z[0]]}).map(function(z){return '<button type="button" class="fst s-'+z[0]+(ui.fst===z[0]?' on':'')+'" data-fst="'+z[0]+'"><b>'+fmt(FT[z[0]].n)+'</b> '+z[1]+'<small>'+money(FT[z[0]].v)+'</small></button>'}).join('')+'</div></div>':'')+
