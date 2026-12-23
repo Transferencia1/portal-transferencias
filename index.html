@@ -1383,7 +1383,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.24',VERSAO_DATA='23/12/2026',VERSAO_MUDANCA='Desfeita a mudança da 3.23: os embarques da LATAM voltam a mostrar o total de volumes só em Total.';
+var VERSAO='3.25',VERSAO_DATA='23/12/2026',VERSAO_MUDANCA='LATAM com destino São Paulo, sem sacas e sem caixas preenchidas: o total de volumes aparece em Sacas.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1815,6 +1815,8 @@ function dtHr(iso){if(!iso)return '';var d=new Date(iso);if(isNaN(d))return '';v
 function notaOf(x){if(x&&x._pub)return x.nota||'';var n=x&&x.oid&&NOTAS[x.oid];return n&&n.texto||''}
 async function salvaNota(x,t){t=String(t||'').trim();var id=x.oid;if(!id)return;if(!t){await Store.doc('notas/'+id).delete();NOTAS=Object.assign({},NOTAS);delete NOTAS[id];pubSoon();return}var d={texto:t,por:(QUEM&&(QUEM.nome||QUEM.email))||'',em:new Date().toISOString()};await Store.doc('notas/'+id).set(d);NOTAS=Object.assign({},NOTAS);NOTAS[id]=d;pubSoon()}
 var IGN={};
+/* LATAM com destino SAO PAULO (inclusive retirados): sem sacas e sem caixas preenchidas, o total de volumes vale como sacas. Os outros destinos não mudam. */
+function latSacas(P){(P.items||[]).forEach(function(x){if(slug(x.t)!=='latam'||slug(semUF(x.de))!=='saopaulo'||+x.sac>0||+x.cx>0)return;var t=+totVol(x)||0;if(t>0)x.sac=t});return P}
 function applyOvr(P){(P.items||[]).forEach(function(x){x._lac0=x.lac;var o=x.oid&&OVR[x.oid];if(!o)return;if(o.d&&isoD(o.d))x.d=o.d;['lac','obs'].forEach(function(k){if(k in o)x[k]=o[k]});['o','de','t'].forEach(function(k){if(o[k])x[k]=o[k]});['sac','cx'].forEach(function(k){if(k in o)x[k]=o[k]===''||o[k]==null?null:+o[k]});
     ['pg','vg'].forEach(function(k){if(k in o&&o[k]!==''&&o[k]!=null){var n=+o[k];if(x.gsm)x[k]=n;else x[k==='pg'?'pt':'vt']=n}});['min','docs'].forEach(function(k){if(o[k])x[k]=o[k]});
     if('obsx' in o){var bs=String(x.obs||'').split(' | ').map(function(t){return t.trim()}).filter(Boolean);if(o.obsx)bs.push(o.obsx);x.obs=bs.join(' | ')}});
@@ -1890,7 +1892,7 @@ function fixoSync(L){if(!canWrite||FXBUSY||ui.state!=='ready'||!podeGrav())retur
   if(!q.length)return;FIXV++;FXBUSY=true;FXQ=Date.now()+600000;(async function(){for(var i=0;i<q.length;i++){try{await Store.doc(q[i].c+'/'+q[i].id).set(q[i].d);if(q[i].c==='acomp')acomp[q[i].id]=q[i].d}catch(e){}}FXBUSY=false;FXQ=Date.now()+2500;clearTimeout(FXQT);FXQT=setTimeout(renderSoon,2600)})()}
 function buildPainel(){if(!canWrite)return pubPainel();var k=[days,fretes,REC,acomp,regras,ops,nfb,carr,COD,MAN,OVR,LINKS,NFV,MUTV,CTXV,FIXV,hojeISO()];
   if(BPC&&BPC.k.length===k.length&&BPC.k.every(function(v,i){return v===k[i]}))return BPC.v;
-  CODN={};var v=upT(applyOvr(buildPainel0()));BPC={k:k,v:v};if(podeGrav()){if(Object.keys(CODN).length)saveCodes();setTimeout(function(){fixoSync(v.items)},1500)}return v}
+  CODN={};var v=latSacas(upT(applyOvr(buildPainel0())));BPC={k:k,v:v};if(podeGrav()){if(Object.keys(CODN).length)saveCodes();setTimeout(function(){fixoSync(v.items)},1500)}return v}
 function buildPainel0(){
   var items=[],used={},G={};
   /* conferência por dia, transportadora, ORIGEM (bases: São Paulo e Rio de Janeiro) e destino */
