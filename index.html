@@ -1380,7 +1380,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.18',VERSAO_DATA='22/12/2026',VERSAO_MUDANCA='LATAM Salvador + Feira de Santana: a linha de Feira passa a aparecer como transportadora GAMA (rodoviário) e os volumes dela são somados na linha de Salvador do mesmo dia, para bater com o AWB. Retirados não mudam. Mantém a coluna Minuta mais estreita (3.17).';
+var VERSAO='3.19',VERSAO_DATA='22/12/2026',VERSAO_MUDANCA='Regras de destino valem também para o remetente: ex.: remetente RAILY DE SOUZA (Valparaíso de Goiás) aparece com origem BRASILIA. Mantém LATAM Salvador + Feira como GAMA (3.18).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1696,6 +1696,8 @@ function gsmDestNome(r){var dn=slug(r.destino),ck=slug(r.transportadora);var ks=
 /* LITORAL (planilha GSM) é conferido com SANTOS nas planilhas das transportadoras */
 var CITY_ALIAS={saoluiz:'saoluis',litoral:'santos'};var cityKey=function(v){var k=slug(v);return CITY_ALIAS[k]||k};
 /* nome do destino pela regra "destinatário contém" (ou null se nenhuma regra se aplica) */
+/* a mesma regra vale para o remetente: quando o remetente contém o texto da regra, a cidade de origem passa a ser a cidade da regra (ex.: RAILY DE SOUZA em Valparaíso de Goiás → BRASILIA) */
+function effOrigNome(f){var rn=slug(f&&f.rem);if(!rn)return null;var ks=Object.keys(regras);for(var i=0;i<ks.length;i++){var g=regras[ks[i]];if(g.tipo==='gsm')continue;var m=slug(g.contem);if(m&&rn.indexOf(m)>=0)return g.destino}return null}
 function effDestNome(f){var dn=slug(f.dest);var ks=Object.keys(regras);for(var i=0;i<ks.length;i++){var g=regras[ks[i]];if(g.tipo==='gsm')continue;var m=slug(g.contem);if(m&&dn.indexOf(m)>=0)return g.destino}return null}
 function effDest(f){var dn=slug(f.dest);var ks=Object.keys(regras);for(var i=0;i<ks.length;i++){var g=regras[ks[i]];if(g.tipo==='gsm')continue;var m=slug(g.contem);if(m&&dn.indexOf(m)>=0)return cityKey(g.destino)}return cityKey(f.dc)}
 /* casamento em etapas: 'exato' (mesmo volume) e depois 'resto' (peso mais próximo sem volume; qualquer volume).
@@ -1942,7 +1944,7 @@ function buildPainel0(){
       var fb=baseOf(f.oc);if(fb&&effDest(f)!==slug(f.oc)&&!sc){tr='Saída '+fb;var gd=moved[id+'|'+f.cte]||x.data;g=gk(gd,ck,x.transportadora,effDest(f),nh(effDestNome(f)||f.dc).toUpperCase(),slug(f.oc),cidUp(f.oc));g.nT++;g.vT+=(+f.vol||0);if(f.vol==null)g.nv=true}
       if(used[id+'|'+f.cte])return;
       var oid='o_'+id+'_'+slug(f.cte);
-      items.push({d:x.data,g:g,oid:oid,semconf:sc,docs:docOf(x,f),src:{col:'fretes',id:id,i:fi},op:(ops[oid]&&ops[oid].op)||'Malote',tr:tr,t:x.transportadora,obs:'',sac:null,cx:null,lac:'',fr:f.fr,o:f.oc+(f.ouf?'/'+f.ouf:''),de:effDestNome(f)||(f.dc+(f.duf?'/'+f.duf:'')),cli:f.dest,min:f.min,cte:f.cte,vg:null,vt:f.vol,pg:null,pt:f.peso,ult:f.ult,dult:f.dult,ia:iaL(x,f),gsm:false});
+      items.push({d:x.data,g:g,oid:oid,semconf:sc,docs:docOf(x,f),src:{col:'fretes',id:id,i:fi},op:(ops[oid]&&ops[oid].op)||'Malote',tr:tr,t:x.transportadora,obs:'',sac:null,cx:null,lac:'',fr:f.fr,o:effOrigNome(f)||(f.oc+(f.ouf?'/'+f.ouf:'')),de:effDestNome(f)||(f.dc+(f.duf?'/'+f.duf:'')),cli:f.dest,min:f.min,cte:f.cte,vg:null,vt:f.vol,pg:null,pt:f.peso,ult:f.ult,dult:f.dult,ia:iaL(x,f),gsm:false});
     });
   });
   /* Recebimento GSM: só as linhas RECEBIDO; origem = praça, destino São Paulo; id estável por dia + praça + transportadora */
@@ -3202,7 +3204,7 @@ function renderRegras(el){
   var ks=Object.keys(regras).filter(function(k){return regras[k].tipo!=='gsm'}).sort(function(a,b){return regras[a].contem.localeCompare(regras[b].contem)});
   var kg=Object.keys(regras).filter(function(k){return regras[k].tipo==='gsm'}).sort();
   var h='<div class="card panel"><h3>Regras</h3><div class="stabs" role="tablist"><button role="tab" data-ct="" aria-selected="false">'+ico('truck')+'Cadastro de transportadoras</button><button role="tab" data-ct="regras" aria-selected="true">'+ico('rule')+'Regras de destino</button></div>'+
-  '<div class="note">Quando o destinatário do embarque contém o texto, o embarque conta como o destino indicado da planilha da GSM. Ex.: J.F.D.L. em São José do Rio Preto conta como Presidente Prudente.</div><div class="cadlist">'+
+  '<div class="note">Quando o destinatário do embarque contém o texto, o embarque conta como o destino indicado da planilha da GSM. A mesma regra vale para o remetente: a cidade de origem passa a ser a cidade indicada. Ex.: J.F.D.L. em São José do Rio Preto conta como Presidente Prudente.</div><div class="cadlist">'+
   (ks.map(function(k){var g=regras[k];return '<div class="cadrow"><b>'+esc(g.contem)+'</b><span>→ '+esc(g.destino)+'</span>'+(canWrite?'<button class="linkb" data-rdel="'+esc(k)+'">Remover</button>':'')+'</div>'}).join('')||'<div class="note" style="padding:10px 0">Nenhuma regra.</div>')+'</div>';
   if(canWrite)h+='<div class="cadadd"><label>Destinatário contém<input type="text" id="rc" placeholder="Ex.: RAILY DE SOUZA"></label><label>Conta como destino<input type="text" id="rd" placeholder="Ex.: BRASILIA"></label><button class="btn" id="ra">'+ico('plus')+'Adicionar</button></div>';
   h+='<h3 style="margin-top:14px">Destinos da GSM conferidos junto com outro</h3><div class="note">O embarque da planilha GSM para o destino é conferido junto com o outro destino (ex.: Feira de Santana viaja no AWB de Salvador).</div><div class="cadlist">'+
