@@ -1201,7 +1201,8 @@ function modalIco(name,mm){var m=mm||modalOf(name),x=MODAIS.find(function(k){ret
 var MODAIS=[['rod','Rodoviário'],['aer','Aéreo'],['mar','Marítimo'],['fer','Ferroviário'],['flu','Fluvial']];
 var slug=function(s){return nh(s).replace(/[^a-z0-9]/g,'')};
 var carr={};
-var modalOf=function(name){var c=carr[slug(name)];return c&&c.modal?c.modal:''};
+/* modal padrão de quem ainda não está no cadastro de transportadoras */var MODAL_PADRAO={gama:'Rodoviário'};
+var modalOf=function(name){var c=carr[slug(name)];return c&&c.modal?c.modal:(MODAL_PADRAO[slug(name)]||'')};
 var modalTag=function(name){var m=modalOf(name),x=MODAIS.find(function(k){return k[1]===m});return x?'<span class="mod m-'+x[0]+'"><i></i>'+esc(m)+'</span>':'<span class="mod none"><i></i>Sem modal</span>'};
 var fretes={};
 /* Base Renasoft: nfbase/<envio>_<parte> = {up, arquivo, enviado_em, parte, partes, cols, linhas:[{raw}]} — guardada sem alterações */
@@ -1379,7 +1380,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.17',VERSAO_DATA='22/12/2026',VERSAO_MUDANCA='Coluna Minuta mais estreita (minuta longa é cortada com reticências; o número inteiro aparece ao passar o mouse). Mantém as colunas Qtde. NF, Lacres e Obs mais estreitas (3.16).';
+var VERSAO='3.18',VERSAO_DATA='22/12/2026',VERSAO_MUDANCA='LATAM Salvador + Feira de Santana: a linha de Feira passa a aparecer como transportadora GAMA (rodoviário) e os volumes dela são somados na linha de Salvador do mesmo dia, para bater com o AWB. Retirados não mudam. Mantém a coluna Minuta mais estreita (3.17).';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1545,7 +1546,7 @@ function upName(k){var t=carrTabs().filter(function(x){return x.id===k})[0];if(t
 /* transportadoras que não aparecem na escolha de envio */
 /* controle da transportadora: 'sistema' (sobe planilha e é conferida) ou 'manual' (sem planilha nem conferência).
    Sem definição no cadastro: estas começam como manuais, as demais como sistema. */
-var MANUAIS_PADRAO=['furukawa','jonathan','aguiabranca','gattolima','translight','vbex'];
+var MANUAIS_PADRAO=['gama','furukawa','jonathan','aguiabranca','gattolima','translight','vbex'];
 function controleOf(id){var c=carr[id];if(c&&c.controle)return c.controle;return MANUAIS_PADRAO.indexOf(id)>=0?'manual':'sistema'}
 function upOpts(){
   var m={};carrTabs().forEach(function(x){m[x.id]=x.nome});allNames().forEach(function(x){if(!m[x.id])m[x.id]=x.nome});
@@ -1930,10 +1931,10 @@ function buildPainel0(){
     var keep={};P.L.forEach(function(r,i){if(P.fd[i]){keep[i]=P.hits[i];P.hits[i]=null}});
     matchDay(P.d,P.L,'resto',P.st);Object.keys(keep).forEach(function(i){P.hits[i]=keep[i]});
     P.L.forEach(function(r,i){var h=P.hits[i];if(h&&!P.fd[i])used[slug(r.transportadora)+'_'+P.d+'|'+h.cte]=1})});
-  P1.forEach(function(P){var d=P.d,L=P.L,KB=P.KB,SI=P.SI,hits=P.hits;
+  P1.forEach(function(P){gamaFeira(P);var d=P.d,L=P.L,KB=P.KB,SI=P.SI,hits=P.hits;
     L.forEach(function(r,i){var f=hits[i]||null,fdt=P.fd[i]||d,ck=slug(r.transportadora),gid='g_'+d+'_'+slug(KB[i]),g=gk(d,ck,r.transportadora,gsmDest(r),gsmDestNome(r),slug(r.origem),cidUp(r.origem));g.de=gsmDestNome(r);if(f)g.doc=true;
       if(baseOf(r.origem)){g.nG++;g.vG+=rVol(r)}
-      items.push({d:d,g:g,oid:gid,fdate:P.fd[i]||'',src:{col:'dias',id:d,i:SI[i]},op:(ops[gid]&&ops[gid].op)||opOf(r),tr:'Saída '+(baseOf(r.origem)||'SP'),t:r.transportadora,o:r.origem,de:r.destino,obs:(r.obsv!=null&&r.obsv!=='')?r.obsv:r.obs,sac:+r.sacas||0,cx:+r.caixas||0,lac:r.lacres||'',fr:f&&!(P.comb&&P.comb[i])?f.fr:null,cli:f?f.dest:'',docs:f?docOf(fretes[ck+'_'+fdt],f):'',min:f?f.min:'',cte:f?f.cte:'',vg:+r.volumes||0,vt:f?f.vol:null,psac:+r.peso_sacas||0,pcx:+r.peso_caixas||0,pg:+r.peso_total>0?+r.peso_total:(f&&+f.peso>0?+f.peso:null),pgt:!(+r.peso_total>0)&&!!(f&&+f.peso>0),pt:f?f.peso:null,ult:f?f.ult:'',dult:f?f.dult:'',ia:f?iaL(fretes[ck+'_'+fdt],f):'',gsm:true});
+      items.push({d:d,g:g,oid:gid,gama:r._gama?1:0,feira:r._feira||0,fdate:P.fd[i]||'',src:{col:'dias',id:d,i:SI[i]},op:(ops[gid]&&ops[gid].op)||opOf(r),tr:'Saída '+(baseOf(r.origem)||'SP'),t:r.transportadora,o:r.origem,de:r.destino,obs:(r.obsv!=null&&r.obsv!=='')?r.obsv:r.obs,sac:+r.sacas||0,cx:+r.caixas||0,lac:r.lacres||'',fr:f&&!(P.comb&&P.comb[i])?f.fr:null,cli:f?f.dest:'',docs:f?docOf(fretes[ck+'_'+fdt],f):'',min:f?f.min:'',cte:f?f.cte:'',vg:+r.volumes||0,vt:f?f.vol:null,psac:+r.peso_sacas||0,pcx:+r.peso_caixas||0,pg:+r.peso_total>0?+r.peso_total:(f&&+f.peso>0?+f.peso:null),pgt:!(+r.peso_total>0)&&!!(f&&+f.peso>0),pt:f?f.peso:null,ult:f?f.ult:'',dult:f?f.dult:'',ia:f?iaL(fretes[ck+'_'+fdt],f):'',gsm:true});
     });
   });
   Object.keys(fretes).forEach(function(id){var x=fretes[id],ck=id.split('_')[0];
@@ -1996,7 +1997,18 @@ function buildPainel0(){
   var groups=Object.keys(G).map(function(k){var g=G[k];g.st=grpStatus(g);return g}).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:String(a.t).localeCompare(String(b.t))||String(a.de).localeCompare(String(b.de))});
   return {items:items.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:(a.gsm===b.gsm?String(a.de).localeCompare(String(b.de)):a.gsm?-1:1)}),groups:groups};
 }
-function confTag(x){var g=x.g,t=g?esc(g.de)+' em '+br(g.d)+': GSM '+fmt(g.vG)+' vol. × transportadora '+fmt(g.vT)+' vol.':'';
+/* LATAM para Salvador e Feira de Santana: a carga vai junta no mesmo AWB até Salvador.
+   Na planilha GSM, a linha de FEIRA DE SANTANA (LATAM) passa a aparecer como transportadora GAMA (rodoviário, sem conferência com a LATAM)
+   e os volumes dela (sacas, caixas e total) são somados à linha de SALVADOR (LATAM) do mesmo dia e mesma origem, para bater com o AWB.
+   Só vale quando existe a linha de Salvador no mesmo dia e a Feira não tem AWB próprio; embarques já retirados (de Feira ou de Salvador) continuam como estavam. */
+function gamaFeira(P){var L=P.L,d=P.d,fe=[],sv={},trava=function(i){var id='g_'+d+'_'+slug(P.KB[i]),a=acomp[id];return !!(FIX[id]||(a&&isoD(a.retirada)))};
+  L.forEach(function(r,i){if(slug(r.transportadora)!=='latam')return;var de=slug(r.destino);if(de==='feiradesantana')fe.push(i);else if(de==='salvador'){var k=slug(r.origem);if(!(k in sv))sv[k]=i}});
+  if(!fe.length)return;
+  fe.forEach(function(i){var r=L[i],j=sv[slug(r.origem)];if(j==null||trava(i)||trava(j))return;
+    /* Feira com AWB próprio (casado com um AWB diferente do de Salvador) continua como LATAM */if(P.hits[i]&&P.hits[i]!==P.hits[j])return;
+    var a=L[j]=Object.assign({},L[j]),fs=+r.sacas||0,fc=+r.caixas||0;a.sacas=(+a.sacas||0)+fs;a.caixas=(+a.caixas||0)+fc;a.volumes=(+a.volumes||0)+(+r.volumes||0);a._feira=(a._feira||0)+fs+fc;
+    L[i]=Object.assign({},r,{transportadora:'GAMA',_gama:1});P.hits[i]=null;if(P.fd)delete P.fd[i];if(P.comb){delete P.comb[i];if(P.hits[j])delete P.comb[j]}})}
+function confTag(x){if(x.gama)return '<span class="tag neu" title="Feira de Santana: vai junto no AWB da LATAM de Salvador e segue pela GAMA (rodoviário); os volumes entram somados na linha de Salvador">Repasse GAMA</span>';var g=x.g,t=g?esc(g.de)+' em '+br(g.d)+': GSM '+fmt(g.vG)+' vol. × transportadora '+fmt(g.vT)+' vol.':'';
   if(x.rec)return '<span class="tag neu" title="Linha da planilha Recebimento GSM (situação RECEBIDO)">Recebimento GSM</span>';
   if(x.manual)return '<span class="tag neu" title="Embarque lançado à mão no modo Editor (sem conferência com planilha)">Lançado manualmente</span>';
   if(x.semconf)return '<span class="tag neu" title="Embarque considerado sem conferência com a planilha GSM">Sem conferência GSM</span>';
