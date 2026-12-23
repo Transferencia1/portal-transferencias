@@ -1380,7 +1380,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.19',VERSAO_DATA='22/12/2026',VERSAO_MUDANCA='Regras de destino valem também para o remetente: ex.: remetente RAILY DE SOUZA (Valparaíso de Goiás) aparece com origem BRASILIA. Mantém LATAM Salvador + Feira como GAMA (3.18).';
+var VERSAO='3.20',VERSAO_DATA='23/12/2026',VERSAO_MUDANCA='Regra de remetente (origem) aplicada também aos embarques já retirados (ex.: Valparaíso de Goiás → BRASILIA). Os demais dados dos retirados não mudam.';
 function shell(){
   $('#app').innerHTML=
   '<header class="top"><div class="brand"><svg class="logo" viewBox="4 0 144 50" width="127" height="44" role="img" aria-label="GSM Log"><path d="M57 15.6 108.5 6.6 97.6 19.8z" fill="#d7262e"/><text x="10" y="45.5" textLength="90" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="31" font-weight="800" fill="currentColor">GSM</text><text x="114" y="45.5" textLength="30" lengthAdjust="spacingAndGlyphs" font-family="\'Plus Jakarta Sans\',system-ui,sans-serif" font-size="10" font-weight="700" fill="#d7262e">LOG</text></svg><span class="bsep" aria-hidden="true"></span><div class="ttl"><h1>Portal de Transferências</h1><p>Acompanhamento de cargas · GSM Log</p></div></div>'+
@@ -1983,6 +1983,7 @@ function buildPainel0(){
       else if(fid&&fid!==x.oid){ADOT[fid]=1;x.oid=fid}
       if(ops[x.oid]&&ops[x.oid].op)x.op=ops[x.oid].op}
     var F=FIX[x.oid];if(F&&F.snap){FIXK.forEach(function(k){if(k in F.snap)x[k]=F.snap[k]});x._fixo=1}
+    /* exceção pedida pelo gestor: a regra de remetente (origem) vale também para os retirados */if(x._fixo&&x.src&&x.src.col==='fretes'){var fd0=fretes[x.src.id],fl0=fd0&&fd0.linhas[x.src.i];var eo=fl0&&String(fl0.cte)===String(x.cte)?effOrigNome(fl0):null;if(eo)x.o=eo}
     usados[x.oid]=1;if(x.cte)usados['cte|'+x.t+'|'+x.cte]=1});
   /* foto de embarque retirado que não aparece mais em nenhuma linha: volta como está, só leitura */
   /* identificação e volumes mudaram juntos: liga a foto à linha do mesmo dia, origem, destino e transportadora que ainda não tem datas */
