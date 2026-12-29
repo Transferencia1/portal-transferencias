@@ -999,7 +999,7 @@ function obAdd(op){var q=obGet().filter(function(x){return x.p!==op.p});q.push(o
 async function obFlush(){if(OBBUSY||!SB||!navigator.onLine)return;var q=obGet();if(!q.length){obBadge();return}OBBUSY=true;var ok=0;
   try{while(OBQ.length){var it=OBQ[0],i=it.p.indexOf('/'),n=it.p.slice(0,i),id=it.p.slice(i+1),r;
       r=it.op==='del'?await SB.from('portal_docs').delete().eq('col',n).eq('id',id):await SB.from('portal_docs').upsert({col:n,id:id,data:it.v,atualizado_em:it.em||new Date().toISOString()});
-      if(r.error){if(obNetErr(r.error.message))break;console.error('fila offline: descartado',it.p,r.error.message)}else ok++;
+      if(r.error){if(obNetErr(r.error.message))break;/* login caiu: a fila fica guardada até entrar de novo */if(/row-level|permission|jwt/i.test(r.error.message)&&(await Store.sessao())==='sem'){expirou();break}console.error('fila offline: descartado',it.p,r.error.message)}else ok++;
       OBQ.shift();obSave()}}catch(e){console.error(e)}
   OBBUSY=false;obBadge();if(ok)toast(ok+(ok>1?' alterações guardadas offline foram enviadas.':' alteração guardada offline foi enviada.'))}
 function obBadge(){var n=(OBQ||obGet()).length,off=!navigator.onLine,el=document.getElementById('obb');
@@ -1009,6 +1009,11 @@ function obBadge(){var n=(OBQ||obGet()).length,off=!navigator.onLine,el=document
 window.addEventListener('online',function(){obBadge();setTimeout(obFlush,800)});
 window.addEventListener('offline',obBadge);
 setInterval(function(){if(obGet().length)obFlush()},20000);
+var SEMLOGIN='Seu login expirou. Entre novamente para salvar.',EXP=false,SAINDO=false;
+/* o login caiu com o portal aberto: abre a tela de login por cima, sem recarregar (as alterações pendentes continuam) */
+function expirou(){if(EXP||SAINDO||!SESS||typeof canWrite==='undefined'||!canWrite)return;EXP=true;loginScreen(true)}
+async function vigiaLogin(){if(!EXP&&!SAINDO&&SESS&&canWrite&&!document.hidden&&db&&await Store.semLogin())expirou()}
+setInterval(vigiaLogin,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(vigiaLogin,1500)});
 var CARREGANDO='Os dados ainda estão carregando. Aguarde alguns segundos e tente de novo.';
 var Store=(function(){
   var cache={},subs={},timer={},ch=null,VER={},LOC={};/* VER: versão (atualizado_em) de cada documento que está na tela; LOC: hora da última gravação/evento local */
@@ -1032,7 +1037,11 @@ var Store=(function(){
     var C=cache[n];if(C)Object.keys(Object.assign({},C,all)).forEach(function(id){if(!(LOC[n+'/'+id]>=t0-3000))return;if(id in C){all[id]=C[id];vv[id]=(VER[n]||{})[id]}else delete all[id]});
     cache[n]=all;VER[n]=vv;emit(n);var E=ESP[n];if(E){delete ESP[n];Object.keys(E).forEach(function(id){loadOne(n,id)})}}
   /* sessão de quem edita ainda vale? (login vencido lê o banco como visitante e tudo volta vazio: vazio assim nunca apaga o que está na tela) */
-  async function logado(){if(!SESS)return true;try{var s=await SB.auth.getSession();return !!(s.data&&s.data.session)}catch(e){return false}}
+  async function logado(){return !SESS||(await sessao())==='ok'}
+  /* 'ok' = login válido; 'sem' = login encerrado ou vencido; '?' = não deu para saber (internet) */
+  async function sessao(){if(!SESS)return 'sem';try{var s=await SB.auth.getSession();if(s.data&&s.data.session)return 'ok';return s.error&&(!navigator.onLine||/fetch|network|timeout|retry/i.test((s.error.name||'')+' '+(s.error.message||'')))?'?':'sem'}catch(e){return '?'}}
+  var PERM=/row-level|permission|jwt/i;
+  async function erroGrav(r){var e=new Error(r.error.message);if(PERM.test(r.error.message)&&SESS&&(await sessao())==='sem'){e.code='sem_login';e.msg=SEMLOGIN;expirou();return e}e.code=PERM.test(r.error.message)?'not_granted':'erro';return e}
   async function loadOne(n,id){if(!cache[n]){(ESP[n]=ESP[n]||{})[id]=1;return}var r=await SB.from('portal_docs').select('data,atualizado_em').eq('col',n).eq('id',id).maybeSingle();if(r.error)return;if(!r.data&&!(await logado()))return;
     if(r.data){cache[n][id]=r.data.data;vset(n,id,r.data.atualizado_em)}else{delete cache[n][id];if(VER[n])delete VER[n][id]}emit(n)}
   var MINE={};function listen(){if(ch)return;ch=SB.channel('portal').on('postgres_changes',{event:'*',schema:'public',table:'portal_docs'},function(p){
@@ -1077,6 +1086,8 @@ var Store=(function(){
       listen();try{await obFlush()}catch(e){}obBadge();return {ok:true,canWrite:cw}},
     collection:function(n){return {onSnapshot:function(cb,err){(subs[n]=subs[n]||[]).push(cb);if(cache[n]){cb(snap(n));CHEGOU[n]=1;verTudo()}else carrega(n,err);return function(){}}}},
     tudo:function(){return TUDO},
+    semLogin:async function(){return !!SESS&&navigator.onLine&&(await sessao())==='sem'},
+    sessao:sessao,confere:refreshAll,
     /* conferência com o banco em andamento (a tela pode estar com parte dos dados novos): as gravações automáticas esperam ela terminar */
     conferindo:function(){return RFB&&Date.now()-RFT0<120000},
     fimConf:function(f){FIMC=f},
@@ -1095,11 +1106,11 @@ var Store=(function(){
       set:async function(o){if(!TUDO)throw cedo();var v=JSON.parse(JSON.stringify(o)),em=new Date().toISOString(),loc=function(){cache[n]=cache[n]||{};cache[n][id]=v;vset(n,id,em);LOC[n+'/'+id]=Date.now();emit(n)};LOC[n+'/'+id]=Date.now();
         if(!navigator.onLine||obGet().length){obAdd({op:'set',p:p,v:v,em:em});loc();if(navigator.onLine)obFlush();return}
         var r;MINE[n+'/'+id]=Date.parse(em);try{r=await SB.from('portal_docs').upsert({col:n,id:id,data:v,atualizado_em:em})}catch(x){r={error:{message:String(x&&x.message||x)}}}
-        if(r.error){if(obNetErr(r.error.message)){obAdd({op:'set',p:p,v:v,em:em});loc();return}var e=new Error(r.error.message);e.code=/row-level|permission/i.test(r.error.message)?'not_granted':'erro';throw e}loc()},
+        if(r.error){if(obNetErr(r.error.message)){obAdd({op:'set',p:p,v:v,em:em});loc();return}throw await erroGrav(r)}loc()},
       delete:async function(){if(!TUDO)throw cedo();var loc=function(){if(cache[n])delete cache[n][id];if(VER[n])delete VER[n][id];LOC[n+'/'+id]=Date.now();emit(n)};LOC[n+'/'+id]=Date.now();
         if(!navigator.onLine||obGet().length){obAdd({op:'del',p:p});loc();if(navigator.onLine)obFlush();return}
         var r;try{r=await SB.from('portal_docs').delete().eq('col',n).eq('id',id)}catch(x){r={error:{message:String(x&&x.message||x)}}}
-        if(r.error){if(obNetErr(r.error.message)){obAdd({op:'del',p:p});loc();return}var e=new Error(r.error.message);e.code='not_granted';throw e}loc()}}}
+        if(r.error){if(obNetErr(r.error.message)){obAdd({op:'del',p:p});loc();return}throw await erroGrav(r)}loc()}}}
   }})();
 /* entrar / sair (só para quem edita) */
 /* canto superior direito: quem está usando o portal e o perfil (gestor = edita; consulta = só visualiza) */
@@ -1108,15 +1119,20 @@ function loginBtn(){
     var ini=nm.split(/[\s._-]+/).filter(Boolean).slice(0,2).map(function(w){return w[0]}).join('').toUpperCase()||'?';
     return '<button class="btn ghost" id="lgo" title="Sair do portal">'+ico('out')+'Sair</button><span class="ubox" title="'+esc(em)+'"><span class="uav" aria-hidden="true">'+esc(ini)+'</span><span class="uinf"><span class="unm">'+esc(nm)+'</span><span class="upf">'+esc(pf)+'</span></span></span>'}
   return '<button class="btn ghost" id="lgi">'+ico('in')+'Entrar</button><span class="ubox"><span class="uav vis" aria-hidden="true">'+ico('eye')+'</span><span class="uinf"><span class="unm">Visitante</span><span class="upf">consulta</span></span></span>'}
-function bindLogin(){var a=$('#lgi'),b=$('#lgo');if(b)b.onclick=async function(){b.disabled=true;setVisitante(false);
+function bindLogin(){var a=$('#lgi'),b=$('#lgo');if(b)b.onclick=async function(){SAINDO=true;b.disabled=true;setVisitante(false);
     /* sair sempre funciona: encerra a sessão neste navegador mesmo se o servidor não responder, apaga o login guardado e volta para a tela inicial */
     try{await Promise.race([SB.auth.signOut({scope:'local'}),new Promise(function(r){setTimeout(r,1500)})])}catch(e){}
     try{Object.keys(localStorage).forEach(function(k){if(/^sb-.*-auth-token/.test(k))localStorage.removeItem(k)})}catch(e){}
     location.replace(location.pathname+location.search)};
   if(a)a.onclick=function(){setVisitante(false);loginScreen()}}
-async function LOGIN_DO(em,pw){var r=await SB.auth.signInWithPassword({email:em,password:pw});
+async function LOGIN_DO(em,pw,relog){var r=await SB.auth.signInWithPassword({email:em,password:pw});
   if(r.error){var m=r.error.message||'';return {ok:false,msg:/invalid login/i.test(m)?'E-mail ou senha incorretos.':/not confirmed/i.test(m)?'Usuário ainda não confirmado. Fale com o gestor do portal.':'Não foi possível entrar: '+m}}
-  setVisitante(false);location.reload();return {ok:true}}
+  setVisitante(false);
+  if(relog){var q=null;try{q=(await SB.rpc('portal_quem_sou')).data}catch(e){}
+    /* mesmo usuário: continua de onde parou; outro usuário: abre o portal do zero */
+    if(q&&q.editor&&String(q.email||'').toLowerCase()===String((QUEM&&QUEM.email)||'').toLowerCase()){SESS=(r.data&&r.data.session)||SESS;QUEM=q;EXP=false;closeLoginScreen();renderHead();obFlush();Store.confere();
+      var n=pcount();toast(n?'Login renovado. '+(n>1?'As '+n+' alterações pendentes continuam aqui':'A alteração pendente continua aqui')+': clique em Salvar alterações.':'Login renovado.');return {ok:true}}}
+  location.reload();return {ok:true}}
 
 var ICS={"clock":"<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M8 4.8V8l2.2 1.4\"/>","ban":"<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M3.8 3.8l8.4 8.4\"/>","pin":"<path d=\"M8 14.5s4.5-4.2 4.5-8A4.5 4.5 0 0 0 3.5 6.5c0 3.8 4.5 8 4.5 8z\"/><circle cx=\"8\" cy=\"6.5\" r=\"1.6\"/>","tag":"<path d=\"M2.5 2.5h5.2l5.8 5.8-5.2 5.2-5.8-5.8z\"/><circle cx=\"5.5\" cy=\"5.5\" r=\"1\"/>","cal":"<rect x=\"2.5\" y=\"3.5\" width=\"11\" height=\"10\" rx=\"1.5\"/><path d=\"M2.5 6.5h11M5.5 2v3M10.5 2v3\"/>","bolt":"<path d=\"M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z\"/>","box":"<path d=\"M2.5 5 8 2.5 13.5 5v6L8 13.5 2.5 11z\"/><path d=\"M2.5 5 8 7.5 13.5 5M8 7.5v6\"/>","flag":"<path d=\"M3.5 14V2.5M3.5 3h8l-1.5 3 1.5 3h-8\"/>","table":"<rect x=\"2\" y=\"2.5\" width=\"12\" height=\"11\" rx=\"1.5\"/><path d=\"M2 6h12M2 9.5h12M6.5 6v7.5\"/>","mail":"<rect x=\"2\" y=\"3.5\" width=\"12\" height=\"9\" rx=\"1.5\"/><path d=\"M2.5 4.5 8 9l5.5-4.5\"/>","lock":"<rect x=\"3\" y=\"7\" width=\"10\" height=\"7\" rx=\"1.5\"/><path d=\"M5.5 7V5a2.5 2.5 0 0 1 5 0v2\"/>","in": "<path d=\"M6 2.5h6A1.5 1.5 0 0 1 13.5 4v8a1.5 1.5 0 0 1-1.5 1.5H6\"/><path d=\"M2.5 8h7M7 5.5 9.5 8 7 10.5\"/>", "out": "<path d=\"M10 2.5H4A1.5 1.5 0 0 0 2.5 4v8A1.5 1.5 0 0 0 4 13.5h6\"/><path d=\"M6.5 8h7M11 5.5 13.5 8 11 10.5\"/>", "edit": "<path d=\"M10.5 2.5l3 3L6 13H3v-3z\"/><path d=\"M9 4l3 3\"/>", "eye": "<path d=\"M1.5 8S3.9 3.5 8 3.5 14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z\"/><circle cx=\"8\" cy=\"8\" r=\"2\"/>", "save": "<path d=\"M3 2.5h8l2.5 2.5v8.5H3z\"/><path d=\"M5.5 2.5v3h5v-3M5.5 13.5v-4h5v4\"/>", "trash": "<path d=\"M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4\"/>", "plus": "<path d=\"M8 3v10M3 8h10\"/>", "x": "<path d=\"M4 4l8 8M12 4l-8 8\"/>", "undo": "<path d=\"M5 3.5 2.5 6 5 8.5\"/><path d=\"M2.5 6h7a3.5 3.5 0 0 1 0 7H7\"/>", "pub": "<path d=\"M8 10.5V3M5 5.5 8 2.5l3 3\"/><path d=\"M2.5 10v3.5h11V10\"/>", "more": "<path d=\"M4 6l4 4 4-4\"/>", "ok": "<path d=\"M3 8.5l3 3 7-7\"/>", "erase": "<path d=\"M2.5 3.5h11l-4 5v4l-3 1.5V8.5z\"/><path d=\"M11 10.5l3 3M14 10.5l-3 3\"/>", "rule": "<path d=\"M8 1.5v13\"/><path d=\"M3 3.5h8l2 2-2 2H3z\"/>", "truck": "<path d=\"M1.5 4h8v7h-8zM9.5 6.5h3l2 2.5v2h-5\"/><circle cx=\"4.5\" cy=\"12\" r=\"1.3\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/>", "user": "<circle cx=\"8\" cy=\"5.5\" r=\"2.8\"/><path d=\"M2.5 14c.8-2.8 3-4.2 5.5-4.2s4.7 1.4 5.5 4.2\"/>"};
 ICS.chk='<rect x="2.8" y="2.6" width="10.4" height="12" rx="1.6"/><path d="M6.2 2.6V1.6h3.6v1"/><path d="M5 7l1.1 1.1L8 6.2M9.6 7.3h1.6M5 11l1.1 1.1L8 10.2M9.6 11.3h1.6"/>';
@@ -1152,25 +1168,26 @@ function setVisitante(v){try{if(v)sessionStorage.setItem('portal-visitante','1')
 /* botão de tema também na tela de login (segue o navegador até você escolher) */
 function lgThm(){var t=document.getElementById('lgthm');if(!t)return;t.innerHTML=thBtn().replace('id="thb"','id="lgthb"');document.getElementById('lgthb').onclick=function(){setTheme(isDark()?'light':'dark');lgThm()}}
 function closeLoginScreen(){var o=document.getElementById('lgscreen');if(o)o.remove();document.documentElement.classList.remove('lgopen')}
-function loginScreen(){if(document.getElementById('lgscreen'))return;var lg=document.querySelector('.brand .logo'),logo=lg?lg.outerHTML:'';
+function loginScreen(relog){if(document.getElementById('lgscreen'))return;var lg=document.querySelector('.brand .logo'),logo=lg?lg.outerHTML:'';
   var o=document.createElement('div');o.id='lgscreen';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','lgT');
   o.innerHTML='<div class="lgbg" aria-hidden="true"><i class="lgb1"></i><i class="lgb2"></i><i class="lgb3"></i></div>'+
     '<form class="lgcard" novalidate><div class="lglogo">'+logo+'</div>'+
-    '<div><h1 id="lgT">Portal de Transferências</h1><p class="lgsub">Acompanhamento de cargas · GSM Log</p></div>'+
+    (relog?'<div><h1 id="lgT">Seu login expirou</h1><p class="lgsub">Entre novamente para continuar de onde parou.'+(pcount()?'<br><b>'+pcount()+(pcount()>1?' alterações pendentes continuam guardadas':' alteração pendente continua guardada')+' na tela.</b>':'')+'</p></div>':'<div><h1 id="lgT">Portal de Transferências</h1><p class="lgsub">Acompanhamento de cargas · GSM Log</p></div>')+
     '<label>E-mail<span class="lgin">'+ico('mail')+'<input type="email" id="lgE" autocomplete="username" placeholder="nome@gsmlogistica.com.br"></span></label>'+
     '<label>Senha<span class="lgin">'+ico('lock')+'<input type="password" id="lgP" autocomplete="current-password" placeholder="Sua senha"></span></label>'+
     '<div class="lgmsg" id="lgM" role="alert"></div>'+
     '<button class="btn lgbtn" type="submit">'+ico('in')+'Entrar</button>'+
     '<div class="lgor"><span>ou</span></div>'+
-    '<button type="button" class="btn ghost lgbtn" id="lgV">'+ico('eye')+'Acessar como visitante</button>'+
-    '<p class="lgnote">Visitante vê apenas o Painel Transferências.<br>Esqueceu a senha? Fale com o gestor do portal.</p></form>'+
+    '<button type="button" class="btn ghost lgbtn" id="lgV">'+(relog?ico('out')+'Sair sem salvar':ico('eye')+'Acessar como visitante')+'</button>'+
+    '<p class="lgnote">'+(relog?'':'Visitante vê apenas o Painel Transferências.<br>')+'Esqueceu a senha? Fale com o gestor do portal.</p></form>'+
     '<div class="lgthm" id="lgthm"></div><div class="lgfoot">GSM Log · Portal de Transferências · versão '+VERSAO+'</div>';
   document.body.appendChild(o);document.documentElement.classList.add('lgopen');lgThm();
-  setTimeout(function(){var e=document.getElementById('lgE');if(e)e.focus()},60);
+  if(relog&&QUEM&&QUEM.email)document.getElementById('lgE').value=QUEM.email;
+  setTimeout(function(){var e=document.getElementById(relog&&QUEM&&QUEM.email?'lgP':'lgE');if(e)e.focus()},60);
   o.querySelector('form').onsubmit=async function(ev){ev.preventDefault();var m=document.getElementById('lgM'),b=o.querySelector('button[type=submit]');
     var em=document.getElementById('lgE').value.trim(),pw=document.getElementById('lgP').value;if(!em||!pw){m.textContent='Preencha e-mail e senha.';return}
-    b.disabled=true;m.textContent='Entrando…';var r=await LOGIN_DO(em,pw);b.disabled=false;m.textContent=r&&!r.ok?r.msg:''};
-  document.getElementById('lgV').onclick=function(){setVisitante(true);closeLoginScreen()}}
+    b.disabled=true;m.textContent='Entrando…';var r=await LOGIN_DO(em,pw,relog);b.disabled=false;m.textContent=r&&!r.ok?r.msg:''};
+  document.getElementById('lgV').onclick=function(){if(relog){SAINDO=true;location.reload();return}setVisitante(true);closeLoginScreen()}}
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 /* classificação por coluna: clique no rótulo alterna crescente/decrescente; o estado fica guardado por tabela */
 var SORT={};
@@ -1484,7 +1501,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.42',VERSAO_DATA='29/12/2026',VERSAO_MUDANCA='Nota fiscal informada pela transportadora no lugar do CT-e GSM agora aparece na coluna Nota Fiscal e na busca, também no modo consulta';
+var VERSAO='3.43',VERSAO_DATA='29/12/2026',VERSAO_MUDANCA='Login que expira pede para entrar de novo sem perder as alterações pendentes; busca pelo CT-e GSM também no modo consulta';
 (function(){var v=document.getElementById('splver');if(v)v.textContent='versão '+VERSAO})();
 function shell(){
   $('#app').innerHTML=
@@ -1998,7 +2015,7 @@ var PUB=null,PUBV=0,PUBP=null,PUBS='',PUBT=0,PUBAT='';
 function pubItem(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null;
   return {code:x.code||'',d:x.d,o:x.o||'',de:x.de||'',uf:mapUF(x)||'',t:x.t||'',mod:modalOf(x.t)||'',op:x.op||'',gsm:!!x.gsm,sac:x.sac==null?null:x.sac,cx:x.cx==null?null:x.cx,
     vol:totVol(x),kg:kg||null,lac:x.lac||'',obs:x.obs||'',min:x.min||'',tk:x.tk||'',nf:x.nf||'',nfq:x.nfq==null?null:x.nfq,nfp:(x.nfp||[]).map(function(p){return {nf:p.nf,q:p.q,cli:(NFC.r||{})[p.ctrc]||''}}),cliente:x.cliente||'',
-    nota:notaOf(x),ult:ultAt(x),prev:prevOf(x)||'',che:isoD(a.chegada)?a.chegada:'',ret:isoD(a.retirada)?a.retirada:'',stm:a.status||''}}
+    nota:notaOf(x),ult:ultAt(x),bct:String(x.docs||'').trim(),/* CT-e GSM: só para a busca do modo consulta, não aparece na tela */prev:prevOf(x)||'',che:isoD(a.chegada)?a.chegada:'',ret:isoD(a.retirada)?a.retirada:'',stm:a.status||''}}
 function pubBuild(){var P=buildPainel();return JSON.stringify(P.items.map(pubItem))}
 var PUBO=null,PUBN=null;
 /* grava só quando o conteúdo mudou (assinatura h guardada no próprio documento, igual para todos os gestores): quem já encontra a mesma versão no banco não regrava.
@@ -2059,7 +2076,7 @@ function pubPainel(){if(PUBP&&PUBP.v===PUBV)return PUBP.P;var L=((PUB&&PUB.itens
 var GRV=0;
 function liberaGrav(){GRV=Date.now()+90000;setTimeout(function(){var P=buildPainel();if(Object.keys(CODN).length)saveCodes();fixoSync(P.items);pubSave(false);roboLatamDepois()},300)}
 /* v3.40: as gravações automáticas só começam quando TODAS as coleções chegaram do banco */
-var BLOQ=false,podeGrav=function(){if(MOV)return false;if(!db||!Store.tudo())return false;if(Store.conferindo()){BLOQ=true;return false}return true};
+var BLOQ=false,podeGrav=function(){if(MOV||EXP)return false;if(!db||!Store.tudo())return false;if(Store.conferindo()){BLOQ=true;return false}return true};
 function prontoOuAvisa(){if(db&&Store.tudo())return true;toast(CARREGANDO,true);return false}
 /* número já está no banco? (vínculo e foto só saem com o número definitivo) */
 function codOk(x){return !!x._cn}
@@ -2277,6 +2294,7 @@ async function painelSaveAll(){
 /* salvar (botão ou automático a cada 3 min no modo Editor); continua no modo Editor depois de salvar */
 var AS_MS=180000,AS={t:0,busy:false,quiet:0};
 async function painelDoSave(auto){if(AS.busy)return;var n=pcount();if(!n){AS.t=Date.now()+AS_MS;return}
+  /* login caiu: nada é enviado e nada sai de pendente */if(EXP||await Store.semLogin()){AS.t=Date.now()+AS_MS;expirou();return}if(AS.busy)return;
   /* gravação otimista: o painel já mostra o valor novo na hora; a gravação no banco segue em segundo plano */
   AS.busy=true;var snap=Object.assign({},ui.pchg),r;AS.quiet=Infinity;
   try{r=await painelSaveAll()}catch(e){AS.busy=false;AS.quiet=0;toast(e&&e.msg?e.msg:'Não foi possível salvar.',true);return}
@@ -2293,7 +2311,7 @@ async function painelDoSave(auto){if(AS.busy)return;var n=pcount();if(!n){AS.t=D
   /* frete novo ou frete manual alterado: redesenha (linhas novas); senão atualiza só as linhas alteradas */
   if(r.novos||r.mudou||Object.keys(snap).some(function(k){return k.indexOf('m_')===0})||r.incompletos){AS.quiet=0;renderBody()}else patchRows(Object.keys(snap));
   try{await r.done;AS.quiet=Date.now()+2500;/* confere o total de volumes de todas as linhas na tela depois de salvar */document.querySelectorAll('#tPainel tbody tr[data-x]').forEach(function(tr){tvRow(tr,PB.shown[+tr.dataset.x])})}catch(e){AS.quiet=0;Object.keys(snap).forEach(function(k){if(!ui.pchg[k])ui.pchg[k]=snap[k]});pBar();renderBody();
-    toast((e&&e.code==='not_granted'?'Você não tem permissão para editar.':'Não foi possível gravar no banco.')+' As alterações voltaram para pendentes.',true)}}
+    toast((e&&e.code==='sem_login'?'Seu login expirou.':e&&e.code==='not_granted'?'Você não tem permissão para editar.':'Não foi possível gravar no banco.')+' As alterações voltaram para pendentes.',true)}}
 /* atualiza só as células calculadas (status, performance, SLA, operação) das linhas salvas, sem redesenhar a tabela */
 function patchRows(oids){var t=$('#tPainel');if(!t)return;var H=[].map.call(t.tHead.rows[0].cells,function(c){return c.textContent.trim().toLowerCase()});
   var ix=function(re){return H.findIndex(function(h){return re.test(h)})},iS=ix(/^status/),iA=ix(/^performance/),iL=ix(/^sla/);
@@ -2397,7 +2415,7 @@ var THBR={'Total volumes':'Total<br>volumes','Data de chegada':'Data de <br>cheg
 function cIc(label){var i=THI[label];return i?'<span class="thic c-'+i[0]+'" aria-hidden="true"><svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+i[1]+'</svg></span>':''}
 function thI(label,cls){var i=THI[label];return '<th'+(cls?' class="'+cls+'"':'')+'>'+(i?'<span class="thic c-'+i[0]+'" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+i[1]+'</svg></span>':'')+(THBR[label]||label)+'</th>'}
 /* sugestão da busca: na primeira vez aparece como se estivesse sendo digitada */
-var PH={t:'Buscar destino, cliente, minuta, NF, lacre ou transportadora',i:0,on:false,done:false};
+var PH={t:'Buscar destino, cliente, minuta, NF, CT-e, lacre ou transportadora',i:0,on:false,done:false};
 function phNow(){return PH.done?PH.t:PH.t.slice(0,PH.i)+(PH.on?'▍':'')}
 function phType(){if(PH.on||PH.done)return;var rm=false;if(rm){PH.done=true;var e=$('#pq');if(e)e.placeholder=PH.t;return}
   PH.on=true;setTimeout(function step(){PH.i++;var e=$('#pq');if(PH.i>=PH.t.length){PH.on=false;PH.done=true}if(e)e.placeholder=phNow();if(!PH.done)setTimeout(step,PH.t[PH.i-1]===' '?70:42)},450)}
@@ -2405,7 +2423,7 @@ function phType(){if(PH.on||PH.done)return;var rm=false;if(rm){PH.done=true;var 
 function pTxt(x){if(x.__t!=null&&!ui.pe)return x.__t;return x.__t=pTxt0(x)}
 function pTxt0(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,vpk=x.fr&&kg?x.fr/kg:null,num=function(v){return v==null||v===''?'':String(v)+' '+fmt(+v)};
   var conf=String(confTag(x)).replace(/<[^>]*>/g,' ');
-  return zN(nh([x.code,x.code?String(x.code).replace(/^EMB/,'PTF'):'',br(x.d),x.o,x.de,x.gsm?num(x.sac)+' '+num(x.cx)+' '+num(x.pg)+' '+num(x.vg):num(x.vt)+' '+num(x.pt),x.lac,x.obs,x.op,x.t,modalOf(x.t),x.min,x.tk,prevOf(x)?br(prevOf(x)):'',isoD(a.chegada)?br(a.chegada):'',stPainel(x),isoD(a.retirada)?br(a.retirada):'',atendOf(x),slaOf(x),x.fr?money(x.fr):'',vpk?money(vpk):'',conf,x.docs,x.nf,x.nfq!=null?String(x.nfq):'',x.cliente,notaOf(x)].join(' ').replace(/[\u00a0\u202f]/g,' ')))}
+  return zN(nh([x.code,x.code?String(x.code).replace(/^EMB/,'PTF'):'',br(x.d),x.o,x.de,x.gsm?num(x.sac)+' '+num(x.cx)+' '+num(x.pg)+' '+num(x.vg):num(x.vt)+' '+num(x.pt),x.lac,x.obs,x.op,x.t,modalOf(x.t),x.min,x.tk,prevOf(x)?br(prevOf(x)):'',isoD(a.chegada)?br(a.chegada):'',stPainel(x),isoD(a.retirada)?br(a.retirada):'',atendOf(x),slaOf(x),x.fr?money(x.fr):'',vpk?money(vpk):'',conf,x.docs,x._pub?x.bct:'',x.nf,x.nfq!=null?String(x.nfq):'',x.cliente,notaOf(x)].join(' ').replace(/[\u00a0\u202f]/g,' ')))}
 /* zeros à esquerda não contam na busca (000041742 = 41742), dos dois lados */
 function zN(t){return String(t).replace(/(^|[^\d,.\/])0+(?=\d)/g,'$1')}
 /* linha de frete novo (rascunho) no modo Editor: mesmas colunas do Painel; código provisório do dia */
