@@ -987,23 +987,45 @@ window.addEventListener('online',function(){obBadge();setTimeout(obFlush,800)});
 window.addEventListener('offline',obBadge);
 setInterval(function(){if(obGet().length)obFlush()},20000);
 var Store=(function(){
-  var cache={},subs={},timer={},ch=null;
+  var cache={},subs={},timer={},ch=null,VER={},LOC={};/* VER: versão (atualizado_em) de cada documento que está na tela; LOC: hora da última gravação/evento local */
+  function vset(n,id,em){(VER[n]=VER[n]||{})[id]=Date.parse(em)||0}
   function snap(n){var m=cache[n]||{};return {docs:Object.keys(m).map(function(id){var v=m[id];return {id:id,data:function(){return v}}})}}
   function emit(n){clearTimeout(timer[n]);timer[n]=setTimeout(function(){(subs[n]||[]).forEach(function(cb){try{cb(snap(n))}catch(e){console.error(e)}})},60)}
   /* lê a coleção em páginas de 500, em ordem de id; a partir da segunda, três páginas de cada vez (mais rápido) */
-  async function loadAll(n){var all={},from=0,P=500,pg=function(f){return SB.from('portal_docs').select('id,data').eq('col',n).order('id').range(f,f+P-1)},fim=false,k=1;
-    while(!fim){var L=[];for(var i=0;i<k;i++)L.push(pg(from+i*P));var R=await Promise.all(L);R.forEach(function(r){if(r.error)throw r.error;r.data.forEach(function(x){all[x.id]=x.data});if(r.data.length<P)fim=true});from+=k*P;k=3}
-    cache[n]=all;emit(n)}
-  async function loadOne(n,id){var r=await SB.from('portal_docs').select('data').eq('col',n).eq('id',id).maybeSingle();if(r.error)return;cache[n]=cache[n]||{};if(r.data)cache[n][id]=r.data.data;else delete cache[n][id];emit(n)}
+  async function loadAll(n){var all={},from=0,P=500,pg=function(f){return SB.from('portal_docs').select('id,data,atualizado_em').eq('col',n).order('id').range(f,f+P-1)},fim=false,k=1,vv={};
+    while(!fim){var L=[];for(var i=0;i<k;i++)L.push(pg(from+i*P));var R=await Promise.all(L);R.forEach(function(r){if(r.error)throw r.error;r.data.forEach(function(x){all[x.id]=x.data;vv[x.id]=Date.parse(x.atualizado_em)||0});if(r.data.length<P)fim=true});from+=k*P;k=3}
+    cache[n]=all;VER[n]=vv;emit(n)}
+  async function loadOne(n,id){var r=await SB.from('portal_docs').select('data,atualizado_em').eq('col',n).eq('id',id).maybeSingle();if(r.error)return;cache[n]=cache[n]||{};if(r.data){cache[n][id]=r.data.data;vset(n,id,r.data.atualizado_em)}else{delete cache[n][id];if(VER[n])delete VER[n][id]}emit(n)}
   var MINE={};function listen(){if(ch)return;ch=SB.channel('portal').on('postgres_changes',{event:'*',schema:'public',table:'portal_docs'},function(p){
       var o=p.eventType==='DELETE'?p.old:p.new;if(!o||!o.col||!subs[o.col])return;
       /* eco da gravação feita por este próprio portal: o dado já está na tela, não busca nem redesenha de novo */var mk=o.col+'/'+o.id;if(p.eventType!=='DELETE'&&MINE[mk]&&Math.abs(Date.parse(o.atualizado_em)-MINE[mk])<2){delete MINE[mk];return}
-      if(p.eventType==='DELETE'){if(cache[o.col])delete cache[o.col][o.id];emit(o.col)}else loadOne(o.col,o.id)}).subscribe(function(st){
+      LOC[mk]=Date.now();
+      /* visitante com a aba em segundo plano: não baixa o painel a cada mudança; baixa uma vez quando a aba voltar */
+      if(o.col==='publico'&&document.hidden){PEND1[mk]=1;return}
+      if(p.eventType==='DELETE'){if(cache[o.col])delete cache[o.col][o.id];if(VER[o.col])delete VER[o.col][o.id];emit(o.col)}
+      /* o próprio aviso já traz o documento: usa ele, sem nova leitura no banco (documento grande demais vem sem os dados: aí lê) */
+      else if(cache[o.col]&&!((VER[o.col]||{})[o.id]>Date.parse(o.atualizado_em))&&o.data&&typeof o.data==='object'&&o.atualizado_em&&!(p.errors&&p.errors.length)){cache[o.col][o.id]=o.data;vset(o.col,o.id,o.atualizado_em);emit(o.col)}
+      else loadOne(o.col,o.id)}).subscribe(function(st){
       /* a conexão em tempo real caiu e voltou (internet, computador em repouso): o que mudou nesse meio-tempo não chega sozinho, então recarrega tudo do banco */
       if(st==='SUBSCRIBED'){if(ch&&ch.__ok)refreshAll();if(ch)ch.__ok=true}})}
-  var RFT=0;function refreshAll(){clearTimeout(RFT);RFT=setTimeout(function(){Object.keys(subs).forEach(function(n){loadAll(n).catch(function(){})})},800)}
+  /* conferência com o banco (reconexão, volta da aba): lê só a lista de versões (coleção, id, atualizado_em) e baixa apenas os documentos que mudaram.
+     Comparação por diferença (não por "mais novo que"), para não depender do relógio de cada computador nem da fila offline. */
+  var RFT=0,RFB=false,RFD=false,PEND1={};
+  function refreshAll(){clearTimeout(RFT);RFT=setTimeout(function(){confere().catch(function(e){console.warn('conferência',e)})},2000)}
+  async function confere(){if(RFB){RFD=true;return}RFB=true;var t0=Date.now();
+    try{var cols=Object.keys(subs),falta=cols.filter(function(n){return !cache[n]}),ok=cols.filter(function(n){return cache[n]}),P=1000,ix={},from=0,k=1,fim=false;
+      falta.forEach(function(n){loadAll(n).catch(function(){})});if(!ok.length)return;ok.forEach(function(n){ix[n]={}});
+      var pg=function(f){return SB.from('portal_docs').select('col,id,atualizado_em').in('col',ok).order('col').order('id').range(f,f+P-1)};
+      while(!fim){var L=[];for(var i=0;i<k;i++)L.push(pg(from+i*P));var R=await Promise.all(L);R.forEach(function(r){if(r.error)throw r.error;r.data.forEach(function(x){if(ix[x.col])ix[x.col][x.id]=Date.parse(x.atualizado_em)||0});if(r.data.length<P)fim=true});from+=k*P;k=4}
+      var fila={};obGet().forEach(function(x){fila[x.p]=1});var livre=function(n,id){var m=n+'/'+id;return !fila[m]&&!(LOC[m]>=t0-3000)};
+      for(var j=0;j<ok.length;j++){var n=ok[j],V=VER[n]||{},mud=Object.keys(ix[n]).filter(function(id){return (!(id in cache[n])||V[id]!==ix[n][id])&&livre(n,id)}),foi=Object.keys(cache[n]).filter(function(id){return !(id in ix[n])&&livre(n,id)});
+        if(mud.length>400){await loadAll(n);continue}
+        for(var q=0;q<mud.length;q+=60){var r=await SB.from('portal_docs').select('id,data,atualizado_em').eq('col',n).in('id',mud.slice(q,q+60));if(r.error)throw r.error;
+          r.data.forEach(function(x){if(livre(n,x.id)){cache[n][x.id]=x.data;vset(n,x.id,x.atualizado_em)}})}
+        foi.forEach(function(id){delete cache[n][id];if(VER[n])delete VER[n][id]});if(mud.length||foi.length)emit(n)}
+    }finally{RFB=false;if(RFD){RFD=false;refreshAll()}}}
   /* aba que ficou mais de 3 minutos em segundo plano: confere o banco ao voltar */
-  var HID=0;document.addEventListener('visibilitychange',function(){if(document.hidden){HID=Date.now();return}if(HID&&Date.now()-HID>180000)refreshAll();HID=0});
+  var HID=0;document.addEventListener('visibilitychange',function(){if(document.hidden){HID=Date.now();return}var L=Object.keys(PEND1);PEND1={};L.forEach(function(m){var i=m.indexOf('/');loadOne(m.slice(0,i),m.slice(i+1))});if(HID&&Date.now()-HID>180000)refreshAll();HID=0});
   window.addEventListener('online',function(){refreshAll()});
   return {
     init:async function(){var C=window.PORTAL_CONFIG||{};if(!C.supabaseUrl||/COLE/.test(C.supabaseUrl))throw new Error('config');
@@ -1013,11 +1035,11 @@ var Store=(function(){
       listen();try{await obFlush()}catch(e){}obBadge();return {ok:true,canWrite:cw}},
     collection:function(n){return {onSnapshot:function(cb,err){(subs[n]=subs[n]||[]).push(cb);if(cache[n])cb(snap(n));else loadAll(n).catch(function(e){console.error(e);err&&err(e)});return function(){}}}},
     doc:function(p){var i=p.indexOf('/'),n=p.slice(0,i),id=p.slice(i+1);return {
-      set:async function(o){var v=JSON.parse(JSON.stringify(o)),em=new Date().toISOString(),loc=function(){cache[n]=cache[n]||{};cache[n][id]=v;emit(n)};
+      set:async function(o){var v=JSON.parse(JSON.stringify(o)),em=new Date().toISOString(),loc=function(){cache[n]=cache[n]||{};cache[n][id]=v;vset(n,id,em);LOC[n+'/'+id]=Date.now();emit(n)};LOC[n+'/'+id]=Date.now();
         if(!navigator.onLine||obGet().length){obAdd({op:'set',p:p,v:v,em:em});loc();if(navigator.onLine)obFlush();return}
         var r;MINE[n+'/'+id]=Date.parse(em);try{r=await SB.from('portal_docs').upsert({col:n,id:id,data:v,atualizado_em:em})}catch(x){r={error:{message:String(x&&x.message||x)}}}
         if(r.error){if(obNetErr(r.error.message)){obAdd({op:'set',p:p,v:v,em:em});loc();return}var e=new Error(r.error.message);e.code=/row-level|permission/i.test(r.error.message)?'not_granted':'erro';throw e}loc()},
-      delete:async function(){var loc=function(){if(cache[n])delete cache[n][id];emit(n)};
+      delete:async function(){var loc=function(){if(cache[n])delete cache[n][id];if(VER[n])delete VER[n][id];LOC[n+'/'+id]=Date.now();emit(n)};LOC[n+'/'+id]=Date.now();
         if(!navigator.onLine||obGet().length){obAdd({op:'del',p:p});loc();if(navigator.onLine)obFlush();return}
         var r;try{r=await SB.from('portal_docs').delete().eq('col',n).eq('id',id)}catch(x){r={error:{message:String(x&&x.message||x)}}}
         if(r.error){if(obNetErr(r.error.message)){obAdd({op:'del',p:p});loc();return}var e=new Error(r.error.message);e.code='not_granted';throw e}loc()}}}
@@ -1397,7 +1419,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.35',VERSAO_DATA='23/12/2026',VERSAO_MUDANCA='Banco de dados: transportadoras e demais arquivos em dois blocos, em ordem alfabética, com borda na opção selecionada.';
+var VERSAO='3.36',VERSAO_DATA='28/12/2026',VERSAO_MUDANCA='Menos consumo do banco: baixa só o que mudou';
 (function(){var v=document.getElementById('splver');if(v)v.textContent='versão '+VERSAO})();
 function shell(){
   $('#app').innerHTML=
@@ -1854,8 +1876,21 @@ function pubItem(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null;
     nota:notaOf(x),ult:ultAt(x),prev:prevOf(x)||'',che:isoD(a.chegada)?a.chegada:'',ret:isoD(a.retirada)?a.retirada:'',stm:a.status||''}}
 function pubBuild(){var P=buildPainel();return JSON.stringify(P.items.map(pubItem))}
 var PUBO=null,PUBN=null;
-async function pubSave(force){if(!canWrite||!db||ui.state!=='ready')return;var s;if(!force){var P0=buildPainel();if(P0===PUBO&&NOTAS===PUBN)return;PUBO=P0;PUBN=NOTAS}vincSave();try{s=pubBuild()}catch(e){return}
-  if(force||s!==PUBS){PUBS=s;try{await Store.doc('publico/painel').set({gerado_em:new Date().toISOString(),itens:JSON.parse(s)});PUBAT=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});if(force)toast('Painel público atualizado.')}catch(e){PUBS='';if(force)toast('Não foi possível atualizar o painel público.',true)}}}
+/* grava só quando o conteúdo mudou (assinatura h guardada no próprio documento, igual para todos os gestores): quem já encontra a mesma versão no banco não regrava.
+   Mudanças seguidas são juntadas: no máximo uma gravação a cada 2 minutos (cada gravação faz todo visitante baixar o painel de novo). */
+var PUBMIN=120000,PUBL=0,PUBE=0,PUBPE=false;
+async function pubSave(force,pend){if(!canWrite||!db||ui.state!=='ready')return;var s,h;
+  if(!force&&!pend){var P0=buildPainel();if(P0===PUBO&&NOTAS===PUBN)return;PUBO=P0;PUBN=NOTAS;vincSave()}
+  if(!force&&PUBPE&&!pend)return;
+  var esp=PUBL+PUBMIN-Date.now();if(!force&&pend!=='ja'&&esp>0){PUBPE=true;clearTimeout(PUBE);PUBE=setTimeout(function(){pubSave(false,true)},esp);return}
+  clearTimeout(PUBE);PUBPE=false;if(force)vincSave();
+  try{s=pubBuild();h=vincHash(JSON.parse(s).map(function(x){return JSON.stringify(x)}).sort().join('\n'))}catch(e){return}
+  if(!force){if(h===PUBS)return;PUBL=Date.now();
+    try{var r=await SB.from('portal_docs').select('h:data->>h').eq('col','publico').eq('id','painel').maybeSingle();if(!r.error&&r.data&&r.data.h===h){PUBS=h;return}}catch(e){}}
+  PUBS=h;PUBL=Date.now();try{await Store.doc('publico/painel').set({gerado_em:new Date().toISOString(),h:h,itens:JSON.parse(s)});PUBAT=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});if(force)toast('Painel público atualizado.')}
+  catch(e){PUBS='';PUBO=null;if(force)toast('Não foi possível atualizar o painel público.',true)}}
+/* saiu da aba com mudança esperando os 2 minutos: grava na hora */
+document.addEventListener('visibilitychange',function(){if(document.hidden&&PUBPE)pubSave(false,'ja')});
 /* ---------- Vínculos no banco (vinc/<id do embarque>): o resultado da conferência de cada embarque —
    CT-e da transportadora, CT-e GSM, CT-e SOL, minuta/AWB, notas fiscais, lacres, quantidades e valores.
    Grava só o que mudou, em lote. Embarque já gravado como Retirado não é reescrito. Nunca apaga. ---------- */
@@ -3495,12 +3530,14 @@ document.addEventListener('focusout',function(e){if(!ui.dirty)return;setTimeout(
   }catch(e){db=null}
   if(!db){ui.state='nodb';canWrite=false;renderHead();renderBody();SPLDONE();return}
   renderHead();
+  /* visitante e consulta: o banco só libera publico e transportadoras; as demais nem são pedidas (viriam vazias) */
+  var priv=function(n){return canWrite?Store.collection(n):{onSnapshot:function(cb){setTimeout(function(){cb({docs:[]})},0)}}};
   Store.collection('transportadoras').onSnapshot(function(s){carr={};s.docs.forEach(function(d){var x=d.data();if(x&&x.nome)carr[d.id]=x});renderCad();if(ui.up)renderPanel();if(dayKeys().length)renderBody()},function(){});
   if(canWrite)Store.collection('latam').onSnapshot(function(s){LATR={};s.docs.forEach(function(d){LATR[d.id]=d.data()||{}});roboLatamDepois();if(LV.id)renderLv();
     var ae=document.activeElement;if(ae&&ae.classList&&(ae.classList.contains('dt')||ae.classList.contains('pv')||ae.classList.contains('pin')))return;if(ui.view==='painel'||ui.view==='banco')renderSoon()},function(){});
-  Store.collection('acomp').onSnapshot(function(s){acomp={};s.docs.forEach(function(d){acomp[d.id]=d.data()||{}});roboLatamDepois();if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('dt')))renderSoon()},function(){});
-  Store.collection('regras').onSnapshot(function(s){regras={};s.docs.forEach(function(d){var x=d.data();if(x&&(x.contem||x.tipo==='gsm'))regras[d.id]=x});if(ui.cad)renderCad();if((ui.view==='transf'||ui.view==='painel')&&dayKeys().length)renderBody()},function(){});
-  Store.collection('ops').onSnapshot(function(s){ops={};s.docs.forEach(function(d){var x=d.data();if(x&&x.op)ops[d.id]=x});if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('opsel')))renderSoon()},function(){});
+  priv('acomp').onSnapshot(function(s){acomp={};s.docs.forEach(function(d){acomp[d.id]=d.data()||{}});roboLatamDepois();if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('dt')))renderSoon()},function(){});
+  priv('regras').onSnapshot(function(s){regras={};s.docs.forEach(function(d){var x=d.data();if(x&&(x.contem||x.tipo==='gsm'))regras[d.id]=x});if(ui.cad)renderCad();if((ui.view==='transf'||ui.view==='painel')&&dayKeys().length)renderBody()},function(){});
+  priv('ops').onSnapshot(function(s){ops={};s.docs.forEach(function(d){var x=d.data();if(x&&x.op)ops[d.id]=x});if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('opsel')))renderSoon()},function(){});
   if(canWrite)Store.collection('notas').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});NOTAS=o;var ae=document.activeElement;if(ae&&(ae.tagName==='TEXTAREA'||(ae.classList&&ae.classList.contains('pin'))))return;if(ui.view==='painel')renderSoon()},function(){});
   if(canWrite)setInterval(function(){pubSave(false)},20000);
   if(canWrite){Store.collection('fixo').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});FIX=o;FIXV++;renderSoon()},function(){});
@@ -3510,17 +3547,18 @@ document.addEventListener('focusout',function(e){if(!ui.dirty)return;setTimeout(
   if(canWrite)Store.collection('ign').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});IGN=o;if(ui.view==='painel')renderSoon()},function(){});
   if(canWrite)Store.collection('links').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});LINKS=o;MUTV++;renderSoon()},function(){});
   if(canWrite)Store.collection('ovr').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});OVR=o;if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('pin')))renderSoon()},function(){});
-  Store.collection('receb').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)o[d.id]=x});REC=o;RECV++;if(ui.view==='banco')renderBody();else renderSoon()},function(){});
-  Store.collection('manuais').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.data)o[d.id]=x});MAN=o;if(ui.view==='painel')renderSoon()},function(){});
-  Store.collection('codigos').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.m)o[d.id]=x});COD=o;if(ui.view==='painel')renderSoon()},function(){});
-  Store.collection('ctesol').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.minuta)o[d.id]=x});CTX=o;CTXV++;if(ui.view==='banco'||ui.view==='painel')renderSoon()},function(){});
-  Store.collection('nfbase').onSnapshot(function(s){nfb={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)nfb[d.id]=x});NFV++;if(ui.view==='banco'||ui.view==='painel')renderSoon()},function(){});
-  Store.collection('checklist').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});CKL=o;if(ui.view==='banco')renderBody()},function(){});
-  Store.collection('pendentes').onSnapshot(function(s){pend={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)pend[d.id]=x});if(ui.view==='banco')renderBody();renderLv()},function(){});
-  Store.collection('fretes').onSnapshot(function(s){var F={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)F[d.id]=x});fretes=dedupFr(F);renderNav();if(ui.up)renderPanel();if(ui.view!=='transf'||dayKeys().length)renderSoon()},function(){});
-  Store.collection('publico').onSnapshot(function(s){var x=null;s.docs.forEach(function(d){if(d.id==='painel')x=d.data()});PUB=x;PUBV++;if(canWrite){if(!PUBS&&x&&x.itens)PUBS=JSON.stringify(x.itens)}else{ui.state='ready';renderSoon();setTimeout(SPLDONE,60)}},function(){});
+  priv('receb').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)o[d.id]=x});REC=o;RECV++;if(ui.view==='banco')renderBody();else renderSoon()},function(){});
+  priv('manuais').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.data)o[d.id]=x});MAN=o;if(ui.view==='painel')renderSoon()},function(){});
+  priv('codigos').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.m)o[d.id]=x});COD=o;if(ui.view==='painel')renderSoon()},function(){});
+  priv('ctesol').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.minuta)o[d.id]=x});CTX=o;CTXV++;if(ui.view==='banco'||ui.view==='painel')renderSoon()},function(){});
+  priv('nfbase').onSnapshot(function(s){nfb={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)nfb[d.id]=x});NFV++;if(ui.view==='banco'||ui.view==='painel')renderSoon()},function(){});
+  priv('checklist').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});CKL=o;if(ui.view==='banco')renderBody()},function(){});
+  priv('pendentes').onSnapshot(function(s){pend={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)pend[d.id]=x});if(ui.view==='banco')renderBody();renderLv()},function(){});
+  priv('fretes').onSnapshot(function(s){var F={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)F[d.id]=x});fretes=dedupFr(F);renderNav();if(ui.up)renderPanel();if(ui.view!=='transf'||dayKeys().length)renderSoon()},function(){});
+  /* o gestor monta o Painel sozinho: não baixa a cópia pública */
+  if(!canWrite)Store.collection('publico').onSnapshot(function(s){var x=null;s.docs.forEach(function(d){if(d.id==='painel')x=d.data()});PUB=x;PUBV++;ui.state='ready';renderHead();renderSoon();setTimeout(SPLDONE,60)},function(){ui.state='ready';renderBody();SPLDONE()});
 
-  Store.collection('dias').onSnapshot(function(snap){
+  if(canWrite)Store.collection('dias').onSnapshot(function(snap){
     days={};snap.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)days[d.id]=cxSpot(x)});
     ui.state='ready';setTimeout(SPLDONE,60);if(ui.d&&ui.d!=='mes'&&ui.d!=='mesant'&&!days[ui.d])ui.d='';
     renderHead();renderSoon();renderCad();
