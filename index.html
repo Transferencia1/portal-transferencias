@@ -1009,20 +1009,38 @@ function obBadge(){var n=(OBQ||obGet()).length,off=!navigator.onLine,el=document
 window.addEventListener('online',function(){obBadge();setTimeout(obFlush,800)});
 window.addEventListener('offline',obBadge);
 setInterval(function(){if(obGet().length)obFlush()},20000);
+var CARREGANDO='Os dados ainda estão carregando. Aguarde alguns segundos e tente de novo.';
 var Store=(function(){
   var cache={},subs={},timer={},ch=null,VER={},LOC={};/* VER: versão (atualizado_em) de cada documento que está na tela; LOC: hora da última gravação/evento local */
   function vset(n,id,em){(VER[n]=VER[n]||{})[id]=Date.parse(em)||0}
   function snap(n){var m=cache[n]||{};return {docs:Object.keys(m).map(function(id){var v=m[id];return {id:id,data:function(){return v}}})}}
-  function emit(n){clearTimeout(timer[n]);timer[n]=setTimeout(function(){(subs[n]||[]).forEach(function(cb){try{cb(snap(n))}catch(e){console.error(e)}})},60)}
+  function emit(n){clearTimeout(timer[n]);timer[n]=setTimeout(function(){(subs[n]||[]).forEach(function(cb){try{cb(snap(n))}catch(e){console.error(e)}});if(cache[n]&&!CHEGOU[n]){CHEGOU[n]=1;verTudo()}},60)}
+  /* ---------- trava de abertura (v3.40): NADA é gravado no banco antes de todas as coleções terem chegado ----------
+     Sem ela, com a internet lenta, o portal renumerava os embarques sem ter a lista de códigos e refazia a foto dos retirados sem a planilha da transportadora (minuta e CT-e sumiam). */
+  var CHEGOU={},FECHOU=false,TUDO=false,AOFIM=[];
+  function verTudo(){if(TUDO||!FECHOU||!Object.keys(subs).every(function(n){return CHEGOU[n]}))return;TUDO=true;var L=AOFIM;AOFIM=[];L.forEach(function(f){try{f()}catch(e){console.error(e)}})}
+  function cedo(){var e=new Error('carregando');e.code='carregando';e.msg=CARREGANDO;return e}
+  /* coleção que não carregou (internet caiu, banco ocupado ou sem resposta): tenta de novo sozinha até conseguir */
+  function carrega(n,err,t){Promise.race([loadAll(n),new Promise(function(_,x){setTimeout(function(){x(new Error('sem resposta: '+n))},90000)})]).catch(function(e){console.error(e);if(!t&&err)err(e);
+    setTimeout(function(){if(!cache[n])carrega(n,err,(t||0)+1)},Math.min(20000,1500*Math.pow(2,t||0)))})}
   /* lê a coleção em páginas de 500, em ordem de id; a partir da segunda, três páginas de cada vez (mais rápido) */
-  async function loadAll(n){var all={},from=0,P=500,pg=function(f){return SB.from('portal_docs').select('id,data,atualizado_em').eq('col',n).order('id').range(f,f+P-1)},fim=false,k=1,vv={};
+  var SEQ=0,ACE={},ESP={};/* ACE: leitura mais nova já aceita de cada coleção; ESP: documentos avisados enquanto a coleção ainda carregava */
+  async function loadAll(n){var q=++SEQ,t0=Date.now(),all={},from=0,P=500,pg=function(f){return SB.from('portal_docs').select('id,data,atualizado_em').eq('col',n).order('id').range(f,f+P-1)},fim=false,k=1,vv={};
     while(!fim){var L=[];for(var i=0;i<k;i++)L.push(pg(from+i*P));var R=await Promise.all(L);R.forEach(function(r){if(r.error)throw r.error;r.data.forEach(function(x){all[x.id]=x.data;vv[x.id]=Date.parse(x.atualizado_em)||0});if(r.data.length<P)fim=true});from+=k*P;k=3}
-    cache[n]=all;VER[n]=vv;emit(n)}
-  async function loadOne(n,id){var r=await SB.from('portal_docs').select('data,atualizado_em').eq('col',n).eq('id',id).maybeSingle();if(r.error)return;cache[n]=cache[n]||{};if(r.data){cache[n][id]=r.data.data;vset(n,id,r.data.atualizado_em)}else{delete cache[n][id];if(VER[n])delete VER[n][id]}emit(n)}
+    if(ACE[n]>q)return;ACE[n]=q;
+    /* o que foi gravado ou avisado durante esta leitura é mais novo do que ela: fica como está na tela */
+    var C=cache[n];if(C)Object.keys(Object.assign({},C,all)).forEach(function(id){if(!(LOC[n+'/'+id]>=t0-3000))return;if(id in C){all[id]=C[id];vv[id]=(VER[n]||{})[id]}else delete all[id]});
+    cache[n]=all;VER[n]=vv;emit(n);var E=ESP[n];if(E){delete ESP[n];Object.keys(E).forEach(function(id){loadOne(n,id)})}}
+  /* sessão de quem edita ainda vale? (login vencido lê o banco como visitante e tudo volta vazio: vazio assim nunca apaga o que está na tela) */
+  async function logado(){if(!SESS)return true;try{var s=await SB.auth.getSession();return !!(s.data&&s.data.session)}catch(e){return false}}
+  async function loadOne(n,id){if(!cache[n]){(ESP[n]=ESP[n]||{})[id]=1;return}var r=await SB.from('portal_docs').select('data,atualizado_em').eq('col',n).eq('id',id).maybeSingle();if(r.error)return;if(!r.data&&!(await logado()))return;
+    if(r.data){cache[n][id]=r.data.data;vset(n,id,r.data.atualizado_em)}else{delete cache[n][id];if(VER[n])delete VER[n][id]}emit(n)}
   var MINE={};function listen(){if(ch)return;ch=SB.channel('portal').on('postgres_changes',{event:'*',schema:'public',table:'portal_docs'},function(p){
       var o=p.eventType==='DELETE'?p.old:p.new;if(!o||!o.col||!subs[o.col])return;
       /* eco da gravação feita por este próprio portal: o dado já está na tela, não busca nem redesenha de novo */var mk=o.col+'/'+o.id;if(p.eventType!=='DELETE'&&MINE[mk]&&Math.abs(Date.parse(o.atualizado_em)-MINE[mk])<2){delete MINE[mk];return}
       LOC[mk]=Date.now();
+      /* coleção ainda carregando: guarda o aviso e lê este documento logo depois (antes, a coleção ficava só com ele) */
+      if(!cache[o.col]){(ESP[o.col]=ESP[o.col]||{})[o.id]=1;return}
       /* visitante com a aba em segundo plano: não baixa o painel a cada mudança; baixa uma vez quando a aba voltar */
       if(o.col==='publico'&&document.hidden){PEND1[mk]=1;return}
       if(p.eventType==='DELETE'){if(cache[o.col])delete cache[o.col][o.id];if(VER[o.col])delete VER[o.col][o.id];emit(o.col)}
@@ -1033,20 +1051,21 @@ var Store=(function(){
       if(st==='SUBSCRIBED'){if(ch&&ch.__ok)refreshAll();if(ch)ch.__ok=true}})}
   /* conferência com o banco (reconexão, volta da aba): lê só a lista de versões (coleção, id, atualizado_em) e baixa apenas os documentos que mudaram.
      Comparação por diferença (não por "mais novo que"), para não depender do relógio de cada computador nem da fila offline. */
-  var RFT=0,RFB=false,RFD=false,PEND1={};
+  var RFT=0,RFT0=0,RFB=false,RFD=false,PEND1={},FIMC=null;
   function refreshAll(){clearTimeout(RFT);RFT=setTimeout(function(){confere().catch(function(e){console.warn('conferência',e)})},2000)}
-  async function confere(){if(RFB){RFD=true;return}RFB=true;var t0=Date.now();
+  async function confere(){if(RFB){RFD=true;return}RFB=true;RFT0=Date.now();var t0=Date.now();
     try{var cols=Object.keys(subs),falta=cols.filter(function(n){return !cache[n]}),ok=cols.filter(function(n){return cache[n]}),P=1000,ix={},from=0,k=1,fim=false;
       falta.forEach(function(n){loadAll(n).catch(function(){})});if(!ok.length)return;ok.forEach(function(n){ix[n]={}});
       var pg=function(f){return SB.from('portal_docs').select('col,id,atualizado_em').in('col',ok).order('col').order('id').range(f,f+P-1)};
       while(!fim){var L=[];for(var i=0;i<k;i++)L.push(pg(from+i*P));var R=await Promise.all(L);R.forEach(function(r){if(r.error)throw r.error;r.data.forEach(function(x){if(ix[x.col])ix[x.col][x.id]=Date.parse(x.atualizado_em)||0});if(r.data.length<P)fim=true});from+=k*P;k=4}
+      if(!(await logado()))throw new Error('sessão encerrada: nada foi alterado na tela');
       var fila={};obGet().forEach(function(x){fila[x.p]=1});var livre=function(n,id){var m=n+'/'+id;return !fila[m]&&!(LOC[m]>=t0-3000)};
       for(var j=0;j<ok.length;j++){var n=ok[j],V=VER[n]||{},mud=Object.keys(ix[n]).filter(function(id){return (!(id in cache[n])||V[id]!==ix[n][id])&&livre(n,id)}),foi=Object.keys(cache[n]).filter(function(id){return !(id in ix[n])&&livre(n,id)});
         if(mud.length>400){await loadAll(n);continue}
         for(var q=0;q<mud.length;q+=60){var r=await SB.from('portal_docs').select('id,data,atualizado_em').eq('col',n).in('id',mud.slice(q,q+60));if(r.error)throw r.error;
           r.data.forEach(function(x){if(livre(n,x.id)){cache[n][x.id]=x.data;vset(n,x.id,x.atualizado_em)}})}
         foi.forEach(function(id){delete cache[n][id];if(VER[n])delete VER[n][id]});if(mud.length||foi.length)emit(n)}
-    }finally{RFB=false;if(RFD){RFD=false;refreshAll()}}}
+    }finally{RFB=false;if(RFD){RFD=false;refreshAll()}else if(FIMC)setTimeout(FIMC,120)}}
   /* aba que ficou mais de 3 minutos em segundo plano: confere o banco ao voltar */
   var HID=0;document.addEventListener('visibilitychange',function(){if(document.hidden){HID=Date.now();return}var L=Object.keys(PEND1);PEND1={};L.forEach(function(m){var i=m.indexOf('/');loadOne(m.slice(0,i),m.slice(i+1))});if(HID&&Date.now()-HID>180000)refreshAll();HID=0});
   window.addEventListener('online',function(){refreshAll()});
@@ -1056,13 +1075,28 @@ var Store=(function(){
       var s=await SB.auth.getSession();SESS=s.data&&s.data.session;var cw=false;
       if(SESS){var e=await SB.rpc('portal_quem_sou');QUEM=e.data||null;cw=!!(QUEM&&QUEM.editor)}
       listen();try{await obFlush()}catch(e){}obBadge();return {ok:true,canWrite:cw}},
-    collection:function(n){return {onSnapshot:function(cb,err){(subs[n]=subs[n]||[]).push(cb);if(cache[n])cb(snap(n));else loadAll(n).catch(function(e){console.error(e);err&&err(e)});return function(){}}}},
+    collection:function(n){return {onSnapshot:function(cb,err){(subs[n]=subs[n]||[]).push(cb);if(cache[n]){cb(snap(n));CHEGOU[n]=1;verTudo()}else carrega(n,err);return function(){}}}},
+    tudo:function(){return TUDO},
+    /* conferência com o banco em andamento (a tela pode estar com parte dos dados novos): as gravações automáticas esperam ela terminar */
+    conferindo:function(){return RFB&&Date.now()-RFT0<120000},
+    fimConf:function(f){FIMC=f},
+    /* chamado depois de pedir todas as coleções; f roda uma vez, quando a última chegar */
+    fecha:function(f){if(f)AOFIM.push(f);FECHOU=true;verTudo()},
+    /* gravação automática segura: relê o documento no banco, monta o novo com fn(atual) e só grava se ninguém mexeu nele no meio (confere atualizado_em); se mexeu, relê e tenta de novo. fn devolve null = nada a gravar */
+    merge:async function(n,id,fn){if(!TUDO||!navigator.onLine||obGet().length)return null;var k=n+'/'+id,loc=function(v,em){cache[n]=cache[n]||{};cache[n][id]=v;vset(n,id,em);LOC[k]=Date.now();emit(n)};
+      for(var t=0;t<4;t++){var r=await SB.from('portal_docs').select('data,atualizado_em').eq('col',n).eq('id',id).maybeSingle();if(r.error)throw new Error(r.error.message);
+        var at=r.data?r.data.data:null,v=fn(at);if(!v){if(at&&(VER[n]||{})[id]!==Date.parse(r.data.atualizado_em))loc(at,r.data.atualizado_em);return null}
+        v=JSON.parse(JSON.stringify(v));var em=new Date().toISOString(),w;MINE[k]=Date.parse(em);
+        w=r.data?await SB.from('portal_docs').update({data:v,atualizado_em:em}).eq('col',n).eq('id',id).eq('atualizado_em',r.data.atualizado_em).select('id'):await SB.from('portal_docs').insert({col:n,id:id,data:v,atualizado_em:em}).select('id');
+        if(!w.error&&w.data&&w.data.length){loc(v,em);return v}
+        delete MINE[k];if(w.error&&!/duplicate|23505|conflict/i.test(w.error.message+' '+(w.error.code||'')))throw new Error(w.error.message)}
+      throw new Error('documento em uso: '+k)},
     doc:function(p){var i=p.indexOf('/'),n=p.slice(0,i),id=p.slice(i+1);return {
-      set:async function(o){var v=JSON.parse(JSON.stringify(o)),em=new Date().toISOString(),loc=function(){cache[n]=cache[n]||{};cache[n][id]=v;vset(n,id,em);LOC[n+'/'+id]=Date.now();emit(n)};LOC[n+'/'+id]=Date.now();
+      set:async function(o){if(!TUDO)throw cedo();var v=JSON.parse(JSON.stringify(o)),em=new Date().toISOString(),loc=function(){cache[n]=cache[n]||{};cache[n][id]=v;vset(n,id,em);LOC[n+'/'+id]=Date.now();emit(n)};LOC[n+'/'+id]=Date.now();
         if(!navigator.onLine||obGet().length){obAdd({op:'set',p:p,v:v,em:em});loc();if(navigator.onLine)obFlush();return}
         var r;MINE[n+'/'+id]=Date.parse(em);try{r=await SB.from('portal_docs').upsert({col:n,id:id,data:v,atualizado_em:em})}catch(x){r={error:{message:String(x&&x.message||x)}}}
         if(r.error){if(obNetErr(r.error.message)){obAdd({op:'set',p:p,v:v,em:em});loc();return}var e=new Error(r.error.message);e.code=/row-level|permission/i.test(r.error.message)?'not_granted':'erro';throw e}loc()},
-      delete:async function(){var loc=function(){if(cache[n])delete cache[n][id];if(VER[n])delete VER[n][id];LOC[n+'/'+id]=Date.now();emit(n)};LOC[n+'/'+id]=Date.now();
+      delete:async function(){if(!TUDO)throw cedo();var loc=function(){if(cache[n])delete cache[n][id];if(VER[n])delete VER[n][id];LOC[n+'/'+id]=Date.now();emit(n)};LOC[n+'/'+id]=Date.now();
         if(!navigator.onLine||obGet().length){obAdd({op:'del',p:p});loc();if(navigator.onLine)obFlush();return}
         var r;try{r=await SB.from('portal_docs').delete().eq('col',n).eq('id',id)}catch(x){r={error:{message:String(x&&x.message||x)}}}
         if(r.error){if(obNetErr(r.error.message)){obAdd({op:'del',p:p});loc();return}var e=new Error(r.error.message);e.code='not_granted';throw e}loc()}}}
@@ -1442,7 +1476,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.38',VERSAO_DATA='29/12/2026',VERSAO_MUDANCA='Painel: coluna Performance (No Prazo / Com Atraso) no lugar de Atendimento';
+var VERSAO='3.40',VERSAO_DATA='29/12/2026',VERSAO_MUDANCA='Segurança: nada é gravado antes de o portal terminar de carregar; o código EMB nunca muda e a foto dos retirados nunca é trocada sozinha';
 (function(){var v=document.getElementById('splver');if(v)v.textContent='versão '+VERSAO})();
 function shell(){
   $('#app').innerHTML=
@@ -1617,7 +1651,7 @@ function upOpts(){
 }
 /* quadro de envio como pop-up sobre a página (fundo translúcido) */
 function closeUp(){if(ui.busy||ui.tbusy)return;ui.up=false;ui.rpend=null;ui.pend=null;ui.tpend=null;ui.npend=null;ui.msg='';ui.err=false;PROG=null;renderPanel();var b=$('#pup');if(b){b.setAttribute('aria-expanded','false');b.focus()}}
-function renderPanel(){
+function renderPanel(){if(ui.up&&canWrite&&!ui.busy&&!ui.tbusy&&!prontoOuAvisa())ui.up=false;
   var el=$('#panel');
   if(!ui.up||!canWrite){el.innerHTML='';el.className='';el.removeAttribute('role');document.body.classList.remove('nomove');return}
   var busy=ui.busy||ui.tbusy,first=el.className!=='pmodal';el.className='pmodal';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','uptitle');document.body.classList.add('nomove');
@@ -1854,7 +1888,7 @@ function dDif(a,b){return Math.round((Date.UTC(+a.slice(0,4),+a.slice(5,7)-1,+a.
 /* cache do Painel: só recalcula o casamento GSM × transportadoras quando os dados mudam
    (novo snapshot do banco troca o objeto; alterações locais aumentam MUTV) */
 var MUTV=0,BPC=null,PQT=0;
-var COD={},CODN={},CODT=0;
+var COD={},CODOK=false,CODN={},CODT=0;/* CODOK: a lista de códigos já chegou (sem ela nenhum número é mostrado nem criado) */
 /* fretes lançados à mão no modo Editor: manuais/<id> = {data, origem, destino, sacas, caixas, peso, volumes, lacres, obs, operacao, transportadora, minuta, cte, criado_em}
    previsão, chegada, retirada, status e valor ficam no acompanhamento (acomp/m_<id>), como nas outras linhas */
 var MAN={};
@@ -1888,8 +1922,16 @@ var numBR=function(v){var t=String(v==null?'':v).replace(/R\$|\s/g,'');if(!t)ret
 var FNOME={d:'Data',o:'Origem',de:'Destino',t:'Transportadora',sac:'Sacas',cx:'Caixas',pg:'Peso',vg:'Total volumes',lac:'Lacres',obs:'Obs',min:'Minuta',docs:'CT-e'};
 var MF={d:'data',o:'origem',de:'destino',sac:'sacas',cx:'caixas',pg:'peso',vg:'volumes',lac:'lacres',obs:'obs',t:'transportadora',min:'minuta',docs:'cte'},MFN={sac:1,cx:1,pg:1,vg:1};
 /* grava os números novos de cada dia (só quem pode editar; quem só vê enxerga os mesmos números calculados) */
-function saveCodes(){clearTimeout(CODT);CODT=setTimeout(function(){if(!canWrite||!db)return;var N=CODN;CODN={};Object.keys(N).forEach(function(d){var C=COD[d]||{m:{},n:0},m=Object.assign({},C.m||{}),mx=+C.n||0;
-  Object.keys(N[d]).forEach(function(o){if(!m[o]){m[o]=N[d][o];if(N[d][o]>mx)mx=N[d][o]}});Store.doc('codigos/'+d).set({m:m,n:mx,atualizado_em:new Date().toISOString()}).catch(function(){})})},600)}
+function saveCodes(){clearTimeout(CODT);CODT=setTimeout(codGrava,600)}
+/* o número de um embarque NUNCA muda: relê o dia no banco e só acrescenta quem ainda não tem número (o que está no banco sempre vale); dois embarques nunca ficam com o mesmo */
+function codJunta(at,novos){var m=Object.assign({},(at&&at.m)||{}),mx=+(at&&at.n)||0;Object.keys(m).forEach(function(o){if(m[o]>mx)mx=m[o]});
+  var L=Object.keys(novos).filter(function(o){return !m[o]}).sort(function(a,b){return novos[a]-novos[b]});if(!L.length)return null;L.forEach(function(o){m[o]=++mx});
+  return {m:m,n:mx,atualizado_em:new Date().toISOString()}}
+var CODG=false;
+async function codGrava(){if(!canWrite||!db||!podeGrav())return;if(CODG)return saveCodes();if(!navigator.onLine||obGet().length){clearTimeout(CODT);CODT=setTimeout(codGrava,15000);return}
+  var N=CODN,ds=Object.keys(N);CODN={};if(!ds.length)return;CODG=true;
+  try{for(var i=0;i<ds.length;i++)await (function(d){return Store.merge('codigos',d,function(at){return codJunta(at,N[d])})})(ds[i])}
+  catch(e){console.warn('códigos',e);BPC=null/* não gravou: tenta de novo no próximo desenho */}finally{CODG=false}}
 /* ---------- Painel público: cópia do Painel só com os campos liberados (sem valor, valor/kg, SLA, conferência e CT-e GSM).
    O gestor gera e grava em publico/painel; visitante e consulta leem só essa cópia (o banco bloqueia o resto). ---------- */
 var PUB=null,PUBV=0,PUBP=null,PUBS='',PUBT=0,PUBAT='';
@@ -1902,7 +1944,7 @@ var PUBO=null,PUBN=null;
 /* grava só quando o conteúdo mudou (assinatura h guardada no próprio documento, igual para todos os gestores): quem já encontra a mesma versão no banco não regrava.
    Mudanças seguidas são juntadas: no máximo uma gravação a cada 2 minutos (cada gravação faz todo visitante baixar o painel de novo). */
 var PUBMIN=120000,PUBL=0,PUBE=0,PUBPE=false;
-async function pubSave(force,pend){if(!canWrite||!db||ui.state!=='ready')return;var s,h;
+async function pubSave(force,pend){if(!canWrite||!db||ui.state!=='ready')return;if(!(force?prontoOuAvisa():podeGrav()))return;var s,h;
   if(!force&&!pend){var P0=buildPainel();if(P0===PUBO&&NOTAS===PUBN)return;PUBO=P0;PUBN=NOTAS;vincSave()}
   if(!force&&PUBPE&&!pend)return;
   var esp=PUBL+PUBMIN-Date.now();if(!force&&pend!=='ja'&&esp>0){PUBPE=true;clearTimeout(PUBE);PUBE=setTimeout(function(){pubSave(false,true)},esp);return}
@@ -1933,12 +1975,12 @@ function vincItem(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,RM=NFC.r||
     conferencia:String(confTag(x)).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim(),
     vinculado_por:x.manual?'manual':(x.gsm&&x.cte?'conferencia':(x.gsm?'planilha GSM':'planilha da transportadora'))}}
 async function vincLoad(){var m={},r0={},from=0,P=1000;
-  for(;;){var r=await SB.from('portal_docs').select('id,h:data->>h,st:data->>status').eq('col','vinc').range(from,from+P-1);if(r.error)throw r.error;
+  for(;;){var r=await SB.from('portal_docs').select('id,h:data->>h,st:data->>status').eq('col','vinc').order('id').range(from,from+P-1);if(r.error)throw r.error;
     r.data.forEach(function(x){m[x.id]=x.h||'';if(x.st==='Retirado')r0[x.id]=1});if(r.data.length<P)break;from+=P}
   VINH=m;VINR=r0}
-async function vincSave(){if(!canWrite||!db||ui.state!=='ready')return;if(VINRUN){VINDE=true;return}VINRUN=true;
+async function vincSave(){if(!canWrite||!db||ui.state!=='ready'||!podeGrav())return;if(VINRUN){VINDE=true;return}VINRUN=true;
   try{if(!VINH)await vincLoad();var P=buildPainel(),em=new Date().toISOString(),up=[],seen={};
-    P.items.forEach(function(x){var id=x.oid;if(!id||x._pub||seen[id]||VINR[id])return;seen[id]=1;var it;try{it=vincItem(x)}catch(e){return}
+    P.items.forEach(function(x){var id=x.oid;if(!id||x._pub||seen[id]||VINR[id]||!codOk(x))return;seen[id]=1;var it;try{it=vincItem(x)}catch(e){return}
       var h=vincHash(JSON.stringify(it));if(VINH[id]===h)return;it.h=h;it.gravado_em=em;up.push({col:'vinc',id:id,data:it,atualizado_em:em})});
     for(var i=0;i<up.length;i+=200){var lote=up.slice(i,i+200),r=await SB.from('portal_docs').upsert(lote);if(r.error)break;
       lote.forEach(function(u){VINH[u.id]=u.data.h;if(u.data.status==='Retirado')VINR[u.id]=1})}
@@ -1950,19 +1992,27 @@ function pubPainel(){if(PUBP&&PUBP.v===PUBV)return PUBP.P;var L=((PUB&&PUB.itens
   var P={items:L,groups:[]};PUBP={v:PUBV,P:P};return P}
 /* gravações automáticas (códigos EMB, reserva/registro dos retirados, painel público, resultados do robô LATAM)
    só acontecem logo depois de subir planilha ou de Salvar alterações no modo Editar — nunca sozinhas */
-var GRV=0,ROBOP={};
-function liberaGrav(){GRV=Date.now()+90000;setTimeout(function(){var P=buildPainel();if(Object.keys(CODN).length)saveCodes();fixoSync(P.items);
-  Object.keys(ROBOP).forEach(function(id){var b=ROBOP[id];delete ROBOP[id];Store.doc('acomp/'+id).set(b).catch(function(){})});pubSave(false);roboLatamDepois()},300)}
-/* v2.60: voltam as regras de gravação de antes (automáticas); o portão fica sempre aberto */
-var podeGrav=function(){return true};
+var GRV=0;
+function liberaGrav(){GRV=Date.now()+90000;setTimeout(function(){var P=buildPainel();if(Object.keys(CODN).length)saveCodes();fixoSync(P.items);pubSave(false);roboLatamDepois()},300)}
+/* v3.40: as gravações automáticas só começam quando TODAS as coleções chegaram do banco */
+var BLOQ=false,podeGrav=function(){if(!db||!Store.tudo())return false;if(Store.conferindo()){BLOQ=true;return false}return true};
+function prontoOuAvisa(){if(db&&Store.tudo())return true;toast(CARREGANDO,true);return false}
+/* número já está no banco? (vínculo e foto só saem com o número definitivo) */
+function codOk(x){var C=COD[x.d];return !!(C&&C.m&&C.m[x.oid])}
 var MERGE={},FIX={},FIXV=0,FXBUSY=false,FIXK=['d','o','de','t','sac','cx','vg','vt','pg','pt','psac','pcx','lac','obs','min','cte','fr','op','cli','docs','tr','gsm','manual','fdate','ia','code','codeN'];
 /* grava a foto dos embarques retirados e a identificação de reserva (k2) no acompanhamento — em segundo plano, uma vez por embarque */
-var FXLAST={};
+var FXLAST={},FXDEL={};/* FXDEL: foto sendo apagada para ser refeita (edição de um retirado) */
 function fixoSync(L){if(!canWrite||FXBUSY||ui.state!=='ready'||!podeGrav())return;var q=[],agora=Date.now(),ok=function(k){if(FXLAST[k]&&agora-FXLAST[k]<300000)return false;FXLAST[k]=agora;return true};Object.keys(MERGE).forEach(function(id){if(ok('m|'+id))q.push({c:'acomp',id:id,d:MERGE[id]});delete MERGE[id]});
   L.forEach(function(x){if(x._orf||!x.oid)return;var a=acomp[x.oid];
-    if(x.k2&&a&&!a.k2&&ok('k|'+x.oid))q.push({c:'acomp',id:x.oid,d:Object.assign({},a,{k2:x.k2})});
-    if(a&&a.retirada&&!FIX[x.oid]){var sn={};FIXK.forEach(function(k){if(x[k]!==undefined&&x[k]!==null)sn[k]=x[k]});var d={oid:x.oid,k2:x.k2||'',em:new Date().toISOString(),snap:sn};FIX[x.oid]=d;q.push({c:'fixo',id:x.oid,d:d})}});
-  if(!q.length)return;FIXV++;FXBUSY=true;FXQ=Date.now()+600000;(async function(){for(var i=0;i<q.length;i++){try{await Store.doc(q[i].c+'/'+q[i].id).set(q[i].d);if(q[i].c==='acomp')acomp[q[i].id]=q[i].d}catch(e){}}FXBUSY=false;FXQ=Date.now()+2500;clearTimeout(FXQT);FXQT=setTimeout(renderSoon,2600)})()}
+    if(x.k2&&a&&!a.k2&&ok('k|'+x.oid))q.push({c:'acomp',id:x.oid,k2:x.k2});
+    if(a&&a.retirada&&!FIX[x.oid]&&codOk(x)){var sn={};FIXK.forEach(function(k){if(x[k]!==undefined&&x[k]!==null)sn[k]=x[k]});var d={oid:x.oid,k2:x.k2||'',em:new Date().toISOString(),snap:sn};FIX[x.oid]=d;q.push({c:'fixo',id:x.oid,d:d})}});
+  if(!q.length)return;FIXV++;FXBUSY=true;FXQ=Date.now()+600000;(async function(){for(var i=0;i<q.length;i++){var w=q[i];try{
+      /* foto: só cria se o banco ainda não tem (a que existe nunca é trocada sozinha) */
+      if(w.c==='fixo'){if(FXDEL[w.id]){await FXDEL[w.id];delete FXDEL[w.id]}await (function(w){return Store.merge('fixo',w.id,function(at){return at&&at.snap?null:w.d})})(w)}
+      /* identificação de reserva: entra por cima do acompanhamento que está no banco, sem mexer em datas e status */
+      else if(w.k2){var na=await (function(w){return Store.merge('acomp',w.id,function(at){return at&&!at.k2?Object.assign({},at,{k2:w.k2}):null})})(w);if(na)acomp[w.id]=na}
+      /* herança do registro antigo: só entra se o banco ainda não tem registro deste embarque */
+      else await (function(w){return Store.merge('acomp',w.id,function(at){return at?null:w.d})})(w)}catch(e){}}FXBUSY=false;FXQ=Date.now()+2500;clearTimeout(FXQT);FXQT=setTimeout(renderSoon,2600)})()}
 function buildPainel(){if(!canWrite)return pubPainel();var k=[days,fretes,REC,acomp,regras,ops,nfb,carr,COD,MAN,OVR,LINKS,NFV,MUTV,CTXV,FIXV,hojeISO()];
   if(BPC&&BPC.k.length===k.length&&BPC.k.every(function(v,i){return v===k[i]}))return BPC.v;
   CODN={};var v=latSacas(upT(applyOvr(buildPainel0())));BPC={k:k,v:v};if(podeGrav()){if(Object.keys(CODN).length)saveCodes();setTimeout(function(){fixoSync(v.items)},1500)}return v}
@@ -2055,7 +2105,7 @@ function buildPainel0(){
   var OIDS={};items.forEach(function(x){if(x.oid)OIDS[x.oid]=(OIDS[x.oid]||0)+1});
   var kBase=function(k){return String(k||'').split('#')[0]},KBN={};items.forEach(function(x){if(x.k2){var b=kBase(x.k2);KBN[b]=(KBN[b]||0)+1}});
   var ADOT={},podeAdotar=function(x,id){return !!id&&id!==x.oid&&!OIDS[id]&&!ADOT[id]&&!acomp[x.oid]&&!FIX[x.oid]&&KBN[kBase(x.k2)]===1};
-  items.forEach(function(x){var al=altOf(x);if(!al||al===x.oid||OIDS[al]||ADOT[al]||acomp[x.oid]||!temData(acomp[al]))return;ADOT[al]=1;var a=acomp[x.oid]||{},b=acomp[al],nb=String(b.atualizado_em||'')>String(a.atualizado_em||'');
+  if(!db||Store.tudo())items.forEach(function(x){var al=altOf(x);if(!al||al===x.oid||OIDS[al]||ADOT[al]||acomp[x.oid]||!temData(acomp[al]))return;ADOT[al]=1;var a=acomp[x.oid]||{},b=acomp[al],nb=String(b.atualizado_em||'')>String(a.atualizado_em||'');
     var m=nb?Object.assign({},a,b):Object.assign({},b,a);/* só grava se algum campo realmente mudar (comparação campo a campo, sem a data de atualização) */if(!Object.keys(m).some(function(k){return k!=='atualizado_em'&&k!=='k2'&&JSON.stringify(m[k])!==JSON.stringify(a[k])}))return;if(a.k2)m.k2=a.k2;m.atualizado_em=new Date().toISOString();acomp[x.oid]=m;MERGE[x.oid]=m});
   var usados={};
   items.forEach(function(x){
@@ -2074,7 +2124,7 @@ function buildPainel0(){
   Object.keys(FIX).forEach(function(id){var F=FIX[id];if(!F||!F.snap||usados[id])return;if(F.snap.cte&&usados['cte|'+F.snap.t+'|'+F.snap.cte])return;if(F.k2&&items.some(function(x){return x.k2===F.k2}))return;
     var x=Object.assign({},F.snap,{oid:id,src:{col:'fixo',id:id,i:0},g:null,_fixo:1,_orf:1});items.push(x)});
   var byD={};items.forEach(function(x){(byD[x.d]=byD[x.d]||[]).push(x)});
-  Object.keys(byD).forEach(function(d){var C=COD[d]||{m:{},n:0},m=C.m||{},mx=+C.n||0,L=byD[d];
+  if(!CODOK)items.forEach(function(x){x.code='';x.codeN=0});else Object.keys(byD).forEach(function(d){var C=COD[d]||{m:{},n:0},m=C.m||{},mx=+C.n||0,L=byD[d];
     var rk=function(x){return x.rec?1:x.gsm?0:2};L.sort(function(a,b){return (rk(a)-rk(b))||(a.gsm?a.src.i-b.src.i:String(a.t).localeCompare(String(b.t))||String(a.src.id).localeCompare(String(b.src.id))||a.src.i-b.src.i)});
     L.forEach(function(x){var n=m[x.oid];if(!n){n=++mx;(CODN[d]=CODN[d]||{})[x.oid]=n}else if(n>mx)mx=n;x.code='EMB'+d.slice(8,10)+d.slice(5,7)+n;x.codeN=n})});
   var XM=ctxMap();items.forEach(function(x){x.o=semUF(x.o);x.de=semUF(x.de);var a=acomp[x.oid];if(a&&a.minuta)x.min=a.minuta;x.tk=a&&a.ticket||'';var cx=ctxDocs(x,XM);if(cx){x.docs=cx.ctes.join(' ');x.xml=cx}x.cat=x.g?grpStatus(x.g):(x.tr==='Chegada SP'?'chegada':'outro');x.nf=nfOf(x.docs);x.nfq=x.nf?qtdOf(x.docs):null;x.nfp=x.nf?nfPares(x.docs):[];x.cliente=x.nf?cliOf(x.docs):'';x._fr0=x.fr;if(a&&typeof a.valor==='number')x.fr=a.valor});
@@ -2169,7 +2219,7 @@ async function painelDoSave(auto){if(AS.busy)return;var n=pcount();if(!n){AS.t=D
   try{r=await painelSaveAll()}catch(e){AS.busy=false;AS.quiet=0;toast(e&&e.msg?e.msg:'Não foi possível salvar.',true);return}
   Object.keys(snap).forEach(function(k){if(ui.pchg[k]===snap[k])delete ui.pchg[k]});
   liberaGrav();
-  /* embarque retirado editado por você: a foto é refeita com os dados novos */Object.keys(snap).forEach(function(k){if(FIX[k]){delete FIX[k];FIXV++;Store.doc('fixo/'+k).delete().catch(function(){})}});
+  /* embarque retirado editado por você: a foto é refeita com os dados novos */Object.keys(snap).forEach(function(k){if(FIX[k]){delete FIX[k];FIXV++;FXDEL[k]=Store.doc('fixo/'+k).delete().catch(function(){})}});
   document.querySelectorAll('#tPainel .pend-c').forEach(function(e){if(e.dataset)e.dataset.o=e.value;e.classList.remove('pend-c')});
   AS.busy=false;AS.t=Date.now()+AS_MS;ui.pe=true;pBar();
   var sc=(r.semcol||[]).map(function(f){return FNOME[f]||f});
@@ -2637,7 +2687,7 @@ if($('#pcols'))$('#pcols').onclick=function(){openCols(this)};
   document.querySelectorAll('[data-pv]').forEach(function(b){b.onclick=function(){ui.pv=b.dataset.pv;ui.pl=0;renderBody()}});
   /* gestor: botão Editar no cartão abre o embarque na Tabela, no modo Editar */
   document.querySelectorAll('.acard .acopy').forEach(function(b){b.onclick=function(e){e.stopPropagation();/* minuta LATAM (957-XXXXXXXX): copia só os números depois do 957- */var c=String(b.dataset.min||'').trim().replace(/^957\s*-\s*/,''),ok=function(){toast('Minuta '+c+' copiada.')};try{navigator.clipboard.writeText(c).then(ok,function(){toast('Minuta '+c)})}catch(x){toast('Minuta '+c)}};b.onkeydown=function(e){e.stopPropagation()}});
-  document.querySelectorAll('.acard .aedit').forEach(function(b){b.onclick=function(e){e.stopPropagation();var x=ACL[+b.dataset.ae];if(!x)return;
+  document.querySelectorAll('.acard .aedit').forEach(function(b){b.onclick=function(e){e.stopPropagation();var x=ACL[+b.dataset.ae];if(!x||!prontoOuAvisa())return;
     ui.pv='tab';ui.pe=true;ui.pfoc=x.oid;ui.pfocn=x.code||'';ui.pfocSig=filtSig();ui.pl=0;renderBody();
     setTimeout(function(){var tr=document.querySelector('#tPainel tr[data-oid="'+(window.CSS&&CSS.escape?CSS.escape(x.oid||''):x.oid)+'"]');if(!tr)return;tr.scrollIntoView({behavior:'smooth',block:'center'});tr.classList.add('aflash');setTimeout(function(){tr.classList.remove('aflash')},2200);var f=tr.querySelector('input.pin,select');if(f)f.focus({preventScroll:true})},60)};b.onkeydown=function(e){e.stopPropagation()}});
   document.querySelectorAll('.acard[data-ai]').forEach(function(c){var op=function(){var x=ACL[+c.dataset.ai];if(x)acompModal(x)};c.onclick=op;c.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();op()}}});
@@ -2657,7 +2707,7 @@ if($('#pcols'))$('#pcols').onclick=function(){openCols(this)};
   if(window.__pmIO){window.__pmIO.disconnect();window.__pmIO=null}if($('#pmore')){$('#pmore').onclick=function(){ui.pl+=PGS();renderBody()};/* carrega mais linhas sozinho ao chegar perto do fim da lista (no modo Editar só pelo botão) */if(window.IntersectionObserver&&!(ui.pe&&canWrite)){if(window.__pmIO)window.__pmIO.disconnect();window.__pmIO=new IntersectionObserver(function(es){if(es.some(function(e){return e.isIntersecting})){window.__pmIO.disconnect();var y=window.scrollY;ui.pl+=PGS();renderBody();window.scrollTo(0,y)}},{rootMargin:'500px'});window.__pmIO.observe($('#pmore'))}};if(ui.pe&&canWrite){if(MORE_IO){MORE_IO.disconnect();MORE_IO=null}}else autoMore('pmore');
   PARTIAL.tPainel=list.length>ui.pl?function(){ui.pl=Math.max(ui.pl,list.length);renderBody()}:null;
 
-  document.querySelectorAll('[data-pm]').forEach(function(b){b.onclick=function(){if(b.dataset.pm==='0'&&pcount()){toast('Salve ou descarte as alterações pendentes antes de voltar para Visualização.',true);return}ui.pe=b.dataset.pm==='1';if(!ui.pe){ui.pfoc='';ui.pfocn='';ui.pv='acomp'}if(!ui.pe)ui.recNew={};ui.pl=0;AS.t=Date.now()+AS_MS;if(!ui.pe&&ui.up){ui.up=false;ui.pend=null;ui.tpend=null;ui.npend=null;ui.msg='';renderPanel()}renderBody()}});
+  document.querySelectorAll('[data-pm]').forEach(function(b){b.onclick=function(){if(b.dataset.pm==='1'&&!prontoOuAvisa())return;if(b.dataset.pm==='0'&&pcount()){toast('Salve ou descarte as alterações pendentes antes de voltar para Visualização.',true);return}ui.pe=b.dataset.pm==='1';if(!ui.pe){ui.pfoc='';ui.pfocn='';ui.pv='acomp'}if(!ui.pe)ui.recNew={};ui.pl=0;AS.t=Date.now()+AS_MS;if(!ui.pe&&ui.up){ui.up=false;ui.pend=null;ui.tpend=null;ui.npend=null;ui.msg='';renderPanel()}renderBody()}});
   var shown=list.slice(0,ui.pl);
   /* modo Editor: alterações ficam pendentes até "Salvar alterações" */
   var upd=function(){var n=pcount(),c=$('#pcnt');if(c)c.textContent=n?n+(n>1?' alterações pendentes':' alteração pendente'):'Nenhuma alteração pendente';if($('#psave'))$('#psave').disabled=!n;if($('#pdisc'))$('#pdisc').disabled=!n};
@@ -3388,11 +3438,17 @@ async function roboLatamManual(){if(!canWrite||RMAN)return;
     roboLatamDepois();if(ui.view==='painel')renderBody()}
   catch(e){clearInterval(tick);set('');console.error(e);toast('O robô LATAM não respondeu. Tente de novo em alguns minutos.',true)}}
 function roboLatamDepois(){if(!canWrite)return;clearTimeout(RTIM);RTIM=setTimeout(function(){roboLatamRodar().catch(function(e){console.error('robô LATAM',e)})},1500)}
-async function roboLatamRodar(){if(RBUSY||!canWrite)return;RBUSY=true;var nGrav=0;
+async function roboLatamRodar(){if(RBUSY||!canWrite||!podeGrav())return;RBUSY=true;var nGrav=0;
   try{var P=buildPainel(),h=hojeISO(),lim=new Date(Date.now()-15*864e5).toISOString().slice(0,10),novos=[],seen={};
     for(var i=0;i<P.items.length;i++){var x=P.items[i],n=awbN(x.min);if(!x.ia||!n)continue;var r=LATR[n],a=acomp[x.oid]||{};
       /* aplicação no acompanhamento */
       if(!r||r.status!=='ok'||!r.situacao||r.situacao==='REVISÃO MANUAL'||!r.consultado_em||r.destino_portal!==x.ia||a.robo_em===r.consultado_em)continue;
+      if(!podeGrav())break;
+      if(!nGrav++)FXQ=Date.now()+600000;try{var nb=await (function(x,r){return Store.merge('acomp',x.oid,function(at){return roboAplica(x,r,at||{})})})(x,r);if(nb)acomp[x.oid]=nb}catch(e){console.error(e)}}
+    if(novos.length&&(podeGrav()||RMAN))await roboLatamPedir(novos);
+  }finally{RBUSY=false;if(nGrav){FXQ=Date.now()+1500;clearTimeout(FXQT);FXQT=setTimeout(renderSoon,1600)}}}
+/* o que o robô muda no acompanhamento "a" do embarque x com a resposta r (null = já aplicado) */
+function roboAplica(x,r,a){if(a.robo_em===r.consultado_em)return null;
       var b=Object.assign({},a);
       /* chegada só se o evento que a gerou foi na estação de destino do embarque (ex.: RCF em PVH); evento na origem (GRU) nunca vira chegada */
       var noDest=function(ev){var m=/ · ([A-Z]{3})(?: · | ·$|$)/.exec(String(ev||''));return !!(m&&m[1]===x.ia)};
@@ -3401,11 +3457,7 @@ async function roboLatamRodar(){if(RBUSY||!canWrite)return;RBUSY=true;var nGrav=
       if(r.retirada&&!isoD(a.retirada)&&(!b.chegada||b.chegada<=r.retirada))b.retirada=r.retirada;
       var st=ST_ROBO[r.situacao]||'';if(r.situacao==='RETIRADO'&&!isoD(b.retirada))st='Retirado';/* Disponível para retira só vem pela data de chegada (Recebido do voo no destino); sem chegada o status fica no automático */
       if(!/^(Cancelar|Cancelado|Extravio)$/.test(a.status||'')&&(!a.status||a.status===a.robo_st)){if(st)b.status=st;else delete b.status;b.robo_st=st}
-      b.robo_em=r.consultado_em;b.robo_sit=r.situacao;b.atualizado_em=new Date().toISOString();
-      if(!podeGrav()&&!RMAN){acomp[x.oid]=b;ROBOP[x.oid]=b;continue}
-      if(!nGrav++)FXQ=Date.now()+600000;try{await Store.doc('acomp/'+x.oid).set(b);acomp[x.oid]=b}catch(e){console.error(e)}}
-    if(novos.length&&(podeGrav()||RMAN))await roboLatamPedir(novos);
-  }finally{RBUSY=false;if(nGrav){FXQ=Date.now()+1500;clearTimeout(FXQT);FXQT=setTimeout(renderSoon,1600)}}}
+      b.robo_em=r.consultado_em;b.robo_sit=r.situacao;b.atualizado_em=new Date().toISOString();return b}
 /* Banco: Base Renasoft, como foi enviada (cada envio pode ser excluído) */
 function renderBancoNF(srcs){
   var el=$('#body'),q=nh(ui.bq),ups={};Object.keys(nfb).forEach(function(id){var d=nfb[id],u=ups[d.up]=ups[d.up]||{up:d.up,arquivo:d.arquivo,em:d.enviado_em,docs:[],n:0};u.docs.push(d);u.n+=d.linhas.length});
@@ -3614,7 +3666,7 @@ document.addEventListener('focusout',function(e){if(!ui.dirty)return;setTimeout(
   if(canWrite)Store.collection('ovr').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});OVR=o;if(ui.view==='painel'&&!(document.activeElement&&document.activeElement.classList.contains('pin')))renderSoon()},function(){});
   priv('receb').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)o[d.id]=x});REC=o;RECV++;if(ui.view==='banco')renderBody();else renderSoon()},function(){});
   priv('manuais').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.data)o[d.id]=x});MAN=o;if(ui.view==='painel')renderSoon()},function(){});
-  priv('codigos').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.m)o[d.id]=x});COD=o;if(ui.view==='painel')renderSoon()},function(){});
+  priv('codigos').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.m)o[d.id]=x});COD=o;CODOK=true;if(ui.view==='painel')renderSoon()},function(){});
   priv('ctesol').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data();if(x&&x.minuta)o[d.id]=x});CTX=o;CTXV++;if(ui.view==='banco'||ui.view==='painel')renderSoon()},function(){});
   priv('nfbase').onSnapshot(function(s){nfb={};s.docs.forEach(function(d){var x=d.data();if(x&&x.linhas)nfb[d.id]=x});NFV++;if(ui.view==='banco'||ui.view==='painel')renderSoon()},function(){});
   priv('checklist').onSnapshot(function(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()||{}});CKL=o;if(ui.view==='banco')renderBody()},function(){});
@@ -3628,6 +3680,9 @@ document.addEventListener('focusout',function(e){if(!ui.dirty)return;setTimeout(
     ui.state='ready';setTimeout(SPLDONE,60);if(ui.d&&ui.d!=='mes'&&ui.d!=='mesant'&&!days[ui.d])ui.d='';
     renderHead();renderSoon();renderCad();
   },function(){ui.state='ready';renderBody();SPLDONE()});
+  /* tudo pedido; quando a última coleção chegar, o portal refaz o Painel uma vez e só então numera, guarda fotos, vínculos e a cópia pública */
+  if(canWrite){Store.fimConf(function(){if(BLOQ){BLOQ=false;BPC=null;PUBO=null;renderSoon();roboLatamDepois()}});
+    Store.fecha(function(){BPC=null;PUBO=null;renderSoon();roboLatamDepois()})}
 })();
 })();
 </script>
