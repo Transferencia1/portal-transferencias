@@ -270,10 +270,6 @@ html.amopen body{overflow:hidden}
 :root[data-theme="light"] .stabs button:hover,:root[data-theme="light"] .nav button:hover,:root[data-theme="light"] .pfseg button:hover,:root[data-theme="light"] .seg button:hover,:root[data-theme="light"] .linkb:hover{color:var(--fg);text-shadow:.45px 0 0 currentColor,-.15px 0 0 currentColor}
 /* cabeçalho das fontes do Banco com borda; checklist recolhível */
 .bsrc{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px}@media(max-width:1200px){.bsrc{grid-template-columns:minmax(0,1fr)}}
-.bsb{border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;background:var(--surface)}.bsb h3{margin:0 0 10px;font-size:14px;font-weight:800}
-.bsl{display:flex;flex-wrap:wrap;gap:6px}
-.bso{font:inherit;font-size:13.5px;font-weight:700;color:var(--muted);background:none;border:1.5px solid transparent;border-radius:10px;padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
-.bso:hover{color:var(--fg);background:var(--bg)}.bso.on{color:var(--fg);border-color:var(--red);background:var(--red-soft)}.bso:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .ckchev{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--bg);transition:transform .2s}
 .ckchev svg{width:14px;height:14px}
 .ckt[aria-expanded="false"] .ckchev{transform:rotate(-90deg)}
@@ -393,7 +389,6 @@ td.act{white-space:nowrap}
 #tBanco td{white-space:nowrap;max-width:360px;overflow:hidden;text-overflow:ellipsis}
 #tBanco td:has(input){overflow:visible}
 input.bin{font:inherit;font-size:13px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg);width:100%;min-width:90px}
-.bsrc{margin-bottom:12px}
 .bsrc .note{font-family:var(--sans);font-variant-numeric:tabular-nums;display:inline-block;min-width:22px;padding:1px 7px;margin-left:4px;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:600;line-height:16px;text-align:center;color:var(--muted);background:var(--surface)}
 .card.pend{margin-bottom:16px}
 .card.pend a{color:var(--red-fg);font-weight:700}
@@ -926,7 +921,35 @@ th[aria-sort=descending] .sorti{opacity:1;color:var(--red-fg,#c0262d)}th[aria-so
 /* v2.24 — aviso "só o embarque" dentro do bloco Embarques */
 .pfocb{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#fff4e5;border:1px solid #f3c98b;color:#8a4b00;font-size:12.5px}
 .pfocb svg{width:14px;height:14px}.pfocb .linkb{margin-left:4px;font-size:12.5px;color:#8a4b00}
-#toast .tclose{margin-left:14px;background:none;border:0;color:inherit;font:inherit;font-size:20px;line-height:1;cursor:pointer;opacity:.85;vertical-align:middle}#toast .tclose:hover{opacity:1}#toast.bad{display:flex;align-items:center;gap:4px}#toast.bad.show{pointer-events:auto}.lnkp{max-width:620px}.lnkl{display:grid;gap:8px;max-height:46vh;overflow:auto;margin:12px 0}.lnki{display:grid;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font:inherit;cursor:pointer}.lnki:hover,.lnki:focus{border-color:var(--red);outline:none;box-shadow:0 0 0 3px rgba(213,43,55,.12)}.lnki span{font-size:12px;color:var(--muted)}.mdel.xlnk:hover{background:#2563eb;color:#fff}.mdel.xunl:hover{background:#b45309;color:#fff}#tPainel td.lac{min-width:0;max-width:96px}#tPainel td.lac input.pin{width:92px!important}#tPainel td.wr{min-width:0;max-width:110px}#tPainel td.wr input.pin{width:104px!important}#tPainel td.mnc{max-width:100px;overflow:hidden;text-overflow:ellipsis;padding-left:6px!important;padding-right:6px!important}#tPainel td.mnc input.pin{width:88px!important}#tPainel thead th.thmn{padding-left:4px!important;padding-right:4px!important}#tPainel thead th.thmn .thic{margin-right:3px}#tPainel thead th.thmn .fbtn{margin-left:2px!important}#tPainel .nftot{font-weight:800}#tPainel .nfqw .lplus{margin-left:4px}#tPainel td.nfqc{text-align:right}#tPainel td.nfqc .lacw{justify-content:flex-end}#tPainel td.nfqc .lacw.open{max-width:260px}</style>
+#toast .tclose{margin-left:14px;background:none;border:0;color:inherit;font:inherit;font-size:20px;line-height:1;cursor:pointer;opacity:.85;vertical-align:middle}#toast .tclose:hover{opacity:1}#toast.bad{display:flex;align-items:center;gap:4px}#toast.bad.show{pointer-events:auto}.lnkp{max-width:620px}.lnkl{display:grid;gap:8px;max-height:46vh;overflow:auto;margin:12px 0}.lnki{display:grid;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font:inherit;cursor:pointer}.lnki:hover,.lnki:focus{border-color:var(--red);outline:none;box-shadow:0 0 0 3px rgba(213,43,55,.12)}.lnki span{font-size:12px;color:var(--muted)}.mdel.xlnk:hover{background:#2563eb;color:#fff}.mdel.xunl:hover{background:#b45309;color:#fff}#tPainel td.lac{min-width:0;max-width:96px}#tPainel td.lac input.pin{width:92px!important}#tPainel td.wr{min-width:0;max-width:110px}#tPainel td.wr input.pin{width:104px!important}#tPainel td.mnc{max-width:100px;overflow:hidden;text-overflow:ellipsis;padding-left:6px!important;padding-right:6px!important}#tPainel td.mnc input.pin{width:88px!important}#tPainel thead th.thmn{padding-left:4px!important;padding-right:4px!important}#tPainel thead th.thmn .thic{margin-right:3px}#tPainel thead th.thmn .fbtn{margin-left:2px!important}#tPainel .nftot{font-weight:800}#tPainel .nfqw .lplus{margin-left:4px}#tPainel td.nfqc{text-align:right}#tPainel td.nfqc .lacw{justify-content:flex-end}#tPainel td.nfqc .lacw.open{max-width:260px}/* Banco de dados: menu lateral + conteúdo */
+.bly{display:grid;grid-template-columns:264px minmax(0,1fr);gap:20px;align-items:start}.bmn{min-width:0}.bmn>.tools{margin-bottom:12px}
+.bsd{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.bsd h2{margin:20px 0 6px;padding:10px 12px;font-size:16px;font-weight:800;background:var(--bg);border-radius:8px 8px 0 0;border-bottom:2px solid var(--red)}
+.bsl{display:flex;flex-direction:column;gap:2px}
+.bso{font:inherit;font-size:14px;font-weight:500;color:var(--fg);background:none;border:1px solid transparent;border-radius:10px;min-height:38px;padding:4px 12px;cursor:pointer;display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;text-align:left}
+.bso.bup0{min-height:44px;font-weight:700}.bsn{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.bso:hover{background:var(--bg)}.bso.on{font-weight:700;border-color:var(--red);background:var(--red-soft)}.bso:focus-visible,.bnm:focus-visible,.btab:focus-visible,.bopc summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.tag.ama{background:#fdf0d5;color:#8a5300;border-color:transparent;text-transform:none;letter-spacing:0;font-size:12px}
+.bhd{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:16px}.bhd h1{margin:0;font-size:25px;font-weight:800;line-height:1.2}.bhd p{margin:4px 0 0;color:var(--muted)}
+.bac{display:flex;gap:8px;position:relative}.bac .btn{display:inline-flex;align-items:center;gap:7px}
+.bopc summary{list-style:none;cursor:pointer;width:42px;height:100%;min-height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.bopc summary::-webkit-details-marker{display:none}
+.bopc>div{position:absolute;right:0;top:calc(100% + 6px);z-index:12;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.bopc button{font:inherit;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--red-fg);background:none;border:0;border-radius:8px;min-height:42px;padding:0 14px;cursor:pointer}.bopc button:hover{background:var(--bg)}
+.pastas.btabs{gap:4px;border-bottom:1px solid var(--line)}
+.btab{font:inherit;font-weight:700;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;min-height:44px;padding:3px 14px 0;cursor:pointer}.btab span{font-weight:500;font-variant-numeric:tabular-nums}.btab:hover,.btab.on{color:var(--fg)}.btab.on{border-bottom-color:var(--red)}
+.bcd{margin-bottom:18px}.bch{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line)}.bch h3{margin:0;font-size:17px;font-weight:700}
+.bcn{padding:11px 16px;border-bottom:1px solid var(--line)}
+.brs{min-width:720px;width:100%}.brs td,.brs th{white-space:nowrap}.bnm{font:inherit;font-weight:700;color:var(--fg);background:none;border:0;padding:0;min-height:24px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}.bnm:hover{text-decoration-color:var(--red)}
+.bsp{color:#8a5300;font-weight:600}
+.cktab .ckd b,.cktab .ckd small{display:block}.cktab .ckd small{color:var(--muted);font-size:12px;margin-top:3px}.cktab .ckd .ckall{margin:7px 0 0}.cktab th,.cktab td{text-align:left!important}.cktab th{white-space:normal!important}.cktab th:first-child,.cktab td:first-child{padding-left:16px}
+.cktab .cka{margin:0;display:inline-flex;align-items:stretch;gap:6px}.cktab .cka .ckb{justify-content:center;min-height:32px;white-space:nowrap}
+.cktab .ckb.up{color:#8a5300;background:#fdf0d5;border-color:#c98a1a}.cktab .ckb.up:hover{background:#c98a1a;border-color:#c98a1a;color:#1c1300}
+.cktab .cke{display:inline-flex;flex-direction:column;align-items:center;gap:4px}.ckv{display:inline-flex;align-items:center;gap:5px;color:var(--ok);font-weight:700;font-size:13px}.ckv svg{width:13px;height:13px}.cktab .ckund{font:inherit;font-size:12px;min-height:24px}
+.cks{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:12.5px}.cks .ckun{display:inline-grid;place-items:center;width:26px;height:26px;border:0;border-radius:6px;background:none;color:var(--fg);cursor:pointer;padding:0}.cks .ckun:hover{background:var(--bg)}.cks .ckun svg{width:12px;height:12px}
+:root[data-theme="dark"] .tag.ama,:root[data-theme="dark"] .cktab .ckb.up{background:#36290f;color:#f2b84b}:root[data-theme="dark"] .cktab .ckb.up:hover{background:#f2b84b;color:#1c1300}:root[data-theme="dark"] .bsp{color:#f2b84b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag.ama,:root:not([data-theme="light"]) .cktab .ckb.up{background:#36290f;color:#f2b84b}:root:not([data-theme="light"]) .cktab .ckb.up:hover{background:#f2b84b;color:#1c1300}:root:not([data-theme="light"]) .bsp{color:#f2b84b}}
+@media (max-width:980px){.bly{grid-template-columns:minmax(0,1fr)}.bsl{flex-direction:row;flex-wrap:wrap;gap:6px}.bsl .bso{width:auto}}
+</style>
 <div id="splash" role="status" aria-live="polite" aria-label="Carregando o Portal de Transferências"><img class="splogo" src="icone-192.png" alt="GSM" width="64" height="64" onerror="this.style.visibility='hidden'"><div class="spbar"><i id="splashbar"></i></div><div class="spver" id="splver"></div></div>
 <style>#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:var(--bg,#f3f4f6);transition:opacity .22s ease,visibility .22s}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
@@ -1287,7 +1310,7 @@ function cliCurto(v){var o=[];String(v||'').split(' · ').forEach(function(n){va
 function cliOf(docs){if(!docs)return '';var M=nfMap(),R2=NFC.r||{},out=[];String(docs).split(/[\s;,]+/).filter(Boolean).forEach(function(t){var k=numK(t.split('-')[0]);if(!M[k])return;var v=R2[k];if(v&&out.indexOf(v)<0)out.push(v)});return out.join(' · ')}
 /* notas fiscais de uma linha do painel: procura cada número da coluna CT-e GSM no Nº CTRC da base */
 function nfOf(docs){if(!docs)return '';var m=nfMap(),out=[];String(docs).split(/[\s;,]+/).filter(Boolean).forEach(function(t){/* CT-e GSM pode vir com dígito (ex.: 41224-1): o dígito é ignorado e a busca usa só o número */var v=m[numK(t.split('-')[0])];if(v)String(v).split(/[\s;,\/]+/).filter(Boolean).forEach(function(n){n=n.replace(/^0+(?=\d)/,'');if(out.indexOf(n)<0)out.push(n)})});return out.join(' ')}
-var db=null,canWrite=false,days={},ui={view:'painel',ckc:true,pst:'',pchg:{},po:'',bs:'_base',bd:'',bq:'',be:null,bdel:null,bl:150,bmsg:'',berr:false,pd:'',pq:'',pc:'',pk:'',pl:0,up:false,ukind:'',tq:'',tc:'',td:'',tt:'',tl:1000,tpend:null,tname:'',tmsg:'',terr:false,tbusy:false,cad:false,m:'',d:'',t:'',q:'',pend:null,msg:'',err:false,busy:false,state:'loading'};
+var db=null,canWrite=false,days={},ui={view:'painel',ckc:true,pst:'',pchg:{},po:'',bs:'_up',bd:'',bq:'',be:null,bdel:null,bl:150,bmsg:'',berr:false,pd:'',pq:'',pc:'',pk:'',pl:0,up:false,ukind:'',tq:'',tc:'',td:'',tt:'',tl:1000,tpend:null,tname:'',tmsg:'',terr:false,tbusy:false,cad:false,m:'',d:'',t:'',q:'',pend:null,msg:'',err:false,busy:false,state:'loading'};
 
 /* ---------- planilha ---------- */
 /* leitura genérica: devolve {cols:[títulos], rows:[[células como texto]]} preservando o formato da planilha */
@@ -1419,7 +1442,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.36',VERSAO_DATA='28/12/2026',VERSAO_MUDANCA='Menos consumo do banco: baixa só o que mudou';
+var VERSAO='3.37',VERSAO_DATA='29/12/2026',VERSAO_MUDANCA='Banco de dados com menu lateral, tela Atualizar Banco e Desfazer envio no checklist';
 (function(){var v=document.getElementById('splver');if(v)v.textContent='versão '+VERSAO})();
 function shell(){
   $('#app').innerHTML=
@@ -1642,7 +1665,7 @@ async function save(){
     ui.t='';ui.pend=null;ui.msg='Planilha salva. Todos que abrirem o portal já veem os embarques.';ui.err=false;PROG={p:100,t:'Planilha salva no portal.'};
     savedPop('GSM · relatório de embarques<br>'+ks.map(function(d){return br(d)+': '+stTxt(mm[d].st,'embarque')}).join('<br>'),prev);
   }catch(x){PROG={p:100,t:'Não foi possível salvar.',err:true};ui.err=true;ui.msg=(x&&x.code==='not_granted')?'Você não tem permissão para subir planilhas.':'Não foi possível salvar'+(x&&x.code?' ('+x.code+')':'')+'.'}
-  ui.busy=false;if(!ui.err&&ui.view==='banco'){ui.bs='_base'}renderPanel();renderHead();renderBody();
+  ui.busy=false;if(!ui.err&&ui.view==='banco'&&ui.bs!=='_up'){ui.bs='_base'}renderPanel();renderHead();renderBody();
 }
 async function saveNF(){
   ui.busy=true;ui.msg='Salvando…';ui.err=false;PROG={p:3,t:'Salvando no portal…'};renderPanel();creep();
@@ -1951,6 +1974,9 @@ function buildPainel0(){
   var P1=[],moved={};
   /* 0º passo: vínculos feitos à mão valem antes de tudo — a linha da transportadora fica presa ao embarque escolhido e não entra em outra conferência */
   var LKD={};Object.keys(LINKS).forEach(function(gid){var L=LINKS[gid];if(!L||!L.f||!L.cte||!fretes[L.f])return;var fd0=fretes[L.f].data;(LKD[fd0]=LKD[fd0]||{})[String(L.cte)]=gid});
+  /* a planilha GSM do dia saiu do portal (ex.: envio desfeito), mas a da transportadora ficou: a linha dela continua presa ao embarque RETIRADO daquele dia (foto) —
+     não reabre o embarque nem entra na conferência de outro */
+  Object.keys(FIX).forEach(function(id){var S=FIX[id]&&FIX[id].snap;if(!S||!S.cte||id.indexOf('g_')!==0||days[id.slice(2,12)])return;var fid=slug(S.t)+'_'+(S.fdate||S.d),x=fretes[fid];if(!x)return;used[fid+'|'+S.cte]=1;(LKD[x.data]=LKD[x.data]||{})[String(S.cte)]=id});
   Object.keys(days).sort().forEach(function(d){
     /* embarques marcados como desconsiderados (acomp.ignorar) ficam fora do Painel e da conferência */
     var L0=days[d].linhas,KB0=keysB(L0),L=[],KB=[],SI=[];L0.forEach(function(r,i){var id='g_'+d+'_'+slug(KB0[i]);if(acomp[id]&&acomp[id].ignorar)return;L.push(r);KB.push(KB0[i]);SI.push(i)});
@@ -2721,7 +2747,7 @@ function ckFontes(){var L=upOpts().filter(function(x){return controleOf(x.id)===
   L.sort(function(a,b){var ia=CKORD.indexOf(a.id),ib=CKORD.indexOf(b.id);ia=ia<0?99:ia;ib=ib<0?99:ib;return ia-ib||a.nome.localeCompare(b.nome)});
   return [{id:'_base',nome:'Planilha GSM'},{id:'_rec',nome:'Recebimento GSM'}].concat(L).concat([{id:'_nf',nome:'Renasoft'}])}
 /* só dias úteis (seg a sex): padrão = últimos 5 dias úteis, contando hoje se for dia útil */
-function ckDias(){var n=new Date(),out=[],p=ui.ckp||'pend',util=function(x){var w=x.getDay();return w>0&&w<6},iso=function(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function ckDias(p0){var n=new Date(),out=[],p=p0||ui.ckp||'pend',util=function(x){var w=x.getDay();return w>0&&w<6},iso=function(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
   if(p==='mes'||p==='mesant'){var a=new Date(n.getFullYear(),n.getMonth()-(p==='mesant'?1:0),1),z=p==='mes'?n:new Date(n.getFullYear(),n.getMonth(),0);for(var x=new Date(z);x>=a;x.setDate(x.getDate()-1))if(util(x))out.push(iso(x));return out}
   /* padrão: dia útil anterior + dias úteis anteriores que ainda têm pendência (desde o primeiro dia com planilha no portal) */
   var ini=Object.keys(days).concat(Object.keys(fretes).map(function(k){return k.slice(k.lastIndexOf('_')+1)})).sort()[0]||'';
@@ -2731,17 +2757,59 @@ function ckDias(){var n=new Date(),out=[],p=ui.ckp||'pend',util=function(x){var 
 function ckEstado(d,f){if(f==='_rec'){if(REC[d])return {s:'ok',t:REC[d].arquivo}}else if(f==='_base'){if(days[d])return {s:'ok',t:days[d].arquivo}}else if(f==='_nf'){var r=renaDias();if(r[d])return {s:'ok',t:r[d]}}
   else{var x=fretes[f+'_'+d];if(x)return {s:'ok',t:x.arquivo};var pd=pend[f+'_'+d];if(pd)return {s:'ok',t:pd.arquivo+' (aguardando volumes)'}}
   var c=CKL[d];if(c&&c.sem&&c.sem[f])return {s:'sem'};return {s:'pend'}}
-function bancoTop(){var F=ckFontes(),D=ckDias(),wd=['dom','seg','ter','qua','qui','sex','sáb'],pendD=0;
-  var rows=D.map(function(d){var es=F.map(function(f){return ckEstado(d,f.id)}),np=es.filter(function(e){return e.s==='pend'}).length,dt=new Date(d+'T12:00:00');if(np)pendD++;
-    return '<tr class="'+(np?'':'ckok')+'"><td class="mono">'+br(d)+' <span class="muted">'+wd[dt.getDay()]+'</span></td>'+es.map(function(e,i){var f=F[i];
-      if(e.s==='ok')return '<td class="ckc"><span class="ck ok" title="'+esc(e.t||'Enviada')+'">'+ico('ok')+'Enviada</span></td>';
-      if(e.s==='sem')return '<td class="ckc"><span class="ck sem">'+ico('ban')+'Sem embarque'+(canWrite?'<button type="button" class="ckx ckun" data-d="'+d+'" data-f="'+esc(f.id)+'" data-v="0" aria-label="Desfazer sem embarque" title="Desfazer">'+ico('x')+'</button>':'')+'</span></td>';
-      return '<td class="ckc"><span class="ck pend">'+ico('clock')+'Pendente</span>'+(canWrite?'<span class="cka"><button type="button" class="ckb up" data-ckup="'+esc(f.id)+'" title="Subir a planilha deste dia">'+ico('pub')+'Subir</button><button type="button" class="ckb ckx" data-d="'+d+'" data-f="'+esc(f.id)+'" data-v="1" title="Marcar que não houve embarque neste dia">'+ico('ban')+'Sem embarque</button></span>':'')+'</td>'}).join('')+
-      '<td class="n"><b>'+(F.length-np)+'/'+F.length+'</b>'+(np&&canWrite?' <button type="button" class="ckb ckall" data-d="'+d+'" title="Marcar todas as pendentes deste dia como sem embarque (ex.: feriado)">'+ico('cal')+'Dia sem embarque</button>':'')+'</td></tr>'}).join('');
+function ckTemPend(){var F=ckFontes();return ckDias('pend').some(function(d){return F.some(function(f){return ckEstado(d,f.id).s==='pend'})})}
+function ckCard(pend0){var F=ckFontes(),D=ckDias(),wd=['dom','seg','ter','qua','qui','sex','sáb'];
+  var rows=D.map(function(d){var es=F.map(function(f){return ckEstado(d,f.id)}),np=es.filter(function(e){return e.s==='pend'}).length,dt=new Date(d+'T12:00:00');
+    return '<tr><td class="ckd"><b>'+br(d)+'</b><small>'+wd[dt.getDay()]+' · '+(F.length-np)+'/'+F.length+' completas</small>'+(np&&canWrite?'<button type="button" class="ckb ckall" data-d="'+d+'" title="Marcar todas as pendentes deste dia como sem embarque (ex.: feriado)">Dia sem embarque</button>':'')+'</td>'+es.map(function(e,i){var f=F[i],q=esc(f.nome)+' de '+br(d),at=' data-d="'+d+'" data-f="'+esc(f.id)+'"';
+      if(e.s==='ok')return '<td><span class="cke"><span class="ckv" title="'+esc(e.t||'Enviada')+'">'+ico('ok')+'Enviada</span>'+(canWrite?'<button type="button" class="linkb ckund"'+at+' aria-label="Desfazer envio: '+q+'">Desfazer</button>':'')+'</span></td>';
+      if(e.s==='sem')return '<td><span class="cks">Sem embarque'+(canWrite?'<button type="button" class="ckx ckun"'+at+' data-v="0" aria-label="Desfazer sem embarque: '+q+'" title="Desfazer">'+ico('x')+'</button>':'')+'</span></td>';
+      return '<td>'+(canWrite?'<span class="cka"><button type="button" class="ckb up" data-ckup="'+esc(f.id)+'" aria-label="Subir '+q+'">Subir</button><button type="button" class="ckb ckx"'+at+' data-v="1" aria-label="Marcar sem embarque: '+q+'">Sem embarque</button></span>':'<span class="ck pend">Pendente</span>')+'</td>'}).join('')+'</tr>'}).join('');
   var per=[['pend','Dia anterior + pendentes'],['mes','Este mês (dias úteis)'],['mesant','Mês passado (dias úteis)']].map(function(o){return '<option value="'+o[0]+'"'+((ui.ckp||'pend')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('');
-  var ub=bkUlt();return '<div class="btools">'+(canWrite?'<button class="btn ghost" id="bkb" title="'+(ub?'Último backup baixado neste navegador: '+esc(new Date(ub).toLocaleString('pt-BR')):'Nenhum backup baixado neste navegador ainda')+'">'+ico('save')+'Baixar backup</button><label class="btn ghost bkr" title="Restaurar a partir de um arquivo de backup">'+ico('undo')+'Restaurar<input type="file" id="bkr" accept=".json,application/json" hidden></label><button class="btn ghost" id="cadb" aria-pressed="'+!!ui.cad+'">'+ico('rule')+'Regras</button><button class="btn" id="bup"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v3h11v-3"/></svg>Subir planilha</button>':'')+'</div>'+
-    '<div class="card ckcard'+(ui.ckc?' fech':'')+'"><div class="ckhead"><button type="button" class="ckt" aria-expanded="'+!ui.ckc+'"><span class="ckchev" aria-hidden="true">'+ico('more')+'</span><b>Checklist de envios</b> <span class="'+(pendD?'tag pend':'tag')+'">'+(pendD?pendD+(pendD>1?' dias com pendência':' dia com pendência'):'Tudo em dia')+'</span>'+(ui.ckc?'<span class="note ckhint">Clique para ver os dias</span>':'')+'</button><span class="grow"></span><select id="ckp" class="sm" aria-label="Período do checklist">'+per+'</select></div>'+
-    (ui.ckc?'':'<div class="note">Enviada aparece sozinho quando a planilha daquele dia está no portal. Nos dias sem embarque de uma transportadora, marque “Sem embarque”.</div><div class="tablebox" style="max-height:380px;min-height:0"><table class="cktab"><thead><tr><th>Dia</th>'+F.map(function(f){return '<th>'+esc(f.nome)+'</th>'}).join('')+'<th class="n">Total</th></tr></thead><tbody>'+rows+'</tbody></table></div>')+'</div>'}
+  return '<section class="card bcd"><div class="bch"><h3>Checklist de envios</h3><span class="tag'+(pend0?' ama':'')+'">'+(pend0?'Pendente':'Tudo em dia')+'</span><span class="grow"></span><select id="ckp" class="sm" aria-label="Período do checklist">'+per+'</select></div>'+
+    '<div class="note bcn">“Enviada” aparece sozinho quando a planilha do dia está no portal. Se não houve carga, marque “Sem embarque”.</div><div class="tablebox" style="max-height:460px;min-height:0"><table class="cktab"><thead><tr><th>Dia</th>'+F.map(function(f){return '<th>'+esc(f.nome)+'</th>'}).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>'}
+/* ---------- Desfazer o envio de UM dia de uma planilha (pelo checklist): só as linhas daquele dia saem; os outros dias, mesmo do mesmo arquivo, não mudam.
+   Datas, status, anotações e ajustes dos embarques continuam guardados pela identidade do embarque e voltam se a planilha for enviada de novo. Retirados continuam pela foto (fixo). ---------- */
+function nfDiaFn(doc){var i=(doc.cols||[]).map(nh).indexOf('data');return function(r){var m=i>=0&&/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(r.raw[i]||''));return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):i<0?String(doc.enviado_em||'').slice(0,10):''}}
+function ckAlvo(d,f){var A={arq:[],n:0,ops:[]},add=function(doc,n){if(doc.arquivo&&A.arq.indexOf(doc.arquivo)<0)A.arq.push(doc.arquivo);A.n+=n};
+  if(f==='_nf'){Object.keys(nfb).forEach(function(id){var doc=nfb[id],dia=nfDiaFn(doc),fica=doc.linhas.filter(function(r){return dia(r)!==d}),k=doc.linhas.length-fica.length;if(!k)return;add(doc,k);A.ops.push({p:'nfbase/'+id,v:fica.length?Object.assign({},doc,{linhas:fica}):null})});return A}
+  (f==='_base'?[['dias/'+d,days[d]]]:f==='_rec'?[['receb/'+d,REC[d]]]:[['fretes/'+f+'_'+d,fretes[f+'_'+d]],['pendentes/'+f+'_'+d,pend[f+'_'+d]]]).forEach(function(x){if(x[1]){add(x[1],(x[1].linhas||[]).length);A.ops.push({p:x[0],v:null})}});return A}
+function ckDesfaz(d,f){var A=ckAlvo(d,f),F=ckFontes().filter(function(x){return x.id===f})[0],nm=F?F.nome:nice(upName(f));if(!A.ops.length){toast('Não há planilha de '+nm+' neste dia.');return}
+  if(LV.run&&LV.run===f+'_'+d){toast('O robô está consultando os volumes desta planilha. Aguarde terminar.',true);return}
+  var o=document.createElement('div');o.id='delpop';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','delT');
+  o.innerHTML='<div class="card panel"><div class="delic" aria-hidden="true">'+ico('undo')+'</div><h3 id="delT">Desfazer o envio de '+esc(nm)+' de '+br(d)+'?</h3>'+
+    '<ul class="dell">'+A.arq.map(function(a){return '<li style="overflow-wrap:anywhere"><b>'+esc(a)+'</b></li>'}).join('')+'<li>Dia '+br(d)+' · '+fmt(A.n)+(A.n===1?' linha':' linhas')+'</li></ul>'+
+    '<div class="delw"><b>Só as linhas de '+br(d)+' saem do portal</b>, e a planilha volta para pendente neste dia.'+(f==='_nf'?' As notas fiscais desse dia deixam de aparecer nos embarques.':f==='_base'?' Os embarques desse dia ainda em aberto ficam só com os dados da transportadora.':' Os embarques desse dia perdem os dados desta planilha.')+'</div>'+
+    '<div class="note">Os outros dias não mudam, mesmo que tenham vindo no mesmo arquivo. Os embarques já retirados continuam. Chegada, status e anotações ficam guardados e voltam se você subir a planilha de novo.</div>'+
+    '<div class="msg" id="delm"></div><div class="row"><button class="btn delok" id="delok">'+ico('undo')+'Desfazer envio</button><button class="btn ghost" id="delno">'+ico('x')+'Cancelar</button></div></div>';
+  document.body.appendChild(o);var busy=false,fechar=function(){if(!busy)o.remove()};$('#delno').onclick=fechar;o.onclick=function(e){if(e.target===o)fechar()};o.onkeydown=function(e){if(e.key==='Escape')fechar()};$('#delno').focus();
+  $('#delok').onclick=async function(){busy=true;this.disabled=true;$('#delno').disabled=true;$('#delm').textContent='Desfazendo…';
+    try{/* relê na hora de gravar: usa o que está no portal agora */var B=ckAlvo(d,f);for(var i=0;i<B.ops.length;i++){var x=B.ops[i];if(x.v)await Store.doc(x.p).set(x.v);else await Store.doc(x.p).delete()}
+      busy=false;o.remove();MUTV++;toast('Envio de '+nm+' de '+br(d)+' desfeito.');renderBody()}
+    catch(e){busy=false;this.disabled=false;$('#delno').disabled=false;$('#delm').textContent=e&&e.code==='not_granted'?'Você não tem permissão para desfazer envios.':'Não foi possível desfazer. Confira a internet e tente de novo.'}}}
+/* ---------- Banco de dados: menu à esquerda (Atualizar Banco · Plataformas · Transportadoras · Ferramentas) e o conteúdo à direita ---------- */
+function bcCnt(srcs){var cnt={};srcs.forEach(function(sx){cnt[sx.id]=sx.id==='_xml'?Object.keys(CTX).length:sx.id==='_nf'?Object.keys(nfb).reduce(function(a,k){return a+nfb[k].linhas.length},0):bancoDocs(sx.id).reduce(function(a,x){return a+x.doc.linhas.length},0)+manOf(sx.id).length});return cnt}
+function bcGrp(srcs){var o=function(L){return L.sort(function(a,b){return a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'})})};return {p:o(srcs.filter(function(x){return x.id.charAt(0)==='_'})),t:o(srcs.filter(function(x){return x.id.charAt(0)!=='_'}))}}
+function bcUlt(id){var m='',v=function(e){if(e&&String(e)>m)m=String(e)};if(id==='_nf')Object.keys(nfb).forEach(function(k){v(nfb[k].enviado_em)});else if(id==='_xml')Object.keys(CTX).forEach(function(k){v(CTX[k].importado_em)});else{bancoDocs(id).forEach(function(x){v(x.doc.enviado_em)});manOf(id).forEach(function(r){v(r.m.criado_em)})}
+  var d=m?new Date(m):null;return d&&!isNaN(d)?d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}
+var BCINF={_base:['Planilha diária da GSM','Planilha'],_rec:['Cargas recebidas em São Paulo','Planilha'],_nf:['CTRC e notas fiscais','Planilha'],_xml:['CT-e da SOL lidos do e-mail','Automático']};
+function bcInf(x){return BCINF[x.id]||[modalOf(x.nome)||'Sem modal',controleOf(x.id)==='sistema'?'Planilha':'Lançamento manual']}
+/* abre o layout; o conteúdo da tela vem logo depois, dentro de .bmn (o navegador fecha as duas divs no fim) */
+function bancoLay(srcs,cnt){var G=bcGrp(srcs),pd=ckTemPend(),up=ui.bs==='_up',ub=bkUlt();
+  var bl=function(t,L){return L.length?'<h2>'+t+'</h2><div class="bsl" role="group" aria-label="'+t+'">'+L.map(function(x){var on=x.id===ui.bs;return '<button type="button" class="bso'+(on?' on':'')+'" data-bs="'+esc(x.id)+'"'+(on?' aria-current="page"':'')+'><span>'+esc(x.nome)+'</span><span class="bsn">'+fmt(cnt[x.id])+'</span></button>'}).join('')+'</div>':''};
+  var h='<div class="bly"><aside class="bsd" aria-label="Banco de dados"><button type="button" class="bso bup0'+(up?' on':'')+'" data-bs="_up"'+(up?' aria-current="page"':'')+'><span>Atualizar Banco</span>'+(pd?'<span class="tag ama">Pendente</span>':'')+'</button>'+bl('Plataformas',G.p)+bl('Transportadoras',G.t)+
+    (canWrite?'<h2>Ferramentas</h2><div class="bsl"><button type="button" class="bso" id="cadb" aria-pressed="'+!!ui.cad+'">Regras</button><button type="button" class="bso" id="bkb" title="'+(ub?'Último backup baixado neste navegador: '+esc(new Date(ub).toLocaleString('pt-BR')):'Nenhum backup baixado neste navegador ainda')+'">Baixar backup</button><button type="button" class="bso" id="bkrb" title="Restaurar a partir de um arquivo de backup">Restaurar backup</button><input type="file" id="bkr" accept=".json,application/json" hidden></div>':'')+'</aside><div class="bmn">';
+  var x=srcs.filter(function(y){return y.id===ui.bs})[0],isT=x&&x.id.charAt(0)!=='_',bf=isT?ui.bf||'emb':'emb',I=x?bcInf(x):null,ult=x?bcUlt(x.id):'';
+  var ac=!canWrite||ui.bs==='_xml'?'':bf==='fat'?'<button type="button" class="btn" data-abre="fatf">'+UPSVG+'Subir fatura</button>':bf==='prz'?'<button type="button" class="btn" data-abre="przf">'+UPSVG+'Subir prazos</button>':'<button type="button" class="btn" id="bup">'+UPSVG+'Subir planilha</button>';
+  var dn=!x?'':ui.bs==='_base'?'da GSM':ui.bs==='_rec'?'do Recebimento GSM':ui.bs==='_nf'?'da Renasoft':'de '+x.nome;
+  h+='<div class="bhd"><div><h1>'+(up?'Atualizar Banco':esc(x?x.nome:''))+'</h1><p>'+(up?'Envie as planilhas do dia e veja o que falta':esc(I[0]+' · '+I[1].toLowerCase()+(ult?' · último envio em '+ult:' · nenhum envio ainda')))+'</p></div><div class="bac">'+ac+
+    (canWrite&&x&&ui.bs!=='_xml'?'<details class="bopc"><summary aria-label="Mais opções" title="Mais opções"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="3" cy="9" r="1.7"/><circle cx="9" cy="9" r="1.7"/><circle cx="15" cy="9" r="1.7"/></svg></summary><div><button type="button" id="bdelall">'+ico('trash')+'Apagar tudo '+esc(dn)+'</button></div></details>':'')+'</div></div>';
+  if(isT)h+=pastaCards(ui.bs,cnt[ui.bs]);return h}
+/* tela inicial do Banco: checklist e o resumo de cada fonte */
+function renderBancoUp(srcs,cnt){var G=bcGrp(srcs),h=bancoLay(srcs,cnt),nome=function(x){return '<td><button type="button" class="bnm" data-bs="'+esc(x.id)+'">'+esc(x.nome)+'</button></td>'},M='<span class="muted">—</span>',ul=function(id){var u=bcUlt(id);return '<td>'+(u?esc(u):M)+'</td>'};
+  h+=ckCard(ckTemPend());
+  h+='<section class="card bcd"><div class="bch"><h3>Plataformas</h3></div><div class="tablebox" style="max-height:none;min-height:0"><table class="brs"><thead><tr><th>Nome</th><th>Conteúdo</th><th>Entrada</th><th>Último envio</th><th class="n">Registros</th></tr></thead><tbody>'+G.p.map(function(x){var I=bcInf(x);return '<tr>'+nome(x)+'<td>'+esc(I[0])+'</td><td>'+I[1]+'</td>'+ul(x.id)+'<td class="n">'+fmt(cnt[x.id])+'</td></tr>'}).join('')+'</tbody></table></div></section>';
+  h+='<section class="card bcd"><div class="bch"><h3>Transportadoras</h3></div><div class="tablebox" style="max-height:none;min-height:0"><table class="brs"><thead><tr><th>Nome</th><th>Modal</th><th>Entrada</th><th>Último envio</th><th class="n">Embarques</th><th class="n">Faturas</th><th class="n">Prazos</th></tr></thead><tbody>'+G.t.map(function(x){var I=bcInf(x),nf=fatDocs(x.id).length,P=PRAZ[x.id],np=P&&P.linhas?P.linhas.length:0;return '<tr>'+nome(x)+'<td>'+esc(I[0])+'</td><td>'+I[1]+'</td>'+ul(x.id)+'<td class="n">'+fmt(cnt[x.id])+'</td><td class="n">'+(nf||M)+'</td><td class="n">'+(np?fmt(np):'<span class="bsp">Sem prazo</span>')+'</td></tr>'}).join('')+'</tbody></table></div></section>';
+  $('#body').innerHTML=h;bindBanco()}
 async function ckMarca(list,v){var by={};list.forEach(function(x){(by[x.d]=by[x.d]||[]).push(x.f)});
   try{await Promise.all(Object.keys(by).map(function(d){var c=Object.assign({},(CKL[d]||{}).sem||{});by[d].forEach(function(f){if(v)c[f]=true;else delete c[f]});return Store.doc('checklist/'+d).set({sem:c,atualizado_em:new Date().toISOString()})}))}
   catch(e){toast(e&&e.code==='not_granted'?'Você não tem permissão para marcar o checklist.':'Não foi possível salvar o checklist.',true)}}
@@ -2765,9 +2833,10 @@ function bkRestaurar(file){var rd=new FileReader();rd.onload=function(){var B;tr
     for(var i=0;i<L.length;i++){m.textContent='Restaurando '+(i+1)+' de '+L.length+'…';var r=await SB.from('portal_docs').upsert({col:L[i].col,id:L[i].id,data:L[i].data,atualizado_em:new Date().toISOString()});if(r.error)er++;else ok++}
     m.textContent='Pronto: '+ok+' restaurados'+(er?', '+er+' com erro':'')+'. Recarregando…';setTimeout(function(){location.reload()},1500)}};
   rd.readAsText(file)}
-function bindCk(){bindManDel();if($('#bdelall'))$('#bdelall').onclick=function(){apagaTransp(ui.bs)};if($('#bkb'))$('#bkb').onclick=function(){bkBaixar(this)};if($('#bkr'))$('#bkr').onchange=function(e){var f=e.target.files[0];e.target.value='';if(f)bkRestaurar(f)};if($('#cadb'))$('#cadb').onclick=function(){ui.cad=!ui.cad;this.setAttribute('aria-pressed',ui.cad);renderCad()};if($('#bup'))$('#bup').onclick=function(){ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel()};
+function bindCk(){bindManDel();if($('#bdelall'))$('#bdelall').onclick=function(){apagaTransp(ui.bs)};if($('#bkb'))$('#bkb').onclick=function(){bkBaixar(this)};if($('#bkr'))$('#bkr').onchange=function(e){var f=e.target.files[0];e.target.value='';if(f)bkRestaurar(f)};if($('#cadb'))$('#cadb').onclick=function(){ui.cad=!ui.cad;this.setAttribute('aria-pressed',ui.cad);renderCad();if(ui.cad)$('#cad').scrollIntoView({behavior:'smooth',block:'start'})};if($('#bkrb'))$('#bkrb').onclick=function(){$('#bkr').click()};if($('#bup'))$('#bup').onclick=function(){if(ui.bs!=='_up')ui.ukind=ui.bs.charAt(0)==='_'||controleOf(ui.bs)==='sistema'?ui.bs:'';ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel()};
   if($('#ckp'))$('#ckp').onchange=function(e){ui.ckp=e.target.value;renderBody()};
-  var t=document.querySelector('.ckt');if(t)t.onclick=function(){ui.ckc=!ui.ckc;renderBody()};
+  document.querySelectorAll('.ckund').forEach(function(b){b.onclick=function(){ckDesfaz(b.dataset.d,b.dataset.f)}});
+  document.querySelectorAll('[data-abre]').forEach(function(b){b.onclick=function(){var i=document.getElementById(b.dataset.abre);if(i)i.click()}});
   document.querySelectorAll('[data-ckup]').forEach(function(b){b.onclick=function(){ui.ukind=b.dataset.ckup;ui.up=true;ui.msg='';ui.err=false;PROG=null;renderPanel()}});
   document.querySelectorAll('.ckx').forEach(function(b){b.onclick=function(){ckMarca([{d:b.dataset.d,f:b.dataset.f}],b.dataset.v==='1')}});
   document.querySelectorAll('.ckall').forEach(function(b){b.onclick=function(){var d=b.dataset.d;ckMarca(ckFontes().filter(function(f){return ckEstado(d,f.id).s==='pend'}).map(function(f){return {d:d,f:f.id}}),true)}})}
@@ -2828,7 +2897,7 @@ function renderBancoMan(srcs){
   var L=Object.keys(MAN).map(function(id){return {id:id,m:MAN[id]}}).filter(function(r){return inPer(r.m.data,ui.bd)&&(!q||nh(MANCOLS.map(function(c){return r.m[c[0]]==null?'':String(r.m[c[0]])}).join(' ')).indexOf(q)>=0)})
     .sort(function(a,b){return (b.m.data||'').localeCompare(a.m.data||'')||(b.m.criado_em||'').localeCompare(a.m.criado_em||'')});
   var ds=Object.keys(MAN).map(function(id){return MAN[id].data}).filter(Boolean).filter(function(v,i,a){return a.indexOf(v)===i}).sort().reverse();
-  var h=bancoTop()+bsrcHtml(srcs,cnt);
+  var h=bancoLay(srcs,cnt);
   h+='<div class="tools"><select id="bdsel" class="sm" aria-label="Período">'+perOpts(ds,ui.bd)+'</select><input type="search" id="bq" placeholder="Buscar em qualquer coluna" aria-label="Buscar" value="'+esc(ui.bq)+'">'+(canWrite?'<button class="btn ghost bdel" id="bdelall">'+ico('trash')+'Apagar todos os lançamentos manuais</button>':'')+'</div>';
   h+='<div class="note" style="margin:0 0 10px">Embarques lançados à mão no modo Editor (botão “Novo embarque”). Ficam guardados aqui e aparecem no Painel como linhas manuais.</div>';
   if(!Object.keys(MAN).length){el.innerHTML=h+'<div class="card empty"><b>Nenhum lançamento manual</b>'+(canWrite?'No Painel, entre no modo Editor e use “Novo embarque”.':'')+'</div>';bindBanco();return}
@@ -3036,17 +3105,13 @@ async function fatSubir(ck,f){try{var mapa=(FMOD[ck]&&FMOD[ck].mapa)||null,S=awa
     var okM=true;try{await Store.doc('fatmodelo/'+ck).set(md);FMOD=Object.assign({},FMOD);FMOD[ck]=md}catch(e){okM=false}
     var V=fatValida(ck),pb=Object.keys(V).filter(function(k){return k.indexOf(id+'#')===0&&V[k].st!=='ok'}).length;toast(S.rows.length+' cobranças salvas na fatura '+nome+'.'+(pb?' '+pb+' para verificar.':' Todas conferem com o portal.')+(fm.novas.length?' Formato atualizado com '+fm.novas.length+(fm.novas.length>1?' colunas novas.':' coluna nova.'):'')+(okM?'':' O formato novo não foi gravado; ele será conferido de novo no próximo envio.'));renderBody()}catch(e){setProg(null);toast((e&&e.msg)||'Não foi possível ler a planilha de faturas.',true)}}
 function fatDocs(ck){return Object.keys(FAT).filter(function(id){return id.slice(0,ck.length+1)===ck+'_'}).map(function(id){return {id:id,d:FAT[id]}}).sort(function(a,b){return (b.d.enviado_em||'')<(a.d.enviado_em||'')?-1:1})}
-/* escolha da fonte no Banco de dados: um bloco só com as transportadoras e outro com os demais arquivos, os dois em ordem alfabética */
-function bsrcHtml(srcs,cnt){var T=[],D=[];srcs.forEach(function(x){(x.id.charAt(0)==='_'?D:T).push(x)});
-  var bl=function(t,L){return L.length?'<section class="bsb"><h3>'+t+'</h3><div class="bsl" role="group" aria-label="'+t+'">'+L.sort(function(a,b){return a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'})}).map(function(x){var on=x.id===ui.bs;return '<button type="button" class="bso'+(on?' on':'')+'" data-bs="'+esc(x.id)+'" aria-pressed="'+on+'">'+esc(x.nome)+'<span class="note">'+cnt[x.id]+'</span></button>'}).join('')+'</div></section>':''};
-  return '<div class="bsrc">'+bl('Transportadoras',T)+bl('Demais arquivos',D)+'</div>'}
-function pastaCards(ck,nEmb){var nF=fatDocs(ck).reduce(function(a,x){return a+(x.d.linhas||[]).length},0),P=PRAZ[ck],nP=P&&P.linhas?P.linhas.length:0,cur=ui.bf||'emb';
-  var c=function(k,ic,t,n,sub){return '<button type="button" class="pasta'+(cur===k?' on':'')+'" data-bf="'+k+'" aria-pressed="'+(cur===k)+'"><span class="pic">'+ic+'</span><span class="ptx"><b>'+t+'</b><small>'+sub+'</small></span><span class="pn">'+fmt(n)+'</span></button>'};
-  return '<div class="pastas" role="group" aria-label="Pastas de '+esc(nice(upName(ck)))+'">'+c('emb',ico('box'),'Embarques',nEmb,'planilhas enviadas')+c('fat',ico('table'),'Faturas',nF,nF?fatDocs(ck).length+(fatDocs(ck).length>1?' planilhas':' planilha'):'nenhuma planilha')+c('prz',ico('clock'),'Prazos',nP,nP?'destinos · dias úteis':'sem base de prazos')+'</div>'}
+function pastaCards(ck,nEmb){var P=PRAZ[ck],nP=P&&P.linhas?P.linhas.length:0,cur=ui.bf||'emb';
+  var c=function(k,t,n){return '<button type="button" class="btab'+(cur===k?' on':'')+'" data-bf="'+k+'" aria-pressed="'+(cur===k)+'">'+t+' <span>'+fmt(n)+'</span></button>'};
+  return '<div class="pastas btabs" role="group" aria-label="Pastas de '+esc(nice(upName(ck)))+'">'+c('emb','Embarques',nEmb)+c('fat','Faturas',fatDocs(ck).length)+c('prz','Prazos',nP)+'</div>'}
 function renderPasta(h,ck){var el=$('#body'),k=ui.bf;
   if(k==='prz'){var P=PRAZ[ck],ed=ui.przEd&&ui.przEd.ck===ck?ui.przEd.L:null,L=ed||(P&&P.linhas)||[],q=nh(ui.bq);
     h+='<div class="card pbox"><div class="phd"><div><b>Prazos de '+esc(nice(upName(ck)))+'</b><span class="note">A previsão de chegada de cada embarque sem previsão digitada = data do embarque + prazo em <b>dias úteis</b> (sábado e domingo não contam). Linha só com UF vale para todo o estado; com Origem vale só para aquela origem.'+(P&&P.arquivo?' Base atual: '+esc(P.arquivo)+(P.enviado_em?' · '+new Date(P.enviado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''):'')+'</span></div>'+
-      (canWrite?'<div class="pact"><label class="btn ghost">'+UPSVG+'Subir planilha de prazos<input type="file" id="przf" accept=".xlsx,.xls,.csv" hidden></label>'+(ed?'<button class="btn ghost" id="przadd">'+ico('plus')+'Adicionar linha</button><button class="btn ghost" id="przno">'+ico('x')+'Descartar</button><button class="btn" id="przok">'+ico('save')+'Salvar prazos</button>':'<button class="btn ghost" id="przed">'+ico('edit')+'Editar prazos</button>')+'</div>':'')+'</div>';
+      (canWrite?'<div class="pact"><input type="file" id="przf" accept=".xlsx,.xls,.csv" hidden>'+(ed?'<button class="btn ghost" id="przadd">'+ico('plus')+'Adicionar linha</button><button class="btn ghost" id="przno">'+ico('x')+'Descartar</button><button class="btn" id="przok">'+ico('save')+'Salvar prazos</button>':'<button class="btn ghost" id="przed">'+ico('edit')+'Editar prazos</button>')+'</div>':'')+'</div>';
     if(!L.length)h+='<div class="empty"><b>Nenhum prazo cadastrado</b>Suba uma planilha com as colunas Origem (opcional), Destino, UF e Prazo (dias).</div>';
     else h+='<div class="tablebox"><table id="tPrz"><thead><tr><th>Origem</th><th>Destino</th><th>UF</th><th class="n">Prazo (dias úteis)</th>'+(ed?'<th></th>':'')+'</tr></thead><tbody>'+L.map(function(l,i){if(!ed&&q&&nh([l.o,l.de,l.uf].join(' ')).indexOf(q)<0)return '';
       return ed?'<tr data-i="'+i+'"><td><input class="bin" data-f="o" list="dlCidB" value="'+esc(l.o||'')+'" placeholder="Qualquer" aria-label="Origem"></td><td><input class="bin" data-f="de" list="dlCidB" value="'+esc(l.de||'')+'" aria-label="Destino"></td><td><input class="bin uf" data-f="uf" maxlength="2" value="'+esc(l.uf||'')+'" aria-label="UF"></td><td class="n"><input class="bin n" data-f="dias" inputmode="numeric" value="'+esc(l.dias)+'" aria-label="Prazo"></td><td><button class="linkb" data-del="'+i+'">Excluir</button></td></tr>'
@@ -3062,7 +3127,7 @@ function renderPasta(h,ck){var el=$('#body'),k=ui.bf;
       if(q2&&!eu&&nh(r.join(' ')+' '+(v?v.L.map(function(y){return y.code}).join(' '):'')).indexOf(q2)<0)return;R.push({r:r,v:v})});
     gT+=tot;if(q2&&!eu&&!R.length)return;dt.sort();
     vis.push({x:x,c:c,T:T,tot:tot,R:R,per:x.d.periodo||(dt.length?br(dt[0])+(dt[dt.length-1]!==dt[0]?' a '+br(dt[dt.length-1]):''):''),ven:fatVenc(x.d),open:!!ab[x.id]||(!!q2&&!eu&&ab[x.id]!==false)})});
-  h+='<div class="card pbox"><div class="phd"><div><b>Faturas de '+esc(nice(upName(ck)))+'</b><span class="note">'+(D.length?D.length+(D.length>1?' faturas':' fatura')+' · total de <b>'+money(gT)+'</b>. Clique em uma fatura para ver os embarques cobrados nela.':'Nenhuma planilha de faturas enviada.')+'</span></div>'+(canWrite?'<div class="pact"><label class="btn">'+UPSVG+'Subir planilha de faturas<input type="file" id="fatf" accept=".xlsx,.xls,.csv" hidden></label></div>':'')+'</div>'+
+  h+='<div class="card pbox"><div class="phd"><div><b>Faturas de '+esc(nice(upName(ck)))+'</b><span class="note">'+(D.length?D.length+(D.length>1?' faturas':' fatura')+' · total de <b>'+money(gT)+'</b>. Clique em uma fatura para ver os embarques cobrados nela.':'Nenhuma planilha de faturas enviada.')+'</span></div>'+(canWrite?'<input type="file" id="fatf" accept=".xlsx,.xls,.csv" hidden>':'')+'</div>'+
     (vis.length?'<div class="ftl"><div class="ftr fth" aria-hidden="true"><span></span><span>N° da Fatura</span><span>Período</span><span>Vencimento</span><span>Enviada em</span><span class="n">Cobranças</span><span class="n">Total</span><span>Validação</span><span></span></div>'+vis.map(function(g){var x=g.x,id=esc(x.id),ks=FST.filter(function(z){return g.T[z[0]]});
       return '<div class="ftg'+(g.open?' on':'')+'"><div class="ftr" data-ftg="'+id+'"><button type="button" class="ftc" aria-expanded="'+g.open+'" aria-label="'+(g.open?'Fechar':'Abrir')+' a fatura '+esc(fatNome(x.d))+'"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg></button>'+
         '<span class="ftn" title="Arquivo: '+esc(x.d.arquivo||'—')+'">'+esc(fatNome(x.d))+'</span><span data-l="Período">'+(g.per?esc(g.per):M0)+'</span><span data-l="Vencimento">'+(g.ven?esc(g.ven):M0)+'</span><span data-l="Enviada em">'+(x.d.enviado_em?new Date(x.d.enviado_em).toLocaleDateString('pt-BR'):M0)+'</span><span class="n" data-l="Cobranças">'+fmt((x.d.linhas||[]).length)+'</span><span class="n ftt" data-l="Total">'+(g.tot?money(g.tot):M0)+'</span>'+
@@ -3176,7 +3241,7 @@ function renderFin(){var el=$('#body');if(!canWrite){el.innerHTML='<div class="c
   document.querySelectorAll('.fchipb').forEach(function(b){b.onclick=function(){var k=b.dataset.fk,v=b.dataset.fv,a=mArr(ui[k]).slice(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);ui[k]=a.length?a:'';renderBody()}});
   if($('#ffclr'))$('#ffclr').onclick=function(){ui.ft='';ui.fop='';ui.fmd='';renderBody()}}
 function renderBanco(){
-  var el=$('#body'),srcs=bancoSources();if(!srcs.some(function(x){return x.id===ui.bs}))ui.bs='_base';
+  var el=$('#body'),srcs=bancoSources();if(ui.bs==='_up')return renderBancoUp(srcs,bcCnt(srcs));if(!srcs.some(function(x){return x.id===ui.bs})){ui.bs='_up';return renderBancoUp(srcs,bcCnt(srcs))}
   if(ui.bs==='_nf')return renderBancoNF(srcs);
   if(ui.bs==='_xml')return renderBancoXML(srcs);
   var docs=bancoDocs(ui.bs),isB=ui.bs==='_base',cols=[];
@@ -3186,10 +3251,10 @@ function renderBanco(){
   var rows=[];docs.forEach(function(x){if(!inPer(x.doc.data,ui.bd))return;var dc=x.doc.cols||(isB?DEF_B:DEF_F),ix=cols.map(function(c){return dc.indexOf(c)});
     x.doc.linhas.forEach(function(r,i){var raw=rawOf(r,isB,x.doc.data),cells=ix.map(function(k){return k>=0?(raw[k]==null?'':raw[k]):''});if(q&&nh(cells.join(' ')).indexOf(q)<0)return;rows.push({x:x,i:i,cells:cells,k:x.col+'/'+x.id+'#'+i})})});
   rows.sort(function(a,b){return a.x.doc.data<b.x.doc.data?1:a.x.doc.data>b.x.doc.data?-1:a.i-b.i});
-  var h=bancoTop()+bsrcHtml(srcs,cnt);
-  var isT=['_base','_rec','_nf','_xml'].indexOf(ui.bs)<0;if(isT)h+=pastaCards(ui.bs,cnt[ui.bs]);
+  var h=bancoLay(srcs,cnt);
+  var isT=ui.bs.charAt(0)!=='_';
   if(isT&&ui.bf&&ui.bf!=='emb'){h+='<div class="tools"><input type="search" id="bq" placeholder="'+(ui.bf==='prz'?'Buscar destino, origem ou UF':'Buscar nas faturas')+'" aria-label="Buscar" value="'+esc(ui.bq)+'"></div>';return renderPasta(h,ui.bs)}
-  h+='<div class="tools"><select id="bdsel" class="sm" aria-label="Período">'+perOpts(ds,ui.bd)+'</select><input type="search" id="bq" placeholder="Buscar em qualquer coluna" aria-label="Buscar" value="'+esc(ui.bq)+'">'+(canWrite?'<button class="btn ghost bdel" id="bdelall">'+ico('trash')+'Apagar tudo de '+esc(ui.bs==='_base'?'GSM':ui.bs==='_rec'?'Recebimento GSM':nice(upName(ui.bs)))+'</button>':'')+'</div>';
+  h+='<div class="tools"><select id="bdsel" class="sm" aria-label="Período">'+perOpts(ds,ui.bd)+'</select><input type="search" id="bq" placeholder="Buscar em qualquer coluna" aria-label="Buscar" value="'+esc(ui.bq)+'">'+'</div>';
   if(ui.bmsg)h+='<div class="msg'+(ui.berr?' err':'')+'">'+esc(ui.bmsg)+'</div>';
   h+=pendCard(ui.bs)+manSection(ui.bs);
   if(!docs.length){el.innerHTML=h+'<div class="card empty"><b>Nenhuma planilha publicada desta fonte no banco</b>'+(canWrite?'Use o botão “Subir planilha” acima para enviar.':'')+'</div>';bindBanco();return}
@@ -3346,11 +3411,11 @@ function renderBancoNF(srcs){
   var el=$('#body'),q=nh(ui.bq),ups={};Object.keys(nfb).forEach(function(id){var d=nfb[id],u=ups[d.up]=ups[d.up]||{up:d.up,arquivo:d.arquivo,em:d.enviado_em,docs:[],n:0};u.docs.push(d);u.n+=d.linhas.length});
   var UL=Object.keys(ups).map(function(k){return ups[k]}).sort(function(a,b){return a.em<b.em?1:-1});
   var cnt={};srcs.forEach(function(sx){cnt[sx.id]=sx.id==='_xml'?Object.keys(CTX).length:sx.id==='_nf'?UL.reduce(function(a,u){return a+u.n},0):bancoDocs(sx.id).reduce(function(a,x){return a+x.doc.linhas.length},0)+manOf(sx.id).length});
-  var h=bancoTop()+bsrcHtml(srcs,cnt);
-  h+='<div class="tools"><input type="search" id="bq" placeholder="Buscar CTRC, nota fiscal ou qualquer coluna" aria-label="Buscar" value="'+esc(ui.bq)+'">'+(canWrite?'<button class="btn ghost bdel" id="bdelall">'+ico('trash')+'Apagar tudo da Renasoft</button>':'')+'</div>';
+  var h=bancoLay(srcs,cnt);
+  h+='<div class="tools"><input type="search" id="bq" placeholder="Buscar CTRC, nota fiscal ou qualquer coluna" aria-label="Buscar" value="'+esc(ui.bq)+'">'+'</div>';
   if(ui.bmsg)h+='<div class="msg'+(ui.berr?' err':'')+'">'+esc(ui.bmsg)+'</div>';
   if(!UL.length){el.innerHTML=h+'<div class="card empty"><b>Nenhuma Base Renasoft enviada</b>'+(canWrite?'Use o botão “Subir planilha” acima e escolha “Base Renasoft”.':'')+'</div>';bindBanco();return}
-  h+='<div class="card"><h3>Envios</h3><table><thead><tr><th>Arquivo</th><th>Enviado em</th><th class="n">Linhas</th>'+(canWrite?'<th></th>':'')+'</tr></thead><tbody>'+UL.map(function(u){return '<tr><td>'+esc(u.arquivo)+'</td><td class="mono">'+esc(new Date(u.em).toLocaleString('pt-BR'))+'</td><td class="n">'+fmt(u.n)+'</td>'+(canWrite?'<td><button class="btn ghost sm" data-nfdel="'+esc(u.up)+'">'+ico('trash')+'Excluir envio</button></td>':'')+'</tr>'}).join('')+'</tbody></table></div>';
+  h+='<div class="card" style="overflow-x:auto"><h3>Envios</h3><table><thead><tr><th>Arquivo</th><th>Enviado em</th><th class="n">Linhas</th>'+(canWrite?'<th></th>':'')+'</tr></thead><tbody>'+UL.map(function(u){return '<tr><td>'+esc(u.arquivo)+'</td><td class="mono">'+esc(new Date(u.em).toLocaleString('pt-BR'))+'</td><td class="n">'+fmt(u.n)+'</td>'+(canWrite?'<td><button class="btn ghost sm" data-nfdel="'+esc(u.up)+'">'+ico('trash')+'Excluir envio</button></td>':'')+'</tr>'}).join('')+'</tbody></table></div>';
   var cols=[];UL.forEach(function(u){(u.docs[0].cols||[]).forEach(function(c){if(cols.indexOf(c)<0)cols.push(c)})});
   var rows=[];UL.forEach(function(u){u.docs.sort(function(a,b){return a.parte-b.parte}).forEach(function(d){var ix=cols.map(function(c){return d.cols.indexOf(c)});d.linhas.forEach(function(r){var cells=ix.map(function(k){return k>=0?(r.raw[k]==null?'':r.raw[k]):''});if(q&&nh(cells.join(' ')).indexOf(q)<0)return;rows.push(cells)})})});
   var lim=ui.bl||500,sh=rows.slice(0,lim);
@@ -3365,7 +3430,7 @@ function renderBancoNF(srcs){
 function renderBancoXML(srcs){
   var el=$('#body'),q=nh(ui.bq),cnt={};srcs.forEach(function(sx){cnt[sx.id]=sx.id==='_xml'?Object.keys(CTX).length:sx.id==='_nf'?Object.keys(nfb).reduce(function(a,k){return a+nfb[k].linhas.length},0):bancoDocs(sx.id).reduce(function(a,x){return a+x.doc.linhas.length},0)+manOf(sx.id).length});
   var cod={};try{buildPainel().items.forEach(function(x){if(!x.xml)return;var k=numK(x.min);(cod[k]=cod[k]||[]).push(x.code||'')})}catch(e){}
-  var h=bancoTop()+bsrcHtml(srcs,cnt);
+  var h=bancoLay(srcs,cnt);
   h+='<div class="tools"><input type="search" id="bq" placeholder="Buscar CT-e, minuta, destino ou CT-e GSM" aria-label="Buscar" value="'+esc(ui.bq)+'"></div>';
   if(ui.bmsg)h+='<div class="msg'+(ui.berr?' err':'')+'">'+esc(ui.bmsg)+'</div>';
   var ids=Object.keys(CTX).sort(function(a,b){return (CTX[a].emissao||'')<(CTX[b].emissao||'')?1:-1});
@@ -3387,7 +3452,7 @@ function renderBancoXML(srcs){
 function bindBanco(rows,cols){
   bindCk();
   document.querySelectorAll('.pend [data-pa]').forEach(function(b){b.onclick=function(){var c=b.closest('.pend');if(b.dataset.pa==='del'&&b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar descarte';return}pendAct(c.dataset.pid,b.dataset.pa,c)}});
-  document.querySelectorAll('.bsrc [data-bs]').forEach(function(b){b.onclick=function(){delete FILT.tBanco;delete SORT.tBanco;ui.bs=b.dataset.bs;ui.bf='emb';ui.przEd=null;ui.fatDel=null;ui.bd='';ui.bq='';ui.be=null;ui.bdel=null;ui.bmsg='';renderBody()}});
+  document.querySelectorAll('.bly [data-bs]').forEach(function(b){b.onclick=function(){delete FILT.tBanco;delete SORT.tBanco;ui.bs=b.dataset.bs;ui.bf='emb';ui.przEd=null;ui.fatDel=null;ui.bd='';ui.bq='';ui.be=null;ui.bdel=null;ui.bmsg='';ui.bl=150;renderBody();var ly=document.querySelector('.bly');if(ly&&ly.getBoundingClientRect().top<0)ly.scrollIntoView({block:'start'})}});
   document.querySelectorAll('.pastas [data-bf]').forEach(function(b){b.onclick=function(){delete FILT.tBanco;delete SORT.tBanco;ui.bf=b.dataset.bf;ui.bq='';ui.przEd=null;ui.fatDel=null;ui.bl=500;renderBody()}});
   if($('#bdsel'))$('#bdsel').onchange=function(e){ui.bd=e.target.value;renderBody()};
   if($('#bq'))$('#bq').oninput=function(e){ui.bq=e.target.value;var p=e.target.selectionStart;renderBody();var n=$('#bq');if(n){n.focus();n.setSelectionRange(p,p)}};
@@ -3516,7 +3581,7 @@ async function saveFretes(){
       var id=slug(p.name)+'_'+ks[i],old=fretes[id];if(!old&&!mm[ks[i]].rows.length)continue;
       await Store.doc('fretes/'+id).set({transportadora:old?old.transportadora:p.name,data:ks[i],arquivo:p.file,enviado_em:new Date().toISOString(),cols:p.by._cols,linhas:mm[ks[i]].rows,fmt:p.by._fmt||'padrao'});
     }
-    ui.tpend=null;ui.msg='Planilha salva. Todos que abrirem o portal já veem os embarques.';ui.err=false;if(ui.view==='banco')ui.bs=slug(p.name);PROG={p:100,t:'Planilha salva no portal.'};
+    ui.tpend=null;ui.msg='Planilha salva. Todos que abrirem o portal já veem os embarques.';ui.err=false;if(ui.view==='banco'&&ui.bs!=='_up')ui.bs=slug(p.name);PROG={p:100,t:'Planilha salva no portal.'};
     savedPop(esc(nice(p.name))+' · '+esc(p.file)+'<br>'+ks.map(function(d){return br(d)+': '+stTxt(mm[d].st,'embarque')}).join('<br>')+(p.mad?'<br>'+p.mad+' emiss'+(p.mad>1?'ões':'ão')+' entre 00:00 e 04:00 contad'+(p.mad>1?'as':'a')+' no dia útil anterior':''),prev);
   }catch(x){PROG={p:100,t:'Não foi possível salvar.',err:true};ui.err=true;ui.msg=(x&&x.code==='not_granted')?'Você não tem permissão para subir planilhas.':'Não foi possível salvar'+(x&&x.code?' ('+x.code+')':'')+'.'}
   ui.tbusy=false;renderNav();renderHead();renderPanel();renderBody();
