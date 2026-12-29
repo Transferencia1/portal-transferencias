@@ -1317,9 +1317,17 @@ var NFRX={ctrc:/^n\S* ?(do )?ctrc$|^ctrc$|^numero ctrc$/,nf:/^notas? fiscais?$/,
 var numK=function(v){return String(v||'').replace(/\D/g,'').replace(/^0+/,'')};
 function nfIdx(cols){var H=(cols||[]).map(nh);return {c:H.findIndex(function(h){return NFRX.ctrc.test(h)}),n:H.findIndex(function(h){return NFRX.nf.test(h)}),r:H.findIndex(function(h){return NFRX.rem.test(h)}),q:H.findIndex(function(h){return NFRX.qt.test(h)})}}
 /* mapa CTRC → notas fiscais (o envio mais recente prevalece) */
-function nfMap(){if(NFC.v===NFV)return NFC.m;var m={},RM={},QT={};Object.keys(nfb).map(function(k){return nfb[k]}).sort(function(a,b){return (a.enviado_em||'')<(b.enviado_em||'')?-1:1}).forEach(function(d){var ix=nfIdx(d.cols);if(ix.c<0||ix.n<0)return;
+function nfMap(){if(NFC.v===NFV)return NFC.m;var m={},RM={},QT={},NX={};Object.keys(nfb).map(function(k){return nfb[k]}).sort(function(a,b){return (a.enviado_em||'')<(b.enviado_em||'')?-1:1}).forEach(function(d){var ix=nfIdx(d.cols);if(ix.c<0||ix.n<0)return;
   /* Qtde. (volumes): soma das linhas do mesmo CTRC dentro do envio; o envio mais recente prevalece */var q={};
-  d.linhas.forEach(function(r){var k=numK(r.raw[ix.c]),v=String(r.raw[ix.n]||'').trim(),rm=ix.r>=0?String(r.raw[ix.r]||'').trim():'';if(k&&v)m[k]=v;if(k&&rm)RM[k]=rm;if(k&&ix.q>=0){var n=numBR(String(r.raw[ix.q]||'').trim());if(n!=null&&!isNaN(n))q[k]=(q[k]||0)+n}});Object.keys(q).forEach(function(k){QT[k]=q[k]})});NFC={v:NFV,m:m,r:RM,q:QT};return m}
+  d.linhas.forEach(function(r){var k=numK(r.raw[ix.c]),v=String(r.raw[ix.n]||'').trim(),rm=ix.r>=0?String(r.raw[ix.r]||'').trim():'';if(k&&v)m[k]=v;if(k&&rm)RM[k]=rm;if(k&&ix.q>=0){var n=numBR(String(r.raw[ix.q]||'').trim());if(n!=null&&!isNaN(n))q[k]=(q[k]||0)+n}});Object.keys(q).forEach(function(k){QT[k]=q[k]});
+    /* índice ao contrário: nota fiscal → CT-e GSM, com a data de emissão */
+    var iD=(d.cols||[]).map(nh).indexOf('data');if(iD>=0)d.linhas.forEach(function(r){var k=numK(r.raw[ix.c]),t=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(String(r.raw[iD]||''));if(!k||!t)return;String(r.raw[ix.n]||'').split(/[\s;,\/]+/).forEach(function(n){n=numK(n.split('-')[0]);if(n)(NX[n]=NX[n]||{})[k]=t[3]+'-'+t[2]+'-'+t[1]})})});NFC={v:NFV,m:m,r:RM,q:QT,x:NX};return m}
+/* a transportadora às vezes informa a NOTA FISCAL no lugar do CT-e GSM (LATAM com NF do cliente). Número que não é CT-e da base mas é uma NF dela vale como o CT-e daquela nota.
+   Só quando a nota é de um único remetente, com CT-e emitido de 7 dias antes a 1 dia depois do embarque; número curto (menos de 5 dígitos) exige também o nome do remetente na OBS. */
+function docsNF(x){if(!x.docs)return x.docs;var m=nfMap(),NX=NFC.x||{},RM=NFC.r||{},t0=Date.parse((x.d||'')+'T12:00:00Z'),ob=' '+nh(x.obs).replace(/[^a-z0-9]+/g,' ')+' ';
+  return String(x.docs).split(/[\s;,]+/).filter(Boolean).map(function(c){var k=numK(c.split('-')[0]);if(!k||m[k]||!NX[k])return c;
+    var ok=Object.keys(NX[k]).filter(function(g){var df=(t0-Date.parse(NX[k][g]+'T12:00:00Z'))/864e5;return df>=-1&&df<=7});if(!ok.length||ok.some(function(g){return RM[g]!==RM[ok[0]]}))return c;/* nota reemitida em outro CT-e do mesmo remetente: vale o mais novo */ok.sort(function(a,b){return +b-+a});
+    if(k.length<5&&!nh(RM[ok[0]]).split(/[^a-z0-9]+/).some(function(w){return w.length>=4&&ob.indexOf(' '+w+' ')>=0}))return c;return ok[0]}).join(' ')}
 /* volumes (Qtde.) da Base Renasoft para os CT-e GSM de uma linha do painel */
 function qtdOf(docs){if(!docs)return null;nfMap();var Q=NFC.q||{},t=0,tem=false,vis={};String(docs).split(/[\s;,]+/).filter(Boolean).forEach(function(c){var k=numK(c.split('-')[0]);if(!k||vis[k])return;vis[k]=1;if(Q[k]!=null){t+=Q[k];tem=true}});return tem?t:null}
 /* NF e Qtde. por CTRC: cada CT-e GSM do embarque traz as notas e a quantidade da sua linha na Base Renasoft */
@@ -1328,7 +1336,7 @@ function nfPares(docs){if(!docs)return [];var m=nfMap(),Q=NFC.q||{},out=[],vis={
 function nfParHtml(P){return P.map(function(p){return '<span class="nfp"><span class="nfn">'+esc(p.nf.join(' / '))+'</span>'+(p.q!=null?'<b class="nfq">'+fmt(p.q)+' vol.</b>':'<span class="nfq">sem qtde.</span>')+'</span>'}).join('')}
 /* pop-up: uma linha por CT-e GSM com a NF, o cliente e a quantidade da Base Renasoft (sem login: só NF, cliente e quantidade) */
 function docLinhas(x){if(x._pub)return (x.nfp||[]).map(function(p){return {nf:p.nf||[],cli:p.cli||'',q:p.q}});
-  var m=nfMap(),Q=NFC.q||{},RM=NFC.r||{},vis={},out=[];String(x.docs||'').split(/[\s;,]+/).filter(Boolean).forEach(function(c){var k=numK(c.split('-')[0]);if(!k||vis[k])return;vis[k]=1;
+  var m=nfMap(),Q=NFC.q||{},RM=NFC.r||{},vis={},out=[],dn=String(docsNF(x)||'').split(/[\s;,]+/);String(x.docs||'').split(/[\s;,]+/).filter(Boolean).forEach(function(c,ci){var k=numK(String(dn[ci]||c).split('-')[0]);if(!k||vis[k])return;vis[k]=1;
     var nf=m[k]?String(m[k]).split(/[\s;,\/]+/).filter(Boolean).map(function(n){return n.replace(/^0+(?=\d)/,'')}):[];out.push({cte:c.split('-')[0],nf:nf,cli:RM[k]||'',q:Q[k]!=null?Q[k]:null})});return out}
 function docTab(x){var L=docLinhas(x),ce=canWrite&&!x._pub,M='<span class="muted">—</span>';
   var cli=x.cliente?'<div class="mf dcli"><span>Cliente</span><b title="'+esc(x.cliente)+'">'+esc(cliDois(x.cliente))+'</b></div>':'';
@@ -1476,7 +1484,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.41',VERSAO_DATA='29/12/2026',VERSAO_MUDANCA='O código EMB acompanha o embarque: não muda ao editar origem, destino, transportadora ou data, ao excluir outra linha, nem quando a planilha GSM chega depois; o mesmo código vai para a API';
+var VERSAO='3.42',VERSAO_DATA='29/12/2026',VERSAO_MUDANCA='Nota fiscal informada pela transportadora no lugar do CT-e GSM agora aparece na coluna Nota Fiscal e na busca, também no modo consulta';
 (function(){var v=document.getElementById('splver');if(v)v.textContent='versão '+VERSAO})();
 function shell(){
   $('#app').innerHTML=
@@ -2180,7 +2188,7 @@ function buildPainel0(){
   Object.keys(FIX).forEach(function(id){var F=FIX[id];if(!F||!F.snap||usados[id])return;if(F.snap.cte&&usados['cte|'+F.snap.t+'|'+F.snap.cte])return;if(F.k2&&items.some(function(x){return x.k2===F.k2}))return;
     var x=Object.assign({},F.snap,{oid:id,src:{col:'fixo',id:id,i:0},g:null,_fixo:1,_orf:1});items.push(x)});
   numera(items);
-  var XM=ctxMap();items.forEach(function(x){x.o=semUF(x.o);x.de=semUF(x.de);var a=acomp[x.oid];if(a&&a.minuta)x.min=a.minuta;x.tk=a&&a.ticket||'';var cx=ctxDocs(x,XM);if(cx){x.docs=cx.ctes.join(' ');x.xml=cx}x.cat=x.g?grpStatus(x.g):(x.tr==='Chegada SP'?'chegada':'outro');x.nf=nfOf(x.docs);x.nfq=x.nf?qtdOf(x.docs):null;x.nfp=x.nf?nfPares(x.docs):[];x.cliente=x.nf?cliOf(x.docs):'';x._fr0=x.fr;if(a&&typeof a.valor==='number')x.fr=a.valor});
+  var XM=ctxMap();items.forEach(function(x){x.o=semUF(x.o);x.de=semUF(x.de);var a=acomp[x.oid];if(a&&a.minuta)x.min=a.minuta;x.tk=a&&a.ticket||'';var cx=ctxDocs(x,XM);if(cx){x.docs=cx.ctes.join(' ');x.xml=cx}x.cat=x.g?grpStatus(x.g):(x.tr==='Chegada SP'?'chegada':'outro');var dn=docsNF(x);x.nf=nfOf(dn);x.nfq=x.nf?qtdOf(dn):null;x.nfp=x.nf?nfPares(dn):[];x.cliente=x.nf?cliOf(dn):'';x._fr0=x.fr;if(a&&typeof a.valor==='number')x.fr=a.valor});
   var groups=Object.keys(G).map(function(k){var g=G[k];g.st=grpStatus(g);return g}).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:String(a.t).localeCompare(String(b.t))||String(a.de).localeCompare(String(b.de))});
   return {items:items.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:(a.gsm===b.gsm?String(a.de).localeCompare(String(b.de)):a.gsm?-1:1)}),groups:groups};
 }
