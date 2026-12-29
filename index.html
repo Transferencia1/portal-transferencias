@@ -1476,7 +1476,7 @@ async function readDetalhe(f){
 
 /* ---------- tela ---------- */
 /* versão do portal: sobe 0,01 a cada index.html novo (1.00 → 1.99 → 2.00) */
-var VERSAO='3.40',VERSAO_DATA='29/12/2026',VERSAO_MUDANCA='Segurança: nada é gravado antes de o portal terminar de carregar; o código EMB nunca muda e a foto dos retirados nunca é trocada sozinha';
+var VERSAO='3.41',VERSAO_DATA='29/12/2026',VERSAO_MUDANCA='O código EMB acompanha o embarque: não muda ao editar origem, destino, transportadora ou data, ao excluir outra linha, nem quando a planilha GSM chega depois; o mesmo código vai para a API';
 (function(){var v=document.getElementById('splver');if(v)v.textContent='versão '+VERSAO})();
 function shell(){
   $('#app').innerHTML=
@@ -1924,14 +1924,66 @@ var MF={d:'data',o:'origem',de:'destino',sac:'sacas',cx:'caixas',pg:'peso',vg:'v
 /* grava os números novos de cada dia (só quem pode editar; quem só vê enxerga os mesmos números calculados) */
 function saveCodes(){clearTimeout(CODT);CODT=setTimeout(codGrava,600)}
 /* o número de um embarque NUNCA muda: relê o dia no banco e só acrescenta quem ainda não tem número (o que está no banco sempre vale); dois embarques nunca ficam com o mesmo */
-function codJunta(at,novos){var m=Object.assign({},(at&&at.m)||{}),mx=+(at&&at.n)||0;Object.keys(m).forEach(function(o){if(m[o]>mx)mx=m[o]});
-  var L=Object.keys(novos).filter(function(o){return !m[o]}).sort(function(a,b){return novos[a]-novos[b]});if(!L.length)return null;L.forEach(function(o){m[o]=++mx});
-  return {m:m,n:mx,atualizado_em:new Date().toISOString()}}
-var CODG=false;
+/* p.n = embarques novos; p.h = o mesmo embarque com identificação nova (herda o número que já tinha); p.f = correção de número (f vale mais que m; o que está em m nunca é alterado) */
+function codJunta(at,p){var m=Object.assign({},(at&&at.m)||{}),f=Object.assign({},(at&&at.f)||{}),mx=+(at&&at.n)||0,mud=false;[m,f].forEach(function(q){Object.keys(q).forEach(function(o){if(q[o]>mx)mx=q[o]})});
+  Object.keys(p.h||{}).forEach(function(o){if(!m[o]){m[o]=p.h[o];mud=true;if(m[o]>mx)mx=m[o]}});
+  Object.keys(p.f||{}).forEach(function(o){var v=p.f[o];if(v.fix){if(f[o]!==v.n){f[o]=v.n;mud=true;if(v.n>mx)mx=v.n}}else if(!f[o]){f[o]=++mx;mud=true}});
+  var N=p.n||{};Object.keys(N).filter(function(o){return !m[o]}).sort(function(a,b){return N[a]-N[b]}).forEach(function(o){m[o]=++mx;mud=true});if(!mud)return null;
+  var d={m:m,n:mx,atualizado_em:new Date().toISOString()};if(Object.keys(f).length)d.f=f;return d}
+var CODG=false,HERD={};
 async function codGrava(){if(!canWrite||!db||!podeGrav())return;if(CODG)return saveCodes();if(!navigator.onLine||obGet().length){clearTimeout(CODT);CODT=setTimeout(codGrava,15000);return}
   var N=CODN,ds=Object.keys(N);CODN={};if(!ds.length)return;CODG=true;
-  try{for(var i=0;i<ds.length;i++)await (function(d){return Store.merge('codigos',d,function(at){return codJunta(at,N[d])})})(ds[i])}
+  try{for(var i=0;i<ds.length;i++)await (function(d){return Store.merge('codigos',d,function(at){return codJunta(at,N[d])})})(ds[i]);
+    /* linha da transportadora que virou embarque da planilha GSM: as datas lançadas nela vão junto (só se o embarque ainda não tem registro) */
+    var hs=Object.keys(HERD);for(var k=0;k<hs.length;k++)await (function(nv,vl){delete HERD[nv];var a=acomp[vl];if(!a||acomp[nv])return null;a=Object.assign({},a);delete a.k2;return Store.merge('acomp',nv,function(at){return at?null:a})})(hs[k],HERD[hs[k]])}
   catch(e){console.warn('códigos',e);BPC=null/* não gravou: tenta de novo no próximo desenho */}finally{CODG=false}}
+/* índice: em que dia está o número de cada embarque (se a data do embarque mudar, o código continua o mesmo) */
+var CIX=null,CIXR=null;
+function codIdx(){if(CIXR===COD)return CIX;var m={},f={};Object.keys(COD).sort().forEach(function(d){var C=COD[d];Object.keys(C.m||{}).forEach(function(o){m[o]={d:d,n:C.m[o]}});Object.keys(C.f||{}).forEach(function(o){f[o]={d:d,n:C.f[o]}})});CIXR=COD;return CIX={m:m,f:f}}
+/* número já gravado deste embarque: {d,n} ou null */
+function numDe(oid,d){var X=codIdx();if(X.f[oid])return X.f[oid];var C=d&&COD[d];if(C&&C.m&&C.m[oid])return {d:d,n:C.m[oid]};return X.m[oid]||null}
+var codTx=function(d,n){return 'EMB'+d.slice(8,10)+d.slice(5,7)+n};
+/* ALI: identificação que acabou de mudar (edição ou exclusão de linha) -> número que o embarque já tinha */
+var ALI={};
+/* VX: transportadora, minuta e CT-e de cada embarque já gravado no banco; reconhece o mesmo embarque quando a identificação muda */
+var VX=null,VXP=false;
+function chavesX(t,min,cte){var a=[],k=slug(t),mk=minK({min:min});if(mk)a.push(k+'|m|'+mk);if(cte)a.push(k+'|c|'+slug(cte));return a}
+function pedeVX(){if(VX||VXP||!canWrite||!db)return;VXP=true;vincLoad().catch(function(e){console.warn('vínculos',e)}).then(function(){VXP=false;if(VX){BPC=null;renderSoon()}else setTimeout(function(){BPC=null;renderSoon()},8000)})}
+function numera(items){
+  if(!CODOK){items.forEach(function(x){x.code='';x.codeN=0});return}
+  var rk=function(x){return x._fixo?0:x.rec?2:x.gsm?1:3},L=items.slice().sort(function(a,b){return (a.d<b.d?-1:a.d>b.d?1:0)||(rk(a)-rk(b))||(a.gsm&&b.gsm?a.src.i-b.src.i:0)||String(a.t).localeCompare(String(b.t))||String(a.src.id).localeCompare(String(b.src.id))||a.src.i-b.src.i});
+  var tela={},uso={},sem=[],mx={},P=function(d,q){var C=CODN[d]=CODN[d]||{};return C[q]=C[q]||{}},prox=function(d){if(!(d in mx)){var C=COD[d]||{},v=+C.n||0;[C.m,C.f].forEach(function(q){if(q)Object.keys(q).forEach(function(o){if(q[o]>v)v=q[o]})});mx[d]=v}return ++mx[d]};
+  var por=function(x,d,n,ok){x.code=codTx(d,n);x.codeN=n;x._cn=!!ok;uso[x.code]=x.oid};
+  L.forEach(function(x){tela[x.oid]=1});
+  L.forEach(function(x){var g=numDe(x.oid,x.d),a=ALI[x.oid];if(a&&g&&a.d===g.d&&a.n===g.n){delete ALI[x.oid];a=null}
+    if(a){if(g&&(codIdx().f[x.oid]||codIdx().m[x.oid]))P(a.d,'f')[x.oid]={n:a.n,fix:true};else P(a.d,'h')[x.oid]=a.n;por(x,a.d,a.n,false);return}
+    if(!g){sem.push(x);return}
+    /* dois embarques na tela nunca com o mesmo número: o segundo recebe um novo */
+    if(uso[codTx(g.d,g.n)]&&uso[codTx(g.d,g.n)]!==x.oid){var n=prox(x.d);P(x.d,'f')[x.oid]={n:n};por(x,x.d,n,false);return}
+    por(x,g.d,g.n,true)});
+  if(!sem.length)return;
+  /* sem número: antes de criar um, vê se é um embarque que já existia (mesma transportadora e mesma minuta ou CT-e) e que não está mais na tela com a identificação antiga */
+  if(!VX){sem.forEach(function(x){x.code='';x.codeN=0;x._cn=false});pedeVX();return}
+  var IX={};Object.keys(VX).forEach(function(o){if(!tela[o])VX[o].forEach(function(k){(IX[k]=IX[k]||{})[o]=1})});
+  var ped={};sem.forEach(function(x){x._ks=chavesX(x.t,x.min,x.cte);x._ks.forEach(function(k){ped[k]=(ped[k]||0)+1})});
+  sem.forEach(function(x){var c={};x._ks.forEach(function(k){if(ped[k]===1)Object.keys(IX[k]||{}).forEach(function(o){c[o]=1})});delete x._ks;c=Object.keys(c);
+    if(c.length===1){var g=numDe(c[0],x.d);if(g&&!uso[codTx(g.d,g.n)]){P(g.d,'h')[x.oid]=g.n;HERD[x.oid]=c[0];por(x,g.d,g.n,false);return}}
+    var n=prox(x.d);P(x.d,'n')[x.oid]=n;por(x,x.d,n,false)})}
+/* ---------- a identidade acompanha a linha: quando editar ou excluir uma linha muda a identificação interna de um embarque,
+   código, datas, status, operação, ajustes, anotação, vínculo e registro de retirado vão junto para a identificação nova ---------- */
+function idsLin(col,id,L){if(col==='dias')return keysB(L).map(function(k){return 'g_'+id+'_'+slug(k)});if(col==='fretes')return L.map(function(r){return 'o_'+id+'_'+slug(r.cte)});
+  var n={};return L.map(function(r){if(!recOk(r))return '';var b=(r.data||id)+'_'+slug(r.origem)+'_'+slug(r.transportadora),c=n[b]||0;n[b]=c+1;return 'r_'+b+(c?'_'+c:'')})}
+var MOV=0;
+/* pares [identificação antiga, nova]; devolve null ou {vai:gravações, depois:apagar as antigas} */
+function levaIds(pares,semFoto){var nv={},vl={};pares=pares.filter(function(p){return p[0]&&p[1]&&p[0]!==p[1]&&!nv[p[1]]&&(nv[p[1]]=1)});if(!pares.length)return null;pares.forEach(function(p){vl[p[0]]=1});
+  var W=[],D=[],nums=pares.map(function(p){return ALI[p[0]]||numDe(p[0])}),ks=pares.map(function(p){return VX&&VX[p[0]]});
+  var col=function(c,O,foto){var N=Object.assign({},O),src=pares.map(function(p){return O[p[0]]});
+    Object.keys(vl).forEach(function(o){if(O[o]&&!nv[o]){delete N[o];D.push(c+'/'+o)}});
+    pares.forEach(function(p,i){var v=src[i];if(v&&!(foto&&semFoto)){v=Object.assign({},v);if(foto)v.oid=p[1];if(c==='acomp')delete v.k2;N[p[1]]=v;W.push(Store.doc(c+'/'+p[1]).set(v))}else if(O[p[1]]){delete N[p[1]];D.push(c+'/'+p[1])}});return N};
+  acomp=col('acomp',acomp);ops=col('ops',ops);OVR=col('ovr',OVR);NOTAS=col('notas',NOTAS);LINKS=col('links',LINKS);FIX=col('fixo',FIX,true);FIXV++;MUTV++;
+  pares.forEach(function(p,i){delete ALI[p[0]]});pares.forEach(function(p,i){if(nums[i])ALI[p[1]]=nums[i];if(VINH)delete VINH[p[1]];delete VINR[p[1]];if(VX){if(ks[i])VX[p[1]]=ks[i];else delete VX[p[1]]}});
+  var so=Object.keys(vl).filter(function(o){return !nv[o]});so.forEach(function(o){if(VINH)delete VINH[o];delete VINR[o];if(VX)delete VX[o]});BPC=null;
+  return {vai:Promise.all(W),depois:async function(){for(var i=0;i<D.length;i++)await Store.doc(D[i]).delete();for(var k=0;k<so.length;k++)await SB.from('portal_docs').delete().eq('col','vinc').eq('id',so[k])}}}
 /* ---------- Painel público: cópia do Painel só com os campos liberados (sem valor, valor/kg, SLA, conferência e CT-e GSM).
    O gestor gera e grava em publico/painel; visitante e consulta leem só essa cópia (o banco bloqueia o resto). ---------- */
 var PUB=null,PUBV=0,PUBP=null,PUBS='',PUBT=0,PUBAT='';
@@ -1959,7 +2011,7 @@ document.addEventListener('visibilitychange',function(){if(document.hidden&&PUBP
 /* ---------- Vínculos no banco (vinc/<id do embarque>): o resultado da conferência de cada embarque —
    CT-e da transportadora, CT-e GSM, CT-e SOL, minuta/AWB, notas fiscais, lacres, quantidades e valores.
    Grava só o que mudou, em lote. Embarque já gravado como Retirado não é reescrito. Nunca apaga. ---------- */
-var VINH=null,VINR={},VINRUN=false,VINDE=false;
+var VINH=null,VCD={},VINR={},VINRUN=false,VINDE=false;
 function vincHash(t){var h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+'_'+t.length}
 function vincItem(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,RM=NFC.r||{};
   return {id:x.oid||'',codigo:x.code||'',data:x.d||'',origem:semUF(x.o)||'',destino:semUF(x.de)||'',uf:mapUF(x)||'',
@@ -1974,16 +2026,20 @@ function vincItem(x){var a=acompOf(x),kg=(x.pg||x.pt)?x.pg||x.pt:null,RM=NFC.r||
     status:stPainel(x),valor_frete:x.fr==null?null:x.fr,
     conferencia:String(confTag(x)).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim(),
     vinculado_por:x.manual?'manual':(x.gsm&&x.cte?'conferencia':(x.gsm?'planilha GSM':'planilha da transportadora'))}}
-async function vincLoad(){var m={},r0={},from=0,P=1000;
-  for(;;){var r=await SB.from('portal_docs').select('id,h:data->>h,st:data->>status').eq('col','vinc').order('id').range(from,from+P-1);if(r.error)throw r.error;
-    r.data.forEach(function(x){m[x.id]=x.h||'';if(x.st==='Retirado')r0[x.id]=1});if(r.data.length<P)break;from+=P}
-  VINH=m;VINR=r0}
+var VLP=null;function vincLoad(){return VLP||(VLP=vincLoad0().finally(function(){VLP=null}))}
+async function vincLoad0(){var m={},r0={},cd={},vx={},from=0,P=1000;
+  for(;;){var r=await SB.from('portal_docs').select('id,h:data->>h,st:data->>status,cd:data->>codigo,t:data->>transportadora,mi:data->>minuta,ct:data->>cte').eq('col','vinc').order('id').range(from,from+P-1);if(r.error)throw r.error;
+    r.data.forEach(function(x){m[x.id]=x.h||'';cd[x.id]=x.cd||'';vx[x.id]=chavesX(x.t||'',x.mi||'',x.ct||'');if(x.st==='Retirado')r0[x.id]=1});if(r.data.length<P)break;from+=P}
+  VINH=m;VINR=r0;VCD=cd;VX=vx}
 async function vincSave(){if(!canWrite||!db||ui.state!=='ready'||!podeGrav())return;if(VINRUN){VINDE=true;return}VINRUN=true;
-  try{if(!VINH)await vincLoad();var P=buildPainel(),em=new Date().toISOString(),up=[],seen={};
+  try{if(!VINH)await vincLoad();var P=buildPainel(),em=new Date().toISOString(),up=[],seen={},cor=[];
+    /* retirado: o vínculo é congelado, mas o código tem de ser o mesmo da tela (é ele que a API entrega) */
+    P.items.forEach(function(x){if(VINR[x.oid]&&codOk(x)&&!x._pub&&VCD[x.oid]!==x.code)cor.push([x.oid,x.code])});
     P.items.forEach(function(x){var id=x.oid;if(!id||x._pub||seen[id]||VINR[id]||!codOk(x))return;seen[id]=1;var it;try{it=vincItem(x)}catch(e){return}
       var h=vincHash(JSON.stringify(it));if(VINH[id]===h)return;it.h=h;it.gravado_em=em;up.push({col:'vinc',id:id,data:it,atualizado_em:em})});
     for(var i=0;i<up.length;i+=200){var lote=up.slice(i,i+200),r=await SB.from('portal_docs').upsert(lote);if(r.error)break;
-      lote.forEach(function(u){VINH[u.id]=u.data.h;if(u.data.status==='Retirado')VINR[u.id]=1})}
+      lote.forEach(function(u){VINH[u.id]=u.data.h;VCD[u.id]=u.data.codigo;if(u.data.status==='Retirado')VINR[u.id]=1})}
+    for(var c=0;c<cor.length&&c<60&&podeGrav();c++)await (function(id,cod){return Store.merge('vinc',id,function(at){return at&&at.codigo!==cod?Object.assign({},at,+at.volumes>0&&!+at.sacas&&!+at.caixas?{sacas:null,caixas:null}:{},{codigo:cod}):null}).then(function(){VCD[id]=cod})})(cor[c][0],cor[c][1]);if(cor.length>60&&c>=60)VINDE=true;
   }catch(e){console.warn('vínculos',e)}finally{VINRUN=false;if(VINDE){VINDE=false;setTimeout(vincSave,2000)}}}
 function pubSoon(){if(!canWrite)return;clearTimeout(PUBT);PUBT=setTimeout(function(){pubSave(false)},4000)}
 var semUF=function(v){return v==null?v:String(v).replace(/\s*\/\s*[A-Za-z]{2}\s*$/,'')};
@@ -1995,10 +2051,10 @@ function pubPainel(){if(PUBP&&PUBP.v===PUBV)return PUBP.P;var L=((PUB&&PUB.itens
 var GRV=0;
 function liberaGrav(){GRV=Date.now()+90000;setTimeout(function(){var P=buildPainel();if(Object.keys(CODN).length)saveCodes();fixoSync(P.items);pubSave(false);roboLatamDepois()},300)}
 /* v3.40: as gravações automáticas só começam quando TODAS as coleções chegaram do banco */
-var BLOQ=false,podeGrav=function(){if(!db||!Store.tudo())return false;if(Store.conferindo()){BLOQ=true;return false}return true};
+var BLOQ=false,podeGrav=function(){if(MOV)return false;if(!db||!Store.tudo())return false;if(Store.conferindo()){BLOQ=true;return false}return true};
 function prontoOuAvisa(){if(db&&Store.tudo())return true;toast(CARREGANDO,true);return false}
 /* número já está no banco? (vínculo e foto só saem com o número definitivo) */
-function codOk(x){var C=COD[x.d];return !!(C&&C.m&&C.m[x.oid])}
+function codOk(x){return !!x._cn}
 var MERGE={},FIX={},FIXV=0,FXBUSY=false,FIXK=['d','o','de','t','sac','cx','vg','vt','pg','pt','psac','pcx','lac','obs','min','cte','fr','op','cli','docs','tr','gsm','manual','fdate','ia','code','codeN'];
 /* grava a foto dos embarques retirados e a identificação de reserva (k2) no acompanhamento — em segundo plano, uma vez por embarque */
 var FXLAST={},FXDEL={};/* FXDEL: foto sendo apagada para ser refeita (edição de um retirado) */
@@ -2015,7 +2071,7 @@ function fixoSync(L){if(!canWrite||FXBUSY||ui.state!=='ready'||!podeGrav())retur
       else await (function(w){return Store.merge('acomp',w.id,function(at){return at?null:w.d})})(w)}catch(e){}}FXBUSY=false;FXQ=Date.now()+2500;clearTimeout(FXQT);FXQT=setTimeout(renderSoon,2600)})()}
 function buildPainel(){if(!canWrite)return pubPainel();var k=[days,fretes,REC,acomp,regras,ops,nfb,carr,COD,MAN,OVR,LINKS,NFV,MUTV,CTXV,FIXV,hojeISO()];
   if(BPC&&BPC.k.length===k.length&&BPC.k.every(function(v,i){return v===k[i]}))return BPC.v;
-  CODN={};var v=latSacas(upT(applyOvr(buildPainel0())));BPC={k:k,v:v};if(podeGrav()){if(Object.keys(CODN).length)saveCodes();setTimeout(function(){fixoSync(v.items)},1500)}return v}
+  CODN={};var v=latSacas(upT(applyOvr(buildPainel0())));BPC={k:k,v:v};if(VX)v.items.forEach(function(x){if(x._cn)VX[x.oid]=chavesX(x.t,x.min,x.cte)});if(podeGrav()){if(Object.keys(CODN).length)saveCodes();setTimeout(function(){fixoSync(v.items)},1500)}return v}
 function buildPainel0(){
   var items=[],used={},G={};
   /* conferência por dia, transportadora, ORIGEM (bases: São Paulo e Rio de Janeiro) e destino */
@@ -2123,10 +2179,7 @@ function buildPainel0(){
     if(c.length!==1)return;var x=c[0];ADOT[id]=1;usados['_'+x.oid]=1;x.oid=id;FIXK.forEach(function(k){if(k in F.snap)x[k]=F.snap[k]});x._fixo=1;usados[id]=1});
   Object.keys(FIX).forEach(function(id){var F=FIX[id];if(!F||!F.snap||usados[id])return;if(F.snap.cte&&usados['cte|'+F.snap.t+'|'+F.snap.cte])return;if(F.k2&&items.some(function(x){return x.k2===F.k2}))return;
     var x=Object.assign({},F.snap,{oid:id,src:{col:'fixo',id:id,i:0},g:null,_fixo:1,_orf:1});items.push(x)});
-  var byD={};items.forEach(function(x){(byD[x.d]=byD[x.d]||[]).push(x)});
-  if(!CODOK)items.forEach(function(x){x.code='';x.codeN=0});else Object.keys(byD).forEach(function(d){var C=COD[d]||{m:{},n:0},m=C.m||{},mx=+C.n||0,L=byD[d];
-    var rk=function(x){return x.rec?1:x.gsm?0:2};L.sort(function(a,b){return (rk(a)-rk(b))||(a.gsm?a.src.i-b.src.i:String(a.t).localeCompare(String(b.t))||String(a.src.id).localeCompare(String(b.src.id))||a.src.i-b.src.i)});
-    L.forEach(function(x){var n=m[x.oid];if(!n){n=++mx;(CODN[d]=CODN[d]||{})[x.oid]=n}else if(n>mx)mx=n;x.code='EMB'+d.slice(8,10)+d.slice(5,7)+n;x.codeN=n})});
+  numera(items);
   var XM=ctxMap();items.forEach(function(x){x.o=semUF(x.o);x.de=semUF(x.de);var a=acomp[x.oid];if(a&&a.minuta)x.min=a.minuta;x.tk=a&&a.ticket||'';var cx=ctxDocs(x,XM);if(cx){x.docs=cx.ctes.join(' ');x.xml=cx}x.cat=x.g?grpStatus(x.g):(x.tr==='Chegada SP'?'chegada':'outro');x.nf=nfOf(x.docs);x.nfq=x.nf?qtdOf(x.docs):null;x.nfp=x.nf?nfPares(x.docs):[];x.cliente=x.nf?cliOf(x.docs):'';x._fr0=x.fr;if(a&&typeof a.valor==='number')x.fr=a.valor});
   var groups=Object.keys(G).map(function(k){var g=G[k];g.st=grpStatus(g);return g}).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:String(a.t).localeCompare(String(b.t))||String(a.de).localeCompare(String(b.de))});
   return {items:items.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:(a.gsm===b.gsm?String(a.de).localeCompare(String(b.de)):a.gsm?-1:1)}),groups:groups};
@@ -2195,13 +2248,14 @@ async function painelSaveAll(){
     var ac={};if(v.prev)ac.previsao=v.prev;if(v.chegada)ac.chegada=v.chegada;if(v.retirada)ac.retirada=v.retirada;if(v.st)ac.status=v.st;if(String(v.tk||'').trim())ac.ticket=String(v.tk).trim();var fv=numBR(v.fr);if(fv)ac.valor=fv;
     if(Object.keys(ac).length){ac.atualizado_em=new Date().toISOString();W.push(Store.doc('acomp/m_'+id).set(ac));acomp['m_'+id]=ac}
     nNew++;MUTV++});
-  ui.novos=keepN;
+  ui.novos=keepN;var pares=[];
   for(var k in byDoc){var cs=byDoc[k],x0=cs[0].x,isB=x0.src.col==='dias',doc=isB?days[x0.src.id]:fretes[x0.src.id];
     var lin=doc.linhas.slice(),dc=doc.cols||(isB?DEF_B:DEF_F),H=dc.map(nh),vols=Object.assign({},doc.vols||{}),nd=Object.assign({},doc);
     cs.forEach(function(c){var row=lin[c.x.src.i],sp=peSpec(c.x),raw=rawOf(row,isB,doc.data).slice();
       Object.keys(c.vals).forEach(function(f){var re=sp[f];if(!re||re==='ac')return;if(f==='obs'&&isB){var gi=function(rx){var k=H.findIndex(function(h){return rx.test(h)});return k>=0?String(raw[k]==null?'':raw[k]).replace(/\s+/g,' ').trim():''},cl=[gi(RX_CLI),gi(RX_CLC)];c.vals[f]=String(c.vals[f]||'').split(' | ').map(function(t){return t.trim()}).filter(function(t){return t&&cl.indexOf(t)<0}).join(' | ')}if(re==='vols'){vols[row.cte]=c.vals[f];return}var ci=H.findIndex(function(h){return re.test(h)});if(ci<0){/* a planilha não tem a coluna: grava no banco próprio do Painel (ovr/<id>) */var oid=c.x.oid;if(!oid){semCol[f]=1;return}var ov=c.vals[f];if(f==='sac'||f==='cx'||f==='pg'||f==='vg'){ov=numBR(ov);if(ov!=null&&isNaN(ov))throw {msg:'Número inválido em '+(FNOME[f]||f)+' (use 12 ou 12,5).'}}else if(f==='t'||f==='o'||f==='de')ov=f==='t'?nice(ov):cidUp(String(ov||''));else ov=String(ov==null?'':ov).trim();(ovUp2[oid]=ovUp2[oid]||{})[f==='obs'&&isB?'obsx':f]=ov==null?'':ov;return}raw[ci]=c.vals[f];/* caixas editadas no painel = total; zera a coluna Caixas (spot) para não somar duas vezes (a não ser que seja ela a coluna preenchida) */if(f==='cx'&&isB){var cs2=H.findIndex(function(h){return /^caixas\s*\(?\s*spot\s*\)?$/.test(h)});if(cs2>=0&&cs2!==ci)raw[cs2]=''}});
       if(doc.fmt==='latam')nd.vols=vols;
       var nr=mapperFor(nd,isB)(raw);if(!nr)throw {msg:'Dados inválidos na linha de '+(row.destino||row.dc||'')+'.'};nr._ed=new Date().toISOString();lin[c.x.src.i]=nr;nRows++});
+    var i0=idsLin(x0.src.col,x0.src.id,doc.linhas),i1=idsLin(x0.src.col,x0.src.id,lin);i0.forEach(function(o,q){pares.push([o,i1[q]])});
     nd.linhas=lin;nd.cols=dc;nd.editado_em=new Date().toISOString();
     W.push(Store.doc(k).set(nd));if(isB)days[x0.src.id]=nd;else fretes[x0.src.id]=nd;MUTV++;
   }
@@ -2209,7 +2263,8 @@ async function painelSaveAll(){
   Object.keys(ovUp2).forEach(function(oid){var nd=Object.assign({},OVR[oid]||{},ovUp2[oid],{editado_em:new Date().toISOString()});W.push(Store.doc('ovr/'+oid).set(nd));OVR=Object.assign({},OVR);OVR[oid]=nd;nRows++});
   for(var aid in acUp){var a=Object.assign({},acomp[aid]||{});Object.keys(acUp[aid]).forEach(function(k){if(acUp[aid][k])a[k]=acUp[aid][k];else delete a[k]});a.atualizado_em=new Date().toISOString();W.push(Store.doc('acomp/'+aid).set(a));acomp[aid]=a;MUTV++;nRows++}
   for(var oid in P){if(P[oid].op){W.push(Store.doc('ops/'+oid).set({op:P[oid].op,editado_em:new Date().toISOString()}));ops[oid]={op:P[oid].op,editado_em:new Date().toISOString()};MUTV++;nOps++}}
-  return {rows:nRows,ops:nOps,novos:nNew,incompletos:keepN.length,semcol:Object.keys(semCol),done:Promise.all(W)};
+  var lv=levaIds(pares,true),fim=Promise.all(W);if(lv){MOV++;fim=Promise.all([fim,lv.vai]).then(lv.depois).finally(function(){MOV--;BPC=null;PUBO=null;renderSoon()})}
+  return {rows:nRows,ops:nOps,novos:nNew,mudou:!!lv,incompletos:keepN.length,semcol:Object.keys(semCol),done:fim};
 }
 /* salvar (botão ou automático a cada 3 min no modo Editor); continua no modo Editor depois de salvar */
 var AS_MS=180000,AS={t:0,busy:false,quiet:0};
@@ -2228,7 +2283,7 @@ async function painelDoSave(auto){if(AS.busy)return;var n=pcount();if(!n){AS.t=D
   if(sv>0)toast((auto?'Salvamento automático: ':'Salvo: ')+sv+(sv>1?' alterações':' alteração')+(r.novos?' · '+r.novos+(r.novos>1?' embarques novos':' embarque novo'):'')+'.'+(r.incompletos?' '+r.incompletos+(r.incompletos>1?' embarques novos incompletos continuam':' embarque novo incompleto continua')+' pendente: preencha Data, Destino e Transportadora.':'')+scTx,!!r.incompletos||!!sc.length);
   else toast((r.incompletos>1?r.incompletos+' embarques novos incompletos':'Embarque novo incompleto')+': preencha Data, Destino e Transportadora para salvar.',true);
   /* frete novo ou frete manual alterado: redesenha (linhas novas); senão atualiza só as linhas alteradas */
-  if(r.novos||Object.keys(snap).some(function(k){return k.indexOf('m_')===0})||r.incompletos){AS.quiet=0;renderBody()}else patchRows(Object.keys(snap));
+  if(r.novos||r.mudou||Object.keys(snap).some(function(k){return k.indexOf('m_')===0})||r.incompletos){AS.quiet=0;renderBody()}else patchRows(Object.keys(snap));
   try{await r.done;AS.quiet=Date.now()+2500;/* confere o total de volumes de todas as linhas na tela depois de salvar */document.querySelectorAll('#tPainel tbody tr[data-x]').forEach(function(tr){tvRow(tr,PB.shown[+tr.dataset.x])})}catch(e){AS.quiet=0;Object.keys(snap).forEach(function(k){if(!ui.pchg[k])ui.pchg[k]=snap[k]});pBar();renderBody();
     toast((e&&e.code==='not_granted'?'Você não tem permissão para editar.':'Não foi possível gravar no banco.')+' As alterações voltaram para pendentes.',true)}}
 /* atualiza só as células calculadas (status, performance, SLA, operação) das linhas salvas, sem redesenhar a tabela */
@@ -2350,7 +2405,7 @@ function zN(t){return String(t).replace(/(^|[^\d,.\/])0+(?=\d)/g,'$1')}
 function trOpts(cur){var L=Object.keys(carr).map(function(k){return nice(carr[k].nome)}).sort(function(a,b){return a.localeCompare(b)}),sc=slug(cur||''),sel=null;
   L.forEach(function(n){if(sc&&slug(n)===sc&&sel==null)sel=n});var h='<option value="">Selecione…</option>';if(cur&&sel==null)h+='<option selected>'+esc(cur)+'</option>';
   return h+L.map(function(n){return '<option'+(n===sel?' selected':'')+'>'+esc(n)+'</option>'}).join('')}
-function nextCode(P,d,extra){if(!d)return 'EMB—';var mx=+((COD[d]||{}).n||0);P.items.forEach(function(x){if(x.d===d&&x.codeN>mx)mx=x.codeN});return 'EMB'+d.slice(8,10)+d.slice(5,7)+(mx+1+extra)}
+function nextCode(P,d,extra){if(!d)return 'EMB—';var mx=+((COD[d]||{}).n||0);P.items.forEach(function(x){if(x.code&&x.code===codTx(d,x.codeN)&&x.codeN>mx)mx=x.codeN});return 'EMB'+d.slice(8,10)+d.slice(5,7)+(mx+1+extra)}
 function novosHtml(P){var cnt={},tl=upOpts().map(function(x){return nice(x.nome)});
   var dl='<datalist id="dlTransp">'+tl.map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist>';
   return (ui.novos||[]).map(function(r,n){var v=r.v,ex=cnt[v.d]=(cnt[v.d]||0);cnt[v.d]++;var miss=r.miss||[];
@@ -2963,16 +3018,16 @@ function renderBancoMan(srcs){
 }
 /* ---------- modo Editor: excluir qualquer frete do Painel (linha da planilha GSM, da transportadora ou manual) ---------- */
 function linhaFretePar(x){if(!x.gsm||!x.cte)return null;var id=slug(x.t)+'_'+(x.fdate||x.d),d=fretes[id];if(!d)return null;var i=d.linhas.findIndex(function(r){return String(r.cte)===String(x.cte)});return i<0?null:{id:id,i:i,f:d.linhas[i]}}
-async function tiraLinha(col,id,i){var C=col==='dias'?days:col==='receb'?REC:fretes,doc=C[id];if(!doc)return;var L=doc.linhas.filter(function(r,k){return k!==i});
-  if(!L.length){await Store.doc(col+'/'+id).delete();return}
+async function tiraLinha(col,id,i){var C=col==='dias'?days:col==='receb'?REC:fretes,doc=C[id];if(!doc)return [];var L=doc.linhas.filter(function(r,k){return k!==i}),i0=idsLin(col,id,doc.linhas).filter(function(o,k){return k!==i}),i1=idsLin(col,id,L),pr=i0.map(function(o,k){return [o,i1[k]]});
+  if(!L.length){await Store.doc(col+'/'+id).delete();return pr}
   var nd=Object.assign({},doc,{linhas:L});if(col==='fretes'&&doc.vols&&doc.linhas[i]){var v=Object.assign({},doc.vols);delete v[doc.linhas[i].cte];nd.vols=v}
-  await Store.doc(col+'/'+id).set(nd)}
+  await Store.doc(col+'/'+id).set(nd);return pr}
 /* exclusão feita por você: também saem a foto do retirado (fixo), ajustes (ovr), anotação (notas) e o vínculo gravado (vinc) — senão o embarque volta pela foto */
 async function apagaRestos(oid){if(!oid)return;
   if(FIX[oid]){try{await Store.doc('fixo/'+oid).delete()}catch(e){}FIX=Object.assign({},FIX);delete FIX[oid];FIXV++}
   if(OVR[oid]){try{await Store.doc('ovr/'+oid).delete()}catch(e){}OVR=Object.assign({},OVR);delete OVR[oid]}
   if(NOTAS[oid]){try{await Store.doc('notas/'+oid).delete()}catch(e){}NOTAS=Object.assign({},NOTAS);delete NOTAS[oid]}
-  try{await SB.from('portal_docs').delete().eq('col','vinc').eq('id',oid)}catch(e){}if(VINH)delete VINH[oid];if(VINR)delete VINR[oid]}
+  try{await SB.from('portal_docs').delete().eq('col','vinc').eq('id',oid)}catch(e){}if(VX)delete VX[oid];if(VINH)delete VINH[oid];if(VINR)delete VINR[oid]}
 var LNKSVG='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6.6 9.4a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.8.8"/><path d="M9.4 6.6a2.6 2.6 0 0 0-3.7 0L3.5 8.8a2.6 2.6 0 0 0 3.7 3.7l.8-.8"/></svg>';
 var UNLSVG='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9.8 4.3l.5-.5a2.6 2.6 0 0 1 3.7 3.7l-.5.5M6.2 11.7l-.5.5a2.6 2.6 0 0 1-3.7-3.7l.5-.5M3 3l10 10"/></svg>';
 /* Vincular: liga a linha da transportadora (sem embarque na GSM) a um embarque da planilha GSM escolhido por você */
@@ -3002,16 +3057,17 @@ function excluiFrete(x){var par=linhaFretePar(x),orig=x.gsm?'embarque da planilh
   document.body.appendChild(o);var busy=false,fechar=function(){if(!busy)o.remove()};
   $('#delno').onclick=fechar;o.onclick=function(e){if(e.target===o)fechar()};o.onkeydown=function(e){if(e.key==='Escape')fechar()};$('#delno').focus();
   $('#delok').onclick=async function(){busy=true;this.disabled=true;$('#delno').disabled=true;$('#delm').textContent='Excluindo…';
-    try{var comPar=par&&$('#delpar')&&$('#delpar').checked;
+    MOV++;var pr=[];try{var comPar=par&&$('#delpar')&&$('#delpar').checked;
       if(x.src&&x.src.col==='fixo'){/* linha que só existia pela foto do retirado: some apagando a foto (abaixo) */}
       else if(x.manual){await Store.doc('manuais/'+x.src.id).delete();MAN=Object.assign({},MAN);delete MAN[x.src.id]}
       else if(comPar&&par.id===x.src.id&&x.src.col==='fretes'){await tiraLinha('fretes',par.id,Math.max(par.i,x.src.i));await tiraLinha('fretes',par.id,Math.min(par.i,x.src.i))}
-      else{await tiraLinha(x.src.col,x.src.id,x.src.i);if(comPar)await tiraLinha('fretes',par.id,par.i)}
+      else{pr=await tiraLinha(x.src.col,x.src.id,x.src.i);if(comPar)await tiraLinha('fretes',par.id,par.i)}
       if(x.oid&&acomp[x.oid])await Store.doc('acomp/'+x.oid).delete();if(x.oid&&ops[x.oid])await Store.doc('ops/'+x.oid).delete();
-      await apagaRestos(x.oid);
+      await apagaRestos(x.oid);acomp=Object.assign({},acomp);delete acomp[x.oid];ops=Object.assign({},ops);delete ops[x.oid];
+      var lv=levaIds(pr);if(lv){await lv.vai;await lv.depois()}
       if(ui.pchg[x.oid])delete ui.pchg[x.oid];
       busy=false;o.remove();MUTV++;toast('Embarque '+(x.code||'')+' excluído.');renderBody()}
-    catch(e){busy=false;$('#delm').textContent='Não foi possível excluir.';$('#delno').disabled=false}}}
+    catch(e){busy=false;$('#delm').textContent='Não foi possível excluir.';$('#delno').disabled=false}finally{MOV--;BPC=null;PUBO=null;renderSoon()}}}
 /* ---------- Banco de dados: pastas de cada transportadora (Embarques · Faturas · Prazos) ---------- */
 /* prazos/<transportadora> {transportadora, arquivo, enviado_em, linhas:[{o,de,uf,dias}]}  ·  faturas/<transportadora>_<n> {transportadora, arquivo, enviado_em, cols, linhas} */
 var PRAZ={},FAT={},PRZV=0;
@@ -3525,7 +3581,7 @@ function bindBanco(rows,cols){
 }
 /* grava a edição (vals) ou exclusão (vals=null) de uma linha; se a data mudar, a linha vai para o documento do novo dia */
 async function bancoWrite(r,vals,cols){
-  var x=r.x,isB=x.col==='dias',isR=x.col==='receb',doc=x.doc,dc=doc.cols||(isB?DEF_B:DEF_F),lin=doc.linhas.slice(),moved=null;
+  var x=r.x,isB=x.col==='dias',isR=x.col==='receb',doc=x.doc,dc=doc.cols||(isB?DEF_B:DEF_F),lin=doc.linhas.slice(),moved=null,i0=idsLin(x.col,x.id,doc.linhas),pr=[];MOV++;
   try{
     if(vals){
       var raw=rawOf(lin[r.i],isB,doc.data).slice();cols.forEach(function(c,ci){var k=dc.indexOf(c);if(k>=0)raw[k]=vals[ci]});
@@ -3536,12 +3592,15 @@ async function bancoWrite(r,vals,cols){
     var base=Object.assign({},doc,{linhas:lin,cols:dc,editado_em:new Date().toISOString()});
     if(lin.length)await Store.doc(x.col+'/'+x.id).set(base);else await Store.doc(x.col+'/'+x.id).delete();
     /* linha excluída do banco: a foto do retirado e os ajustes dela saem junto, para não voltar */if(!vals&&dOid)await apagaRestos(dOid);
+    var i1=idsLin(x.col,x.id,lin),som=!vals||moved;i0.forEach(function(o,q){if(som&&q===r.i)return;pr.push([o,i1[som&&q>r.i?q-1:q]])});
     if(moved){var tid=isB||isR?moved.data:x.id.split('_')[0]+'_'+moved.data,tg=isB?days[tid]:isR?REC[tid]:fretes[tid];
       var tl=tg?realign(tg.linhas,tg.cols,dc).concat([moved]):[moved];
       var nd=Object.assign({},tg||{},{data:moved.data,cols:dc,linhas:tl,arquivo:(tg&&tg.arquivo)||doc.arquivo,editado_em:new Date().toISOString()});if(!isB)nd.transportadora=doc.transportadora;
-      await Store.doc(x.col+'/'+tid).set(nd)}
+      await Store.doc(x.col+'/'+tid).set(nd);pr.push([i0[r.i],idsLin(x.col,tid,tl)[tl.length-1]])}
+    var lv=levaIds(pr);if(lv){await lv.vai;await lv.depois()}
     ui.be=null;ui.bdel=null;ui.berr=false;ui.bmsg=vals?(moved?'Linha salva e movida para '+br(moved.data)+'.':'Linha salva.'):'Linha excluída.';
   }catch(e){ui.berr=true;ui.bmsg=e&&e.msg?e.msg:(e&&e.code==='not_granted'?'Você não tem permissão para editar o banco.':'Não foi possível salvar'+(e&&e.code?' ('+e.code+')':'')+'.')}
+  finally{MOV--;BPC=null;PUBO=null}
   renderBody();
 }
 
